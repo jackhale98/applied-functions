@@ -82,7 +82,11 @@ function navigate(hash: string) {
   router.go(hash, from);
 }
 
+let renderGen = 0;
 async function render(view: View, state: NavState) {
+  // A slower, older render (still fetching its page) must not overwrite a newer one.
+  const gen = ++renderGen;
+  const stale = () => gen !== renderGen;
   for (const c of cleanups.reverse()) c();
   cleanups = [];
   const main = $('main');
@@ -114,6 +118,7 @@ async function render(view: View, state: NavState) {
     title = 'Mathematics library';
   } else if (view.kind === 'map') {
     const { mapShell, mountMap } = await import('./map');
+    if (stale()) return;
     main.innerHTML = mapShell(lib);
     title = 'Map of connections';
     const here = location.hash.split('?')[0];
@@ -144,8 +149,9 @@ async function render(view: View, state: NavState) {
       title = t.short ?? t.title;
       let page = null;
       if (t.live) {
-        try { page = await loadTopic(t.id); } catch (e) { main.innerHTML = notFound(`Could not load this page (${esc((e as Error).message)}). If you are offline, it may not have been cached yet.`); return; }
+        try { page = await loadTopic(t.id); } catch (e) { if (stale()) return; main.innerHTML = notFound(`Could not load this page (${esc((e as Error).message)}). If you are offline, it may not have been cached yet.`); return; }
       }
+      if (stale()) return;
       main.innerHTML = topicView(lib, t, page, state);
       rel.innerHTML = page ? relatedHtml(lib, t) : '';
       main.querySelector('[data-back]')?.addEventListener('click', () => history.back());
@@ -153,6 +159,7 @@ async function render(view: View, state: NavState) {
       const here = location.hash.split('?')[0];
       const params = new ParamStore(view.params, (p) => router.replaceQuery(p, here));
       await mountWidgets(main, params);
+      if (stale()) return;
       const sec = view.params.get('sec');
       current = { view, title: fmt(title) };
       document.title = `${title} · Applied Functions`;

@@ -176,6 +176,7 @@ test('cross-field: proven twin table, cited uses, DLMF coverage and chapter sear
   await expect(page.locator('.twin table')).toContainText('Stokes layer');
   await expect(page.locator('.twin .proof')).toContainText('Proven by a test');
   await page.goto('./#/t/bessel-j');
+  await expect(page.locator('h1')).toContainText('Bessel function');
   expect(await page.locator('.elsewhere .use').count()).toBeGreaterThanOrEqual(6);
   await page.goto('./#/coverage');
   await expect(page.locator('.covlist > li')).toHaveCount(36);
@@ -183,4 +184,14 @@ test('cross-field: proven twin table, cited uses, DLMF coverage and chapter sear
   await expect(page.locator('main .tlist li').first()).toContainText('Womersley flow');
   await page.goto('./#/search?q=mathieu');
   await expect(page.locator('main')).toContainText('Mathieu Functions');
+});
+
+test('fast navigation: a page still loading does not overwrite the next one', async ({ page }) => {
+  await page.goto('./#/t/skin-effect');
+  await expect(page.locator('h1')).toContainText('Skin effect');
+  await page.goto('./#/t/bessel-j');
+  await page.goto('./#/coverage'); // immediately, before the Bessel page has loaded
+  await expect(page.locator('h1')).toHaveText('Coverage of the DLMF');
+  await page.waitForTimeout(800);
+  await expect(page.locator('h1')).toHaveText('Coverage of the DLMF');
 });
