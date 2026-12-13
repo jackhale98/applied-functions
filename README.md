@@ -2,7 +2,7 @@
 
 An interactive mathematical reference for mechanical, robotics and mechatronics engineers. You start from a problem (cooling a shaft, a vibrating beam, a motor winding heating up), change the model, and follow links to the functions and methods behind the answer. The NIST DLMF is the mathematical authority; explanations, figures and code are original.
 
-**Status: v0.3.** 14 complete pages (thermal, vibration, circuits, motors, control, electromagnetics), 46 planned topics across 5 problem areas, offline-capable PWA.
+**Status: v0.4.** 17 complete pages (thermal, vibration, circuits, motors, control, electromagnetics, elliptic integrals), 43 planned topics across 5 problem areas, offline-capable PWA.
 
 ## Quick start
 
