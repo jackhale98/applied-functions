@@ -3,6 +3,7 @@ import type { IndexEntry, TopicPage } from '../content/schema';
 import { type Library, STATUS_LABEL, TYPE_LABEL, esc, fmt, label, topicHref } from './data';
 import type { Hit } from './search';
 import type { NavState } from './router';
+import { glyphSvg } from './glyphs';
 
 const domainOf = (lib: Library, t: IndexEntry) => lib.index.taxonomy.domains.find((d) => d.id === t.domains[0]);
 const statusChip = (t: IndexEntry) => `<span class="chip ${t.status}">${t.live ? STATUS_LABEL[t.status] : 'Planned'}</span>`;
@@ -17,7 +18,7 @@ const mathTags = (lib: Library, t: IndexEntry) => {
 };
 export function topicItem(lib: Library, t: IndexEntry, showArea = false): string {
   const d = domainOf(lib, t);
-  return `<li><a class="t" href="${topicHref(t.id)}" ${t.live ? '' : 'style="color:var(--mute)"'}>${fmt(t.title)}</a>${t.live ? `<span class="chip live">live</span>` : `<span class="chip">planned</span>`}<span class="d">${fmt(t.summary)}</span>${showArea && d ? `<span class="f"><span>${esc(d.title)} · ${esc(t.group ?? '')}</span></span>` : ''}${mathTags(lib, t)}</li>`;
+  return `<li class="${t.live ? 'live' : 'pl'}"><a class="gl" href="${topicHref(t.id)}" tabindex="-1" aria-hidden="true">${glyphSvg(t.glyph)}</a><a class="t" href="${topicHref(t.id)}">${fmt(t.title)}</a>${t.live ? '' : `<span class="chip">planned</span>`}<span class="d">${fmt(t.summary)}</span>${showArea && d ? `<span class="f"><span>${esc(d.title)} · ${esc(t.group ?? '')}</span></span>` : ''}${mathTags(lib, t)}</li>`;
 }
 
 /* ---------------- home ---------------- */
@@ -50,8 +51,7 @@ export function homeView(lib: Library): string {
   <h2>Problem areas</h2>
   <ul class="areas">${areas}</ul>
   <h2>Pages you can use now</h2>
-  <p class="mute" style="margin:0 0 6px">This build has ${live.length} complete pages and ${lib.index.topics.length - live.length} planned topics that show where the library is heading.</p>
-  <ul class="tlist">${live.map((t) => topicItem(lib, t, true)).join('')}</ul>`;
+  <ul class="tiles">${live.map((t) => `<li><a href="${topicHref(t.id)}">${glyphSvg(t.glyph, 240, 96)}<b>${fmt(t.short ?? t.title)}</b><span>${esc(TYPE_LABEL[t.type])}</span></a></li>`).join('')}</ul>`;
 }
 
 /* ---------------- domain ---------------- */

@@ -10,8 +10,8 @@ import {
 } from './chart';
 
 type G = C.Geometry;
-const NR = 161;
-const RHO = Float64Array.from({ length: NR }, (_, j) => j / (NR - 1));
+export const NR = 161;
+export const RHO = Float64Array.from({ length: NR }, (_, j) => j / (NR - 1));
 const FO_MIN = 1e-6;
 
 /* ---------- per-geometry tables (dimensionless, computed once) ---------- */
@@ -34,8 +34,8 @@ function ensureRows(g: G, n: number) {
   }
   return T.X;
 }
-const refN = (g: G, Fo: number) => (Fo < FO_MIN ? C.NMAX : C.termsForTolerance(g, Fo, 1e-10));
-function profile(g: G, Fo: number, N: number): Float64Array {
+export const refN = (g: G, Fo: number) => (Fo < FO_MIN ? C.NMAX : C.termsForTolerance(g, Fo, 1e-10));
+export function profile(g: G, Fo: number, N: number): Float64Array {
   const out = new Float64Array(NR);
   if (Fo < FO_MIN) { out.fill(1); out[NR - 1] = 0; return out; }
   N = Math.min(N, C.NMAX);
@@ -142,7 +142,7 @@ export const mount: MountFn = (el, props, ctx) => {
   const DEF = { mat: 'steel', L: G_.Ldef, k: steel.k, rho: steel.rho, cp: steel.cp, Ti: 600, Ts: 20, t: +(0.1 * (G_.Ldef / 1000) ** 2 / alpha0).toPrecision(2), N: 10, tgt: 100 };
   const S = {
     mat: P.str('mat', DEF.mat), L: P.num('L', DEF.L), k: P.num('k', DEF.k), rho: P.num('rho', DEF.rho), cp: P.num('cp', DEF.cp),
-    Ti: P.num('Ti', DEF.Ti), Ts: P.num('Ts', DEF.Ts), t: P.num('t', DEF.t), N: P.num('N', DEF.N), tgt: P.num('tgt', DEF.tgt), shapes: P.bool('shp', false),
+    Ti: P.num('Ti', DEF.Ti), Ts: P.num('Ts', DEF.Ts), t: P.num('t', DEF.t), N: P.num('N', DEF.N), tgt: P.num('tgt', DEF.tgt),
   };
   const SPEC: Record<string, CtlSpec> = {
     k: { key: 'k', label: 'Thermal conductivity k', unit: 'W/(m·K)', min: 0.05, max: 450, log: true },
@@ -166,24 +166,21 @@ export const mount: MountFn = (el, props, ctx) => {
       </div>
       <div class="timebar">
         <button class="play" type="button" aria-label="Play"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 3l10 6-10 6z" fill="currentColor"/></svg></button>
-        <label for="${pre}-time" class="small">Elapsed time</label>
+        <label for="${pre}-time" class="small" title="Square-root scale: early, fast changes get more of the slider">Time</label>
         <input type="range" id="${pre}-time" min="0" max="1000" step="1">
         <span class="tval"></span><span class="small mute">Fo = <span class="fo"></span></span>
       </div>
-      <p class="note">Playback runs on a square-root time scale so the fast early changes are visible; the time shown is always the true elapsed time.</p>
-      <p class="warn t0" hidden>At t = 0 the temperature jumps from T<sub>i</sub> to T<sub>s</sub> at the surface. The figures show this initial state: the series converges to it only in the mean, so no partial sum is drawn until Fo ≥ 10<sup>−6</sup>.</p>
-      <dl class="readouts"></dl>
+      <p class="warn t0" hidden>t = 0: showing the initial state. The series cannot represent the jump at the surface exactly.</p>
+      <dl class="readouts key4"></dl>
+      <details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
     </div>
     <div class="ctl">
-      <fieldset><legend>Material</legend>
-        <div class="c"><label for="${pre}-mat"><span>Preset</span></label><select id="${pre}-mat">${PRESETS.map((p) => `<option value="${p.id}">${p.name}</option>`).join('')}<option value="custom">Custom</option></select></div>
-        <p class="note">Preset values are illustrative room-temperature properties, held constant in the model.</p>
-        ${['k', 'rho', 'cp'].map((k) => ctlHtml(SPEC[k], pre)).join('')}
-        <div class="c"><label><span>Diffusivity α = k/(ρc<sub>p</sub>)</span><b class="alpha"></b></label></div>
-      </fieldset>
-      <fieldset><legend>Geometry and temperatures</legend>${['L', 'Ti', 'Ts', 'tgt'].map((k) => ctlHtml(SPEC[k], pre)).join('')}</fieldset>
-      <fieldset><legend>Series</legend>${ctlHtml(SPEC.N, pre)}<p class="note">The plotted profile uses N terms; readouts and the other figures use the converged series.</p></fieldset>
-      <button type="button" class="ghost reset">Reset to defaults</button>
+      <div class="c"><label for="${pre}-mat"><span>Material</span></label><select id="${pre}-mat">${PRESETS.map((p) => `<option value="${p.id}">${p.name}</option>`).join('')}<option value="custom">Custom</option></select></div>
+      ${['L', 'Ti', 'Ts'].map((k) => ctlHtml(SPEC[k], pre)).join('')}
+      <details class="more"><summary>Material properties <span class="mute small">α = <b class="alpha"></b></span></summary>
+        ${['k', 'rho', 'cp'].map((k) => ctlHtml(SPEC[k], pre)).join('')}<p class="note">Presets are illustrative room-temperature values, held constant.</p></details>
+      <details class="more"><summary>Target and series terms</summary>${ctlHtml(SPEC.tgt, pre)}${ctlHtml(SPEC.N, pre)}<p class="note">The blue profile uses N terms; everything else uses the converged series.</p></details>
+      <button type="button" class="ghost reset">Reset</button>
     </div>
   </div>
   <div class="cols2" style="margin-top:28px">
@@ -192,11 +189,6 @@ export const mount: MountFn = (el, props, ctx) => {
     <figure class="fig"><figcaption><span><b>Position × time</b> · tap to scrub</span></figcaption>
       <div style="position:relative"><canvas class="heat" style="width:100%;height:230px;display:block;touch-action:pan-y" aria-label="Heat map of temperature over position and time"></canvas><div class="tip"></div></div></figure>
   </div>
-  <div class="cols2" style="margin-top:28px">
-    <figure class="fig"><figcaption><span><b>Mode contributions</b> now</span><label class="toggle"><input type="checkbox" class="shp"><span>Shapes only</span></label></figcaption>
-      <div style="position:relative"><svg class="chart modes" role="img" aria-label="First four modes and their sum"></svg><div class="tip"></div></div><p class="note mnote"></p></figure>
-    <figure class="fig"><figcaption><span><b>Largest profile error</b> vs number of terms, now</span></figcaption>
-      <div style="position:relative"><svg class="chart conv" role="img" aria-label="Maximum error against number of terms"></svg><div class="tip"></div></div></figure>
   </div>`;
   const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
   const syncs: Record<string, () => void> = {};
@@ -206,7 +198,7 @@ export const mount: MountFn = (el, props, ctx) => {
     update(); persist();
   };
   for (const key of Object.keys(SPEC)) syncs[key] = bindCtl(el, SPEC[key], pre, () => (S as unknown as Record<string, number>)[key], (v) => setVal(key, v));
-  const persist = () => P.set({ mat: S.mat, L: S.L, k: S.k, rho: S.rho, cp: S.cp, Ti: S.Ti, Ts: S.Ts, t: S.t, N: S.N, tgt: S.tgt, shp: S.shapes || null });
+  const persist = () => P.set({ mat: S.mat, L: S.L, k: S.k, rho: S.rho, cp: S.cp, Ti: S.Ti, Ts: S.Ts, t: S.t, N: S.N, tgt: S.tgt });
   const matSel = q<HTMLSelectElement>(`#${pre}-mat`);
   matSel.addEventListener('change', () => {
     const p = PRESETS.find((x) => x.id === matSel.value);
@@ -214,9 +206,7 @@ export const mount: MountFn = (el, props, ctx) => {
     if (p) { S.k = p.k; S.rho = p.rho; S.cp = p.cp; ['k', 'rho', 'cp'].forEach((k) => syncs[k]()); }
     update(); persist();
   });
-  q('.reset').addEventListener('click', () => { stop(); Object.assign(S, DEF, { shapes: false }); Object.values(syncs).forEach((f) => f()); update(); persist(); });
-  const shp = q<HTMLInputElement>('.shp'); shp.checked = S.shapes;
-  shp.addEventListener('change', () => { S.shapes = shp.checked; update(); persist(); });
+  q('.reset').addEventListener('click', () => { stop(); Object.assign(S, DEF); Object.values(syncs).forEach((f) => f()); update(); persist(); });
 
   const derived = () => { const L = S.L / 1000, alpha = S.k / (S.rho * S.cp); return { L, alpha, tmax: (L * L) / alpha, dT: S.Ti - S.Ts }; };
   const setT = (t: number) => { S.t = Math.min(derived().tmax, Math.max(0, t)); update(); persist(); };
@@ -265,23 +255,6 @@ export const mount: MountFn = (el, props, ctx) => {
     },
   }, q('.hist').nextElementSibling as HTMLElement);
   const { lam, c } = C.modes(g);
-  const modesChart = new Chart(q('.modes'), {
-    hover: (rho) => {
-      if (!R) return null;
-      const rows = [`position/${G_.sym} = ${rho.toFixed(3)}`], pts = [];
-      for (let n = 0; n < 4; n++) { const v = C.shape(g, lam[n] * rho) * (S.shapes ? 1 : c[n] * R.e[n]); rows.push(`<i>n = ${n + 1}</i> ${minus(v.toFixed(4))}`); pts.push({ y: v, cls: 'dot1' }); }
-      return { x: rho, pts, rows };
-    },
-  }, q('.modes').nextElementSibling as HTMLElement);
-  const conv = new Chart(q('.conv'), {
-    ylog: true,
-    hover: (x) => {
-      if (!R) return null;
-      const N = Math.max(1, Math.min(60, Math.round(x)));
-      return { x: N, pts: [{ y: R.err[N - 1], cls: 'dot1' }], rows: [`N = ${N}`, `max |θ<sub>N</sub> − θ| = ${sig(R.err[N - 1], 2)}`] };
-    },
-  }, q('.conv').nextElementSibling as HTMLElement);
-
   /* canvases */
   let COL = readColours();
   const xs = q<HTMLCanvasElement>('.xs'), heat = q<HTMLCanvasElement>('.heat');
@@ -366,7 +339,7 @@ export const mount: MountFn = (el, props, ctx) => {
     slider.value = String(Math.round(1000 * Math.sqrt(S.t / tmax)));
     q('.tval').textContent = fTime(S.t);
     q('.fo').innerHTML = sig(Fo, 3);
-    q('.alpha').innerHTML = `${sig(alpha, 3)} m²/s`;
+    q('.alpha').innerHTML = `${sig(alpha, 2)} m²/s`;
     matSel.value = S.mat;
     q('.t0').hidden = Fo >= FO_MIN;
 
@@ -392,7 +365,9 @@ export const mount: MountFn = (el, props, ctx) => {
       [`${dT >= 0 ? 'Heat released' : 'Heat absorbed'} ${Qunit}`, sig(Math.abs(Q) / QU[0], 3), QU[1]],
       [`Profile error with N = ${S.N}`, sig(err[Math.min(59, S.N - 1)] * Math.abs(dT), 2), 'K'],
     ];
-    q('.readouts').innerHTML = items.map(([k, v, u, key]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}${u ? `<small>${u}</small>` : ''}</dd></div>`).join('');
+    const ro = ([k, v, u, key]: [string, string, string, boolean?]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}${u ? `<small>${u}</small>` : ''}</dd></div>`;
+    q('.key4').innerHTML = [items[0], items[1], items[3], items[4]].map(ro).join('');
+    q('.rest').innerHTML = [items[2], items[5], items[6], items[7], items[8]].map(ro).join('');
 
     const Lmm = L * 1000;
     let lo = Math.min(S.Ti, S.Ts), hi = Math.max(S.Ti, S.Ts);
@@ -413,34 +388,18 @@ export const mount: MountFn = (el, props, ctx) => {
       series: H.map((h, k) => ({ pts: Array.from(tables(g).HF, (f, i) => [f * tmU, Tof(h[i])] as [number, number]), cls: ['s1', 's2', 's3'][k] })),
       vlines: [{ x: S.t / tu.d, cls: 'sr', label: fTime(S.t) }],
     });
-    const ms = [0, 1, 2, 3].map((n) => ({ pts: Array.from({ length: 121 }, (_, i) => [i / 120, C.shape(g, lam[n] * (i / 120)) * (S.shapes ? 1 : c[n] * e[n])] as [number, number]), cls: ['s1', 's2', 's3', 'sm'][n] }));
-    if (!S.shapes) ms.push({ pts: Array.from(RHO, (r, j) => [r, pRef[j]] as [number, number]), cls: 'sk' });
-    let mlo = 0, mhi = 0;
-    for (const s of ms) for (const [, y] of s.pts) { mlo = Math.min(mlo, y); mhi = Math.max(mhi, y); }
-    const mp = (mhi - mlo) * 0.06;
-    modesChart.set({ xd: [0, 1], yd: [mlo - mp, mhi + mp], xl: `position / ${G_.sym}`, yl: S.shapes ? 'mode shape' : 'contribution to θ', series: ms });
-    q('.mnote').innerHTML = legend(([['s1', 'n = 1'], ['s2', 'n = 2'], ['s3', 'n = 3'], ['sm', 'n = 4']] as [string, string][]).concat(S.shapes ? [] : [['sk', 'sum (converged θ)']]))
-      + `<br>Decay factors e<sup>−λ<sub>n</sub>²Fo</sup> now: ${e.map((v, n) => `n=${n + 1}: ${sig(v, 2)}`).join(' · ')}`;
-    const emin = Math.max(1e-14, Math.min(...err)), emax = Math.max(...err);
-    conv.set({
-      xd: [1, 60], yd: [10 ** Math.floor(Math.log10(emin)), 10 ** Math.ceil(Math.log10(Math.max(emax, emin * 10)))],
-      xl: 'number of terms N', yl: 'max |θ<tspan dy="4" font-size="10">N</tspan><tspan dy="-4"> − θ|</tspan>',
-      series: [{ pts: Array.from(err, (v, i) => [i + 1, v] as [number, number]), cls: 's1' }],
-      vlines: [{ x: S.N, cls: 'sr', label: `N = ${S.N}` }],
-      dots: [{ x: S.N, y: err[Math.min(59, S.N - 1)], cls: 'dotr' }],
-    });
     q('.scale').innerHTML = `<div style="height:10px;border-radius:2px;background:linear-gradient(90deg,var(--h0),var(--h1),var(--h2),var(--h3),var(--h4))"></div><div class="small mute" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px"><span>${fT(Math.min(S.Ti, S.Ts))} °C</span><span>dashed: ${g === 'slab' ? 'mid-plane' : G_.half}</span><span>${fT(Math.max(S.Ti, S.Ts))} °C</span></div>`;
     drawXs(); drawHeat();
   }
   update();
-  return () => { stop(); ro.disconnect(); offTheme(); [prof, hist, modesChart, conv].forEach((ch) => ch.destroy()); };
+  return () => { stop(); ro.disconnect(); offTheme(); [prof, hist].forEach((ch) => ch.destroy()); };
 };
 
 /* ---------- geometry comparison ---------- */
 export const mountCompare: MountFn = (el) => {
   el.innerHTML = `<div class="cols2"><figure class="fig"><figcaption><span><b>Centre temperature</b> θ = (T − T<sub>s</sub>)/(T<sub>i</sub> − T<sub>s</sub>)</span>${legend([['s1', 'wall'], ['s2', 'cylinder'], ['s3', 'sphere']])}</figcaption>
     <div style="position:relative"><svg class="chart" role="img" aria-label="Centre temperature against Fourier number for three shapes"></svg><div class="tip"></div></div></figure>
-    <div class="scroll"><table class="wtable"><thead><tr><th>Shape</th><th>Surface / volume</th><th>λ<sub>1</sub></th><th>Fo for centre θ = 0.5</th></tr></thead><tbody>${C.GEOMETRIES.map((g, i) => `<tr><td>${['Wall (half-thickness L)', 'Cylinder (radius R)', 'Sphere (radius R)'][i]}</td><td>${['1/L', '2/R', '3/R'][i]}</td><td>${C.modes(g).lam[0].toFixed(4)}</td><td>${C.foForCentreTheta(g, 0.5).toFixed(4)}</td></tr>`).join('')}</tbody></table>
+    <div class="scroll"><table class="wtable"><thead><tr><th>Shape</th><th>Surface / volume</th><th>λ<sub>1</sub></th><th>Fo to θ = ½</th></tr></thead><tbody>${C.GEOMETRIES.map((g, i) => `<tr><td>${['Wall (half-thickness L)', 'Cylinder (radius R)', 'Sphere (radius R)'][i]}</td><td>${['1/L', '2/R', '3/R'][i]}</td><td>${C.modes(g).lam[0].toFixed(4)}</td><td>${C.foForCentreTheta(g, 0.5).toFixed(4)}</td></tr>`).join('')}</tbody></table>
     <p class="note">λ₁ sets the late-time decay rate e<sup>−λ₁²Fo</sup>: π/2, j<sub>0,1</sub> and π.</p></div></div>`;
   const Fos = Array.from({ length: 201 }, (_, i) => 0.6 * (i / 200) ** 1.5);
   const th = C.GEOMETRIES.map((g) => Fos.map((Fo) => (Fo === 0 ? 1 : C.theta(g, 0, Fo, C.termsForTolerance(g, Fo, 1e-10)))));

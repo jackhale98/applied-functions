@@ -25,7 +25,7 @@ test('home → search → application → function reference → back keeps stat
   await expect(page).toHaveURL(/L=50/, { timeout: 2000 });
 
   // Follow an inline link to the zeros section of the Bessel page.
-  await page.locator('article a.tlink', { hasText: 'zeros of' }).first().click();
+  await page.locator('article a.tlink[href*="sec=zeros"]').first().click();
   await expect(page).toHaveURL(/#\/t\/bessel-j/);
   await expect(page.locator('.backbar')).toContainText('Cylinder conduction');
   await expect(page.locator('.widget[data-widget="bessel-zeros"] table')).toBeVisible();
@@ -34,6 +34,15 @@ test('home → search → application → function reference → back keeps stat
   await page.locator('.backbar button').click();
   await expect(page).toHaveURL(/#\/t\/cylinder-conduction.*L=50/);
   await expect(page.locator('#cd-cylinder-L-n')).toHaveValue('50');
+});
+
+test('heat-equation demo conserves heat while it runs', async ({ page }) => {
+  await page.goto('./#/t/heat-equation');
+  const w = page.locator('.widget[data-widget="diffusion-demo"]');
+  await w.locator('.play').click();
+  await page.waitForTimeout(600);
+  await expect(w.locator('.st')).not.toHaveText('0');
+  await expect(w.locator('.tot')).toHaveText('100.0000 %');
 });
 
 test('domain page filters by geometry', async ({ page }) => {
@@ -58,9 +67,10 @@ test('every live page renders math and mounts its widgets', async ({ page }) => 
 
 test('time playback advances the clock', async ({ page }) => {
   await page.goto('./#/t/plane-wall-conduction');
-  const t0 = await page.locator('.tval').textContent();
-  await page.locator('.play').click();
+  const w = page.locator('.widget[data-widget="conduction"]');
+  const t0 = await w.locator('.tval').textContent();
+  await w.locator('.play').click();
   await page.waitForTimeout(800);
-  await page.locator('.play').click();
-  await expect(page.locator('.tval')).not.toHaveText(t0!);
+  await w.locator('.play').click();
+  await expect(w.locator('.tval')).not.toHaveText(t0!);
 });

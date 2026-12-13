@@ -6,5 +6,10 @@ export const WIDGET_NAMES = [
   'bessel-zeros',
   'bessel-orthogonality',
   'fourier-partial-sums',
+  'mode-stack',
+  'fo-collapse',
+  'truncation',
+  'mode-gallery',
+  'diffusion-demo',
 ] as const;
 export type WidgetName = (typeof WIDGET_NAMES)[number];

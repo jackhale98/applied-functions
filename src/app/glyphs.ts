@@ -1,0 +1,83 @@
+/* ==========================================================================
+   Function glyphs: a small, real plot of the function that characterises a
+   topic (J0 for the cylinder, cos for the wall, a damped cosine for an
+   oscillator...). They are thumbnails for recognition, computed from the
+   actual functions; a few use simple closed forms noted inline.
+   ========================================================================== */
+import { besselJ } from '../numerics/special';
+import { squareWavePartial } from '../numerics/series';
+
+export const GLYPHS = [
+  'cos', 'j0', 'sinc', 'exp-decay', 'exp-rise', 'cosh', 'damped', 'erfc', 'deflection', 'beam-mode', 'log', 'inv-square', 'kirsch',
+  'pendulum', 'contact', 'bode', 'step2', 'square', 'gauss', 'linear', 'skin', 'loop-field', 'sampled', 'gamma', 'spread',
+  'modes', 'orthogonal', 'envelope', 'quadrature', 'root', 'staircase', 'membrane', 'modified-bessel', 'helix', 'resonance',
+] as const;
+export type Glyph = (typeof GLYPHS)[number];
+
+type Pts = [number, number][];
+const span = (n: number, f: (x: number) => number, a = 0, b = 1): Pts => Array.from({ length: n + 1 }, (_, i) => { const x = a + ((b - a) * i) / n; return [x, f(x)]; });
+const norm = (pts: Pts): Pts => { const m = Math.max(...pts.map(([, y]) => Math.abs(y))) || 1; return pts.map(([x, y]) => [x, y / m]); };
+/** Abramowitz & Stegun 7.1.26 (|error| < 1.5e-7): adequate for a thumbnail, not used for any computed result. */
+const erfc = (x: number) => { const t = 1 / (1 + 0.3275911 * x); return t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-x * x); };
+/** Complete elliptic integral K(k) by the arithmetic–geometric mean. */
+const ellK = (k: number) => { let a = 1, b = Math.sqrt(1 - k * k); for (let i = 0; i < 20; i++) [a, b] = [(a + b) / 2, Math.sqrt(a * b)]; return Math.PI / (2 * a); };
+
+/** Returns 1–3 series on x ∈ [0, 1], y roughly in [−1, 1], plus whether to draw the zero line. */
+function series(g: Glyph): { s: Pts[]; zero: boolean; dots?: Pts } {
+  switch (g) {
+    case 'cos': return { s: [span(80, (x) => Math.cos(2.5 * Math.PI * x))], zero: true };
+    case 'j0': return { s: [span(120, (x) => besselJ(0, 22 * x))], zero: true };
+    case 'sinc': return { s: [span(120, (x) => (x === 0 ? 1 : Math.sin(22 * x) / (22 * x)))], zero: true };
+    case 'exp-decay': return { s: [span(60, (x) => Math.exp(-4 * x))], zero: true };
+    case 'exp-rise': return { s: [span(60, (x) => 1 - Math.exp(-4 * x))], zero: true };
+    case 'cosh': return { s: [span(60, (x) => Math.cosh(2.4 * (1 - x)) / Math.cosh(2.4))], zero: true };
+    case 'damped': return { s: [span(160, (x) => Math.exp(-3.2 * x) * Math.cos(26 * x))], zero: true };
+    case 'erfc': return { s: [0.15, 0.4, 1].map((t) => span(60, (x) => erfc(x / (0.35 * Math.sqrt(t))))), zero: true };
+    case 'deflection': return { s: [span(60, (x) => -(x * x * (3 - x)) / 2)], zero: true };
+    case 'beam-mode': { const b = 1.8751, s = 0.7341; return { s: [norm(span(80, (x) => Math.cosh(b * x) - Math.cos(b * x) - s * (Math.sinh(b * x) - Math.sin(b * x))))], zero: true }; }
+    case 'log': return { s: [span(60, (x) => 1 - Math.log(1 + 9 * x) / Math.log(10))], zero: true };
+    case 'inv-square': return { s: [norm(span(60, (x) => 0.2 + 1 / (0.5 + x) ** 2)), norm(span(60, (x) => 0.2 - 1 / (0.5 + x) ** 2))], zero: true };
+    case 'kirsch': return { s: [span(60, (x) => { const r = 1 + 3 * x; return (1 + 1 / (2 * r * r) + 3 / (2 * r ** 4)) / 3; })], zero: true };
+    case 'pendulum': return { s: [span(60, (x) => (2 * ellK(Math.sin((x * 0.95 * Math.PI) / 2)) / Math.PI - 1) / 1.6)], zero: true };
+    case 'contact': return { s: [span(80, (x) => { const u = 2 * x - 1; return Math.abs(u) < 0.7 ? Math.sqrt(1 - (u / 0.7) ** 2) : 0; })], zero: true };
+    case 'bode': return { s: [2, 4].map((n) => span(60, (x) => { const w = 10 ** (2 * x - 1); return 1 / Math.sqrt(1 + w ** (2 * n)); })), zero: true };
+    case 'step2': return { s: [0.2, 0.7].map((z) => span(100, (x) => { const t = 14 * x, wd = Math.sqrt(1 - z * z); return 0.8 * (1 - Math.exp(-z * t) * (Math.cos(wd * t) + (z / wd) * Math.sin(wd * t))); })), zero: true };
+    case 'square': return { s: [span(200, (x) => 0.8 * squareWavePartial(2 * Math.PI * (x - 0.5), 6))], zero: true };
+    case 'gauss': return { s: [0.08, 0.18].map((w) => span(80, (x) => Math.exp(-(((x - 0.5) / w) ** 2) / 2))), zero: true };
+    case 'linear': return { s: [span(2, (x) => x)], zero: true };
+    case 'skin': return { s: [1, 0.25].map((d) => span(60, (x) => Math.exp((x - 1) / d))), zero: true };
+    case 'loop-field': return { s: [span(80, (x) => (1 + (6 * (x - 0.5)) ** 2) ** -1.5)], zero: true };
+    case 'sampled': return { s: [span(100, (x) => Math.sin(2 * Math.PI * 2.2 * x))], zero: true, dots: span(9, (x) => Math.sin(2 * Math.PI * 2.2 * x)) };
+    case 'gamma': return { s: [span(80, (x) => { const z = 0.35 + 3.6 * x; return Math.min(1, gammaLite(z) / 6); })], zero: true };
+    case 'spread': return { s: [0.04, 0.1, 0.2].map((w) => span(80, (x) => (0.04 / w) ** 0.5 * Math.exp(-(((x - 0.5) / w) ** 2) / 2))), zero: true };
+    case 'modes': return { s: [1, 3, 5].map((k) => span(80, (x) => Math.cos((k * Math.PI * x) / 2) / (k === 1 ? 1 : 1.4))), zero: true };
+    case 'orthogonal': return { s: [span(80, (x) => Math.sin(Math.PI * x) * Math.sin(2 * Math.PI * x) * 1.6)], zero: true };
+    case 'envelope': return { s: [span(120, (x) => besselJ(0, 30 * x)), span(60, (x) => Math.min(1, Math.sqrt(2 / (Math.PI * 30 * Math.max(x, 0.02)))), 0.05, 1)], zero: true };
+    case 'quadrature': return { s: [span(60, (x) => Math.sin(Math.PI * x) * 0.9)], zero: true, dots: [0.0469, 0.2308, 0.5, 0.7692, 0.9531].map((x) => [x, Math.sin(Math.PI * x) * 0.9]) };
+    case 'root': return { s: [span(60, (x) => 0.9 * Math.sin(Math.PI * (x - 0.3)))], zero: true, dots: [[0.3, 0]] };
+    case 'staircase': return { s: [span(10, (x) => Math.exp(-3 * x)).flatMap(([x, y], i, a) => (i ? [[x, a[i - 1][1]], [x, y]] : [[x, y]]) as Pts)], zero: true };
+    case 'membrane': return { s: [0, 1, 2].map((n) => norm(span(80, (x) => besselJ(n, [2.4048, 3.8317, 5.1356][n] * x)))).map((p, i) => p.map(([x, y]) => [x, y / (i ? 1.3 : 1)] as [number, number])), zero: true };
+    case 'modified-bessel': return { s: [span(60, (x) => Math.min(1, besselI0Lite(3 * x) / besselI0Lite(3))), span(60, (x) => Math.min(1, 0.12 / Math.max(x, 0.02) ** 0.9))], zero: true };
+    case 'resonance': return { s: [0.1, 0.3].map((z) => norm(span(120, (x) => { const r = 2.5 * x; return 1 / Math.sqrt((1 - r * r) ** 2 + (2 * z * r) ** 2); }))).map((p, i) => p.map(([x, y]) => [x, y * (i ? 0.6 : 1)] as [number, number])), zero: true };
+    case 'helix': return { s: [span(160, (x) => Math.sin(12 * Math.PI * x) * 0.8), span(160, (x) => Math.sin(12 * Math.PI * x + Math.PI) * 0.8)], zero: false };
+  }
+}
+/** Rough Γ for the thumbnail only (Stirling with shift). */
+function gammaLite(z: number): number { let p = 1; while (z < 6) { p *= z; z += 1; } return Math.sqrt((2 * Math.PI) / z) * (z / Math.E) ** z / p; }
+function besselI0Lite(x: number): number { let s = 1, t = 1; for (let k = 1; k < 25; k++) { t *= (x * x) / (4 * k * k); s += t; } return s; }
+
+const cache = new Map<string, string>();
+export function glyphSvg(g: string | undefined, w = 72, h = 44): string {
+  if (!g || !(GLYPHS as readonly string[]).includes(g)) return `<svg class="glyph" width="${w}" height="${h}" aria-hidden="true"></svg>`;
+  const key = `${g}${w}${h}`;
+  if (cache.has(key)) return cache.get(key)!;
+  const { s, zero, dots } = series(g as Glyph);
+  const ys = s.flat().map(([, y]) => y);
+  const lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), pad = 4;
+  const X = (x: number) => pad + x * (w - 2 * pad), Y = (y: number) => h - pad - ((y - lo) / (hi - lo || 1)) * (h - 2 * pad);
+  const path = (p: Pts) => p.map(([x, y], i) => `${i ? 'L' : 'M'}${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join('');
+  const cls = ['g1', 'g2', 'g3'];
+  const out = `<svg class="glyph" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${zero ? `<line class="g0" x1="${pad}" x2="${w - pad}" y1="${Y(0)}" y2="${Y(0)}"/>` : ''}${s.map((p, i) => `<path class="${cls[i] ?? 'g3'}" d="${path(p)}"/>`).join('')}${(dots ?? []).map(([x, y]) => `<circle class="gd" cx="${X(x)}" cy="${Y(y)}" r="2.2"/>`).join('')}</svg>`;
+  cache.set(key, out);
+  return out;
+}

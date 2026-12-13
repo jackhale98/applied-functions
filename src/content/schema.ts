@@ -40,6 +40,7 @@ export const TopicMetaSchema = z.object({
   title: z.string().min(3),
   short: z.string().optional(), // short label for navigation
   type: z.enum(TOPIC_TYPES),
+  glyph: z.string().optional(), // thumbnail plot id, validated against src/app/glyphs.ts
   status: z.enum(STATUS),
   summary: z.string().min(10),
   domains: z.array(id).default([]),

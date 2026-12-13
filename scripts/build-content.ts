@@ -21,6 +21,7 @@ import MarkdownIt from 'markdown-it';
 import katex from 'katex';
 import YAML from 'yaml';
 import { WIDGET_NAMES } from '../src/widgets/names';
+import { GLYPHS } from '../src/app/glyphs';
 import { TaxonomySchema, TopicMetaSchema, type IndexEntry, type TopicMeta, type TopicPage } from '../src/content/schema';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -77,6 +78,8 @@ for (const r of raws) {
 }
 for (const r of raws) {
   for (const d of r.meta.domains) if (!domainIds.has(d)) fail(r.file, `unknown domain "${d}"`);
+  if (!r.meta.glyph) fail(r.file, `${r.meta.id}: missing glyph`);
+  else if (!(GLYPHS as readonly string[]).includes(r.meta.glyph)) fail(r.file, `${r.meta.id}: unknown glyph "${r.meta.glyph}"`);
   const dom = taxonomy.domains.find((d) => d.id === r.meta.domains[0]);
   if (r.meta.type === 'application' && r.meta.group && dom && !dom.groups.includes(r.meta.group)) fail(r.file, `group "${r.meta.group}" not listed for domain ${dom.id}`);
   for (const rel of r.meta.relations) if (!byId.has(rel.target)) fail(r.file, `relation target "${rel.target}" does not exist`);

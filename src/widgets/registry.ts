@@ -9,4 +9,9 @@ export const WIDGETS: Record<WidgetName, () => Promise<MountFn>> = {
   'bessel-zeros': () => import('./bessel').then((m) => m.mountZeros),
   'bessel-orthogonality': () => import('./bessel').then((m) => m.mountOrthogonality),
   'fourier-partial-sums': () => import('./fourier').then((m) => m.mount),
+  'mode-stack': () => import('./explainers').then((m) => m.mountModeStack),
+  'fo-collapse': () => import('./explainers').then((m) => m.mountFoCollapse),
+  truncation: () => import('./explainers').then((m) => m.mountTruncation),
+  'mode-gallery': () => import('./explainers').then((m) => m.mountModeGallery),
+  'diffusion-demo': () => import('./explainers').then((m) => m.mountDiffusion),
 };

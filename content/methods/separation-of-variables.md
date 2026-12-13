@@ -1,6 +1,7 @@
 ---
 id: separation-of-variables
 title: Separation of variables
+glyph: modes
 type: method
 status: draft
 summary: Solving a linear PDE by looking for solutions whose shape stays fixed while their size changes, then adding them up.
@@ -12,41 +13,32 @@ relations:
   - { type: uses, target: orthogonality }
 verification: The worked plane-wall and cylinder results are the series checked in the conduction tests. The general statements have not yet been machine-checked.
 ---
+::widget{name="mode-gallery"}
 
-## Intuition {#intuition}
+## The idea {#intuition}
 
-Some patterns keep their shape while they decay or oscillate: a vibrating string's fundamental, the slowest-cooling temperature profile in a wall. These are the *modes* of the problem. Separation of variables finds them, then builds the actual initial state as a weighted sum of modes. Because each mode evolves independently, the whole solution follows.
+<p class="takeaway">Find the shapes that keep their form while they fade or oscillate, then build the real starting state out of them. The geometry decides the shapes: above, four geometries and their first three modes.</p>
 
 ## The steps {#steps}
 
-Take the [[heat-equation]] in a plane wall, $\theta_t = \theta_{\xi\xi}$, with $\theta_\xi(0) = 0$, $\theta(1) = 0$ and $\theta(\xi, 0) = 1$.
+1. **Guess a product:** $\theta = X(x)\,G(t)$.
+2. **Split:** $G'/G = X''/X = -\lambda^2$.
+3. **Shapes:** solve for $X$ with the boundary conditions; only some $\lambda$ work.
+4. **Time:** $G = e^{-\lambda^2 t}$.
+5. **Add up:** $\theta = \sum c_n X_n G_n$.
+6. **Fit the start** using [[orthogonality]].
 
-1. **Assume a product.** $\theta = X(\xi)\,G(\mathrm{Fo})$. Substituting and dividing by $XG$ gives $G'/G = X''/X$.
-2. **Separate.** The left side depends only on time and the right only on position, so both equal a constant, written $-\lambda^2$.
-3. **Solve the spatial eigenvalue problem.** $X'' + \lambda^2 X = 0$ with the two homogeneous boundary conditions. Only $X = \cos\lambda\xi$ with $\cos\lambda = 0$ survive: $\lambda_n = (n - \tfrac12)\pi$.
-4. **Solve in time.** $G' = -\lambda_n^2 G$ gives $G = e^{-\lambda_n^2 \mathrm{Fo}}$.
-5. **Superpose.** $\theta = \sum c_n \cos(\lambda_n\xi)\,e^{-\lambda_n^2\mathrm{Fo}}$.
-6. **Fit the initial condition** using [[orthogonality]]: multiply by $\cos\lambda_m\xi$ and integrate, which isolates $c_m = 2(-1)^{m+1}/\lambda_m$.
+<details class="maths"><summary>Worked example: the plane wall</summary>
 
-## Geometry decides the functions {#geometry}
+For $\theta_t = \theta_{\xi\xi}$ with $\theta_\xi(0) = 0$, $\theta(1) = 0$, $\theta(\xi,0) = 1$: step 3 gives $X = \cos\lambda\xi$ with $\cos\lambda = 0$, so $\lambda_n = (n - \tfrac12)\pi$; step 6 gives $c_n = 2(-1)^{n+1}/\lambda_n$. Full interactive version: [[plane-wall-conduction]]. The same steps with $J_0$: [[cylinder-conduction]].
 
-The same six steps in other shapes change only step 3, the spatial equation and therefore its eigenfunctions:
+</details>
 
-| Geometry | Spatial equation | Eigenfunction | Eigenvalues |
-|---|---|---|---|
-| Plane wall | $X'' + \lambda^2 X = 0$ | $\cos\lambda\xi$ | $(n - \tfrac12)\pi$ |
-| Long cylinder | $\rho^2 R'' + \rho R' + \lambda^2\rho^2 R = 0$ | [[bessel-j\|$J_0(\lambda\rho)$]] | zeros of $J_0$ |
-| Sphere | $(\rho^2 R')' + \lambda^2\rho^2 R = 0$ | [[spherical-bessel\|$\sin(\lambda\rho)/(\lambda\rho)$]] | $n\pi$ |
-| Circular membrane | Bessel's equation of order $m$ | $J_m(\lambda\rho)\cos m\phi$ | zeros of $J_m$ |
+## When it works {#limits}
 
-This is the main reason special functions matter in engineering: they are the eigenfunctions of the standard geometries. See [[plane-wall-conduction]] and [[cylinder-conduction]] for the full worked solutions with interactive plots.
-
-## When it works and when it does not {#limits}
-
-Requirements:
-
-- **Linear equation and linear boundary conditions.** Superposition must hold.
-- **Homogeneous boundary conditions** on the spatial coordinate. Non-zero fixed values are handled by first subtracting the steady-state solution, as $\theta = (T - T_s)/(T_i - T_s)$ does.
-- **A coordinate system in which the boundary is a coordinate surface**: planes, circles, spheres, rectangles.
-
-It is the wrong tool for nonlinear problems (temperature-dependent conductivity), irregular shapes, or boundary conditions that vary in time; use [[laplace-transform|Laplace transforms]], Duhamel's principle or [[finite-differences|numerical methods]] instead.
+<ul class="keyline">
+<li><b>Linear</b>superposition must hold</li>
+<li><b>Homogeneous boundaries</b>subtract the steady state first</li>
+<li><b>Simple shapes</b>planes, circles, spheres, rectangles</li>
+<li><b>Otherwise</b>[[laplace-transform|Laplace transforms]] or [[finite-differences|numerical methods]]</li>
+</ul>

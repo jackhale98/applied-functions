@@ -6,6 +6,7 @@
 
 # ---------------- Thermal ----------------
 - id: sphere-conduction
+  glyph: sinc
   title: Transient conduction in a sphere
   type: application
   domains: [thermal]
@@ -15,6 +16,7 @@
   facets: { equation: [diffusion], geometry: [sphere] }
   relations: [{ type: uses, target: heat-equation }, { type: uses, target: spherical-bessel }, { type: analogous-to, target: cylinder-conduction }]
 - id: convective-cooling-biot
+  glyph: cos
   title: Cooling with surface convection (finite Biot number)
   type: application
   domains: [thermal]
@@ -24,6 +26,7 @@
   facets: { equation: [diffusion], geometry: [slab, cylinder, sphere] }
   relations: [{ type: generalization-of, target: plane-wall-conduction }, { type: uses, target: root-finding }]
 - id: lumped-capacitance
+  glyph: exp-decay
   title: Lumped-capacitance cooling
   type: application
   domains: [thermal]
@@ -33,6 +36,7 @@
   facets: { equation: [ode1], geometry: [lumped] }
   relations: [{ type: uses, target: exponential-function }, { type: special-case-of, target: convective-cooling-biot }]
 - id: semi-infinite-heating
+  glyph: erfc
   title: Sudden surface heating of a thick body
   type: application
   domains: [thermal]
@@ -42,6 +46,7 @@
   facets: { equation: [diffusion], geometry: [half-space] }
   relations: [{ type: uses, target: error-function }, { type: uses, target: heat-equation }]
 - id: steady-pipe-wall
+  glyph: log
   title: Steady conduction through a pipe wall
   type: application
   domains: [thermal]
@@ -51,6 +56,7 @@
   facets: { equation: [laplace], geometry: [cylinder] }
   relations: [{ type: uses, target: heat-equation }]
 - id: straight-fin
+  glyph: cosh
   title: Straight fin of uniform cross-section
   type: application
   domains: [thermal]
@@ -60,6 +66,7 @@
   facets: { equation: [ode2], geometry: [beam] }
   relations: [{ type: uses, target: hyperbolic-functions }]
 - id: annular-fin
+  glyph: modified-bessel
   title: Annular fin on a tube
   type: application
   domains: [thermal]
@@ -69,6 +76,7 @@
   facets: { equation: [ode2], geometry: [disc] }
   relations: [{ type: uses, target: modified-bessel }, { type: analogous-to, target: straight-fin }]
 - id: junction-temperature-network
+  glyph: exp-rise
   title: Transistor junction temperature
   type: application
   domains: [thermal]
@@ -78,6 +86,7 @@
   facets: { equation: [ode1], geometry: [lumped] }
   relations: [{ type: uses, target: exponential-function }]
 - id: motor-winding-heating
+  glyph: exp-rise
   title: Motor winding temperature rise
   type: application
   domains: [thermal]
@@ -89,6 +98,7 @@
 
 # ---------------- Stress and deformation ----------------
 - id: beam-deflection
+  glyph: deflection
   title: Beam deflection (Euler–Bernoulli)
   type: application
   domains: [structures]
@@ -98,6 +108,7 @@
   facets: { equation: [beam], geometry: [beam] }
   relations: [{ type: uses, target: beam-equation }]
 - id: beam-elastic-foundation
+  glyph: damped
   title: Beam on an elastic foundation
   type: application
   domains: [structures]
@@ -107,6 +118,7 @@
   facets: { equation: [beam], geometry: [beam] }
   relations: [{ type: uses, target: exponential-function }, { type: uses, target: beam-equation }]
 - id: column-buckling
+  glyph: modes
   title: Column buckling
   type: application
   domains: [structures]
@@ -116,6 +128,7 @@
   facets: { equation: [beam], geometry: [beam] }
   relations: [{ type: uses, target: eigenfunction-expansion }]
 - id: shaft-torsion
+  glyph: linear
   title: Torsion of a circular shaft
   type: application
   domains: [structures]
@@ -124,6 +137,7 @@
   keywords: [torque, drive shaft, polar moment, angle of twist, gearbox]
   facets: { equation: [algebraic], geometry: [cylinder] }
 - id: thick-walled-cylinder
+  glyph: inv-square
   title: Thick-walled cylinder and press fit (Lamé)
   type: application
   domains: [structures]
@@ -132,6 +146,7 @@
   keywords: [Lamé equations, interference fit, hydraulic cylinder, hoop stress]
   facets: { equation: [algebraic], geometry: [cylinder] }
 - id: hole-stress-concentration
+  glyph: kirsch
   title: Stress around a circular hole
   type: application
   domains: [structures]
@@ -140,6 +155,7 @@
   keywords: [stress concentration factor, Kirsch, bolt hole, Kt]
   facets: { equation: [laplace], geometry: [slab] }
 - id: hertz-contact
+  glyph: contact
   title: Hertzian contact
   type: application
   domains: [structures]
@@ -151,6 +167,7 @@
 
 # ---------------- Vibration and dynamics ----------------
 - id: mass-spring-damper
+  glyph: damped
   title: Mass–spring–damper response
   type: application
   domains: [dynamics, control]
@@ -160,6 +177,7 @@
   facets: { equation: [ode2], geometry: [lumped] }
   relations: [{ type: uses, target: exponential-function }, { type: analogous-to, target: rlc-transient }]
 - id: pendulum-large-amplitude
+  glyph: pendulum
   title: Large-amplitude pendulum
   type: application
   domains: [dynamics]
@@ -169,6 +187,7 @@
   facets: { equation: [ode2], geometry: [lumped] }
   relations: [{ type: uses, target: elliptic-integrals }]
 - id: cantilever-natural-frequencies
+  glyph: beam-mode
   title: Natural frequencies of a cantilever beam
   type: application
   domains: [dynamics]
@@ -178,6 +197,7 @@
   facets: { equation: [beam], geometry: [beam] }
   relations: [{ type: uses, target: hyperbolic-functions }, { type: uses, target: root-finding }, { type: uses, target: beam-equation }]
 - id: membrane-vibration
+  glyph: membrane
   title: Vibrating circular membrane
   type: application
   domains: [dynamics]
@@ -187,6 +207,7 @@
   facets: { equation: [wave], geometry: [disc] }
   relations: [{ type: uses, target: bessel-j }, { type: uses, target: separation-of-variables }]
 - id: circular-plate-vibration
+  glyph: membrane
   title: Vibration of a clamped circular plate
   type: application
   domains: [dynamics]
@@ -196,6 +217,7 @@
   facets: { equation: [beam], geometry: [disc] }
   relations: [{ type: uses, target: bessel-j }, { type: uses, target: modified-bessel }, { type: generalization-of, target: membrane-vibration }]
 - id: shaft-critical-speed
+  glyph: resonance
   title: Critical speed of a rotating shaft
   type: application
   domains: [dynamics]
@@ -205,6 +227,7 @@
   facets: { equation: [ode2], geometry: [beam] }
   relations: [{ type: analogous-to, target: mass-spring-damper }]
 - id: manipulator-dynamics
+  glyph: step2
   title: Rigid-body dynamics of a robot arm
   type: application
   domains: [dynamics]
@@ -216,6 +239,7 @@
 
 # ---------------- Circuits and electromagnetics ----------------
 - id: rc-circuit-transient
+  glyph: exp-rise
   title: RC and RL charging transients
   type: application
   domains: [electrical]
@@ -225,6 +249,7 @@
   facets: { equation: [ode1], geometry: [lumped] }
   relations: [{ type: uses, target: exponential-function }, { type: analogous-to, target: lumped-capacitance }]
 - id: rlc-transient
+  glyph: step2
   title: RLC step response
   type: application
   domains: [electrical]
@@ -234,6 +259,7 @@
   facets: { equation: [ode2], geometry: [lumped] }
   relations: [{ type: uses, target: exponential-function }, { type: analogous-to, target: mass-spring-damper }]
 - id: skin-effect
+  glyph: skin
   title: Skin effect in a round conductor
   type: application
   domains: [electrical]
@@ -243,6 +269,7 @@
   facets: { equation: [diffusion], geometry: [wire] }
   relations: [{ type: uses, target: kelvin-functions }, { type: uses, target: bessel-j }]
 - id: current-loop-field
+  glyph: loop-field
   title: Magnetic field of a current loop and solenoid
   type: application
   domains: [electrical]
@@ -252,6 +279,7 @@
   facets: { equation: [laplace], geometry: [wire] }
   relations: [{ type: uses, target: elliptic-integrals }]
 - id: dc-motor-response
+  glyph: exp-rise
   title: DC motor speed and current response
   type: application
   domains: [electrical, control]
@@ -263,6 +291,7 @@
 
 # ---------------- Control and signals ----------------
 - id: step-response
+  glyph: step2
   title: Step response of first- and second-order systems
   type: application
   domains: [control]
@@ -272,6 +301,7 @@
   facets: { equation: [ode1, ode2], geometry: [lumped] }
   relations: [{ type: uses, target: laplace-transform }, { type: analogous-to, target: mass-spring-damper }]
 - id: bode-plot
+  glyph: bode
   title: Frequency response and Bode plots
   type: application
   domains: [control]
@@ -281,6 +311,7 @@
   facets: { equation: [ode2], geometry: [lumped] }
   relations: [{ type: uses, target: laplace-transform }]
 - id: butterworth-filter
+  glyph: bode
   title: Butterworth low-pass filter
   type: application
   domains: [control, electrical]
@@ -290,6 +321,7 @@
   facets: { equation: [ode2], geometry: [lumped] }
   relations: [{ type: uses, target: laplace-transform }]
 - id: sampling-aliasing
+  glyph: sampled
   title: Sampling and aliasing of sensor signals
   type: application
   domains: [control]
@@ -299,6 +331,7 @@
   facets: { equation: [algebraic], geometry: [lumped] }
   relations: [{ type: uses, target: fourier-series }]
 - id: kalman-filter
+  glyph: gauss
   title: State estimation with a Kalman filter
   type: application
   domains: [control]
@@ -308,23 +341,23 @@
   facets: { equation: [ode1], geometry: [lumped] }
 
 # ---------------- Library ----------------
-- { id: exponential-function, title: Exponential function, type: function, summary: "e^x: the solution of y′ = y and the time dependence of every decaying mode." }
-- { id: hyperbolic-functions, title: Hyperbolic functions, type: function, summary: "cosh, sinh and tanh: exponential combinations that appear in fins and beam modes." }
-- { id: error-function, title: Error function erf and erfc, type: function, summary: "Integral of the Gaussian; solution of diffusion into a thick body." }
-- { id: gamma-function, title: Gamma function Γ, short: Gamma function, type: function, summary: "Extension of the factorial to real and complex arguments; normalises the Bessel power series." }
-- { id: bessel-y, title: Bessel function of the second kind Y_ν, short: Bessel Y_ν, type: function, summary: "Second solution of Bessel's equation, singular at the origin; needed for hollow cylinders and annuli." }
-- { id: modified-bessel, title: Modified Bessel functions I_ν and K_ν, short: "Modified Bessel I_ν, K_ν", type: function, summary: "Non-oscillating solutions of the modified Bessel equation; fins, plates and filters." }
-- { id: kelvin-functions, title: Kelvin functions ber and bei, short: Kelvin functions, type: function, summary: "Real and imaginary parts of Bessel functions of argument x e^(3πi/4); skin effect in wires." }
-- { id: spherical-bessel, title: Spherical Bessel functions j_n, short: Spherical Bessel j_n, type: function, summary: "Half-integer-order Bessel functions; radial solutions in spheres." }
-- { id: elliptic-integrals, title: Complete elliptic integrals K and E, short: Elliptic integrals, type: function, summary: "Pendulum period, current-loop fields and elliptical contact." }
-- { id: orthogonality, title: Orthogonal functions, type: concept, summary: "Functions whose weighted product integrates to zero; the reason expansion coefficients decouple." }
-- { id: eigenfunction-expansion, title: Eigenfunction expansions (Sturm–Liouville), short: Eigenfunction expansions, type: concept, summary: "Expanding a function in the eigenfunctions of a boundary-value problem; Fourier and Fourier–Bessel series are special cases." }
-- { id: asymptotic-expansions, title: Asymptotic expansions, type: concept, summary: "Series that approximate a function well in a limit even though they may diverge." }
-- { id: wave-equation, title: Wave equation, type: equation, summary: "Second-order in time; strings, membranes, acoustic and electromagnetic waves." }
-- { id: laplace-equation, title: Laplace's equation, type: equation, summary: "Steady diffusion, potential fields and stress functions." }
-- { id: beam-equation, title: Euler–Bernoulli beam equation, short: Beam equation, type: equation, summary: "Fourth-order equation for bending of slender beams." }
-- { id: laplace-transform, title: Laplace transform, type: method, summary: "Turns linear ODEs into algebra; transfer functions and step responses." }
-- { id: root-finding, title: Root finding, type: numerical, summary: "Bisection, Newton and safeguarded hybrids; used for eigenvalues and Bessel zeros." }
-- { id: gauss-quadrature, title: Gauss–Legendre quadrature, short: Gaussian quadrature, type: numerical, summary: "High-accuracy numerical integration with optimally placed nodes." }
-- { id: ode-integration, title: Numerical integration of ODEs, short: ODE integration, type: numerical, summary: "Runge–Kutta and implicit methods for time-stepping dynamic models." }
-- { id: finite-differences, title: Finite-difference and finite-volume methods, short: Finite differences, type: numerical, summary: "Discretising PDEs on a grid; used here to check series solutions independently." }
+- { id: exponential-function, glyph: exp-decay, title: Exponential function, type: function, summary: "e^x: the solution of y′ = y and the time dependence of every decaying mode." }
+- { id: hyperbolic-functions, glyph: cosh, title: Hyperbolic functions, type: function, summary: "cosh, sinh and tanh: exponential combinations that appear in fins and beam modes." }
+- { id: error-function, glyph: erfc, title: Error function erf and erfc, type: function, summary: "Integral of the Gaussian; solution of diffusion into a thick body." }
+- { id: gamma-function, glyph: gamma, title: Gamma function Γ, short: Gamma function, type: function, summary: "Extension of the factorial to real and complex arguments; normalises the Bessel power series." }
+- { id: bessel-y, glyph: envelope, title: Bessel function of the second kind Y_ν, short: Bessel Y_ν, type: function, summary: "Second solution of Bessel's equation, singular at the origin; needed for hollow cylinders and annuli." }
+- { id: modified-bessel, glyph: modified-bessel, title: Modified Bessel functions I_ν and K_ν, short: "Modified Bessel I_ν, K_ν", type: function, summary: "Non-oscillating solutions of the modified Bessel equation; fins, plates and filters." }
+- { id: kelvin-functions, glyph: skin, title: Kelvin functions ber and bei, short: Kelvin functions, type: function, summary: "Real and imaginary parts of Bessel functions of argument x e^(3πi/4); skin effect in wires." }
+- { id: spherical-bessel, glyph: sinc, title: Spherical Bessel functions j_n, short: Spherical Bessel j_n, type: function, summary: "Half-integer-order Bessel functions; radial solutions in spheres." }
+- { id: elliptic-integrals, glyph: pendulum, title: Complete elliptic integrals K and E, short: Elliptic integrals, type: function, summary: "Pendulum period, current-loop fields and elliptical contact." }
+- { id: orthogonality, glyph: orthogonal, title: Orthogonal functions, type: concept, summary: "Functions whose weighted product integrates to zero; the reason expansion coefficients decouple." }
+- { id: eigenfunction-expansion, glyph: modes, title: Eigenfunction expansions (Sturm–Liouville), short: Eigenfunction expansions, type: concept, summary: "Expanding a function in the eigenfunctions of a boundary-value problem; Fourier and Fourier–Bessel series are special cases." }
+- { id: asymptotic-expansions, glyph: envelope, title: Asymptotic expansions, type: concept, summary: "Series that approximate a function well in a limit even though they may diverge." }
+- { id: wave-equation, glyph: cos, title: Wave equation, type: equation, summary: "Second-order in time; strings, membranes, acoustic and electromagnetic waves." }
+- { id: laplace-equation, glyph: log, title: Laplace's equation, type: equation, summary: "Steady diffusion, potential fields and stress functions." }
+- { id: beam-equation, glyph: beam-mode, title: Euler–Bernoulli beam equation, short: Beam equation, type: equation, summary: "Fourth-order equation for bending of slender beams." }
+- { id: laplace-transform, glyph: step2, title: Laplace transform, type: method, summary: "Turns linear ODEs into algebra; transfer functions and step responses." }
+- { id: root-finding, glyph: root, title: Root finding, type: numerical, summary: "Bisection, Newton and safeguarded hybrids; used for eigenvalues and Bessel zeros." }
+- { id: gauss-quadrature, glyph: quadrature, title: Gauss–Legendre quadrature, short: Gaussian quadrature, type: numerical, summary: "High-accuracy numerical integration with optimally placed nodes." }
+- { id: ode-integration, glyph: staircase, title: Numerical integration of ODEs, short: ODE integration, type: numerical, summary: "Runge–Kutta and implicit methods for time-stepping dynamic models." }
+- { id: finite-differences, glyph: staircase, title: Finite-difference and finite-volume methods, short: Finite differences, type: numerical, summary: "Discretising PDEs on a grid; used here to check series solutions independently." }
