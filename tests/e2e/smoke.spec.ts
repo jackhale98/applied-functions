@@ -258,3 +258,17 @@ test('map: two-finger pinch zooms the map and leaves the page at its normal scal
   await expect.poll(async () => Number(await cv.getAttribute('data-k'))).toBeGreaterThan(k0 * 2);
   expect(await page.evaluate(() => visualViewport!.scale)).toBe(1);
 });
+
+test('every plot fills its widget on every page (no squeezed columns)', async ({ page }) => {
+  const idx = await (await page.request.get('./content/index.json')).json();
+  for (const t of idx.topics.filter((x: { live: boolean }) => x.live)) {
+    await page.goto(`./#/t/${t.id}`);
+    await expect(page.locator('.widget-loading')).toHaveCount(0);
+    const worst = () => page.evaluate(() => Math.min(1, ...[...document.querySelectorAll<HTMLElement>('.widget')].flatMap((w) => {
+      const ww = w.getBoundingClientRect().width;
+      return [...w.querySelectorAll<SVGElement>('svg.chart')].filter((c) => !c.closest('.dock') && !c.closest('.ms4')).map((c) => c.getBoundingClientRect().width / ww);
+    })));
+    // on phones every chart spans (nearly) the full widget; on desktop side-by-side pairs are about a quarter each
+    await expect.poll(worst, { message: t.id, timeout: 3000 }).toBeGreaterThan(page.viewportSize()!.width < 600 ? 0.8 : 0.22);
+  }
+});

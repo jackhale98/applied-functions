@@ -9,7 +9,7 @@ const clampNu = (v: number) => Math.min(NU_MAX, Math.max(0, v));
 export const mountExplorer: MountFn = (el, _props, ctx) => {
   const P = ctx.params;
   const S = { nu: clampNu(P.num('nu', 0)), xmax: P.num('xmax', 30), x: P.num('x', 2.4048), zeros: P.bool('zr', true), small: P.bool('sm', false), large: P.bool('lg', true), nb: P.bool('nb', false) };
-  el.innerHTML = `<div class="inst" style="grid-template-columns:minmax(0,1fr) 290px;grid-template-areas:'figs ctl'">
+  el.innerHTML = `<div class="inst figfirst">
     <figure class="fig figs"><figcaption><span><b>J<sub>ν</sub>(x)</b> for <span class="nucap"></span> · tap the curve to evaluate</span><span class="lg"></span></figcaption>
       <div style="position:relative"><svg class="chart" role="img" aria-label="Plot of J nu of x"></svg><div class="tip"></div></div>
       <div style="display:flex;flex-wrap:wrap;gap:0 18px;margin-top:6px">
