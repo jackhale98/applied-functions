@@ -11,5 +11,8 @@ export const WIDGET_NAMES = [
   'truncation',
   'mode-gallery',
   'diffusion-demo',
+  'oscillator',
+  'ode2-explorer',
+  'exp-explorer',
 ] as const;
 export type WidgetName = (typeof WIDGET_NAMES)[number];

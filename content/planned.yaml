@@ -166,16 +166,6 @@
   relations: [{ type: uses, target: elliptic-integrals }]
 
 # ---------------- Vibration and dynamics ----------------
-- id: mass-spring-damper
-  glyph: damped
-  title: Mass–spring–damper response
-  type: application
-  domains: [dynamics, control]
-  group: Single-degree-of-freedom systems
-  summary: Free and forced response, damping ratio and resonance of a single-degree-of-freedom oscillator.
-  keywords: [damping ratio, natural frequency, resonance, transmissibility, vibration isolation]
-  facets: { equation: [ode2], geometry: [lumped] }
-  relations: [{ type: uses, target: exponential-function }, { type: analogous-to, target: rlc-transient }]
 - id: pendulum-large-amplitude
   glyph: pendulum
   title: Large-amplitude pendulum
@@ -248,16 +238,6 @@
   keywords: [time constant, capacitor charging, inductor current, snubber]
   facets: { equation: [ode1], geometry: [lumped] }
   relations: [{ type: uses, target: exponential-function }, { type: analogous-to, target: lumped-capacitance }]
-- id: rlc-transient
-  glyph: step2
-  title: RLC step response
-  type: application
-  domains: [electrical]
-  group: Circuit transients
-  summary: Underdamped, critically damped and overdamped responses; the same mathematics as the mass–spring–damper.
-  keywords: [ringing, damping, resonance, LC filter]
-  facets: { equation: [ode2], geometry: [lumped] }
-  relations: [{ type: uses, target: exponential-function }, { type: analogous-to, target: mass-spring-damper }]
 - id: skin-effect
   glyph: skin
   title: Skin effect in a round conductor
@@ -341,7 +321,6 @@
   facets: { equation: [ode1], geometry: [lumped] }
 
 # ---------------- Library ----------------
-- { id: exponential-function, glyph: exp-decay, title: Exponential function, type: function, summary: "e^x: the solution of y′ = y and the time dependence of every decaying mode." }
 - { id: hyperbolic-functions, glyph: cosh, title: Hyperbolic functions, type: function, summary: "cosh, sinh and tanh: exponential combinations that appear in fins and beam modes." }
 - { id: error-function, glyph: erfc, title: Error function erf and erfc, type: function, summary: "Integral of the Gaussian; solution of diffusion into a thick body." }
 - { id: gamma-function, glyph: gamma, title: Gamma function Γ, short: Gamma function, type: function, summary: "Extension of the factorial to real and complex arguments; normalises the Bessel power series." }

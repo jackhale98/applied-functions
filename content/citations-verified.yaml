@@ -20,3 +20,7 @@
 - { dlmf: "10.21.2", checked: 2026-12-13, note: "interlacing of zeros" }
 - { dlmf: "10.21.19", checked: 2026-12-13, note: "McMahon's expansion" }
 - { dlmf: "10.22.37", checked: 2026-12-13, note: "orthogonality on [0,1] with weight t" }
+- { dlmf: "4.2.19", checked: 2026-12-13, note: "power series of exp z" }
+- { dlmf: "4.2.21", checked: 2026-12-13, note: "exp(-z) = 1/exp z" }
+- { dlmf: "4.2.22", checked: 2026-12-13, note: "|exp z| = exp(Re z)" }
+- { dlmf: "4.14.3", checked: 2026-12-13, note: "Euler's formula cos z ± i sin z = e^(±iz)" }

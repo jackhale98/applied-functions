@@ -14,4 +14,7 @@ export const WIDGETS: Record<WidgetName, () => Promise<MountFn>> = {
   truncation: () => import('./explainers').then((m) => m.mountTruncation),
   'mode-gallery': () => import('./explainers').then((m) => m.mountModeGallery),
   'diffusion-demo': () => import('./explainers').then((m) => m.mountDiffusion),
+  oscillator: () => import('./oscillator').then((m) => m.mountOscillator),
+  'ode2-explorer': () => import('./oscillator').then((m) => m.mountOde2Explorer),
+  'exp-explorer': () => import('./oscillator').then((m) => m.mountExpExplorer),
 };

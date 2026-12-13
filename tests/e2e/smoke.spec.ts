@@ -56,7 +56,7 @@ test('domain page filters by geometry', async ({ page }) => {
 });
 
 test('every live page renders math and mounts its widgets', async ({ page }) => {
-  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j']) {
+  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function']) {
     await page.goto(`./#/t/${id}`);
     await expect(page.locator('article .katex').first()).toBeVisible();
     await expect(page.locator('.widget-loading')).toHaveCount(0);
@@ -73,4 +73,17 @@ test('time playback advances the clock', async ({ page }) => {
   await page.waitForTimeout(800);
   await w.locator('.play').click();
   await expect(w.locator('.tval')).not.toHaveText(t0!);
+});
+
+test('mechanical → electrical twin keeps natural frequency and damping ratio', async ({ page }) => {
+  await page.goto('./#/t/mass-spring-damper');
+  const w = page.locator('.widget[data-widget="oscillator"]');
+  const fn = await w.locator('.key4 dd').nth(0).textContent();
+  const zeta = await w.locator('.key4 dd').nth(1).textContent();
+  await w.locator('.twin').click();
+  await expect(page).toHaveURL(/#\/t\/rlc-transient\?/);
+  const w2 = page.locator('.widget[data-widget="oscillator"]');
+  await expect(w2.locator('.key4 dd').nth(0)).toHaveText(fn!);
+  await expect(w2.locator('.key4 dd').nth(1)).toHaveText(zeta!);
+  await expect(page.locator('.backbar')).toContainText('Mass–spring–damper');
 });

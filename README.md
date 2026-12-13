@@ -2,7 +2,7 @@
 
 An interactive mathematical reference for mechanical, robotics and mechatronics engineers. You start from a problem (cooling a shaft, a vibrating beam, a motor winding heating up), change the model, and follow links to the functions and methods behind the answer. The NIST DLMF is the mathematical authority; explanations, figures and code are original.
 
-**Status: foundation build (v0.1).** 6 complete pages, 53 planned topics across 5 problem areas, offline-capable PWA.
+**Status: v0.2.** 10 complete pages (thermal, vibration and circuits), 50 planned topics across 5 problem areas, offline-capable PWA.
 
 ## Quick start
 
@@ -54,13 +54,14 @@ tests/e2e/               # Playwright smoke tests
 5. **Citations:** every DLMF number cited in content must appear in `citations-verified.yaml` (checked against dlmf.nist.gov) or the tests fail.
 6. **Honest status:** each page is `draft`, `checked` or `reviewed`, shown on the page with a "How this page was checked" note.
 
-Numerical validation (this build): J<sub>ν</sub> max abs error 1.3×10⁻¹² over 2,380 points (0 ≤ ν ≤ 11, 0 ≤ x ≤ 5000); zeros 7×10⁻¹³; J₀ zeros up to m = 2000 within 7×10⁻¹⁵ relative; conduction series vs mpmath 10⁻¹², vs the finite-volume solver 5×10⁻⁴ (the solver's own discretisation error). 43 unit tests, 8 end-to-end tests.
+Numerical validation (this build): second-order responses agree with independent RK4 integration to 10⁻⁹ for ζ from 0 to 2.5, and overshoot, resonance peak, bandwidth and log-decrement formulas are checked numerically; J<sub>ν</sub> max abs error 1.3×10⁻¹² over 2,380 points (0 ≤ ν ≤ 11, 0 ≤ x ≤ 5000); zeros 7×10⁻¹³; J₀ zeros up to m = 2000 within 7×10⁻¹⁵ relative; conduction series vs mpmath 10⁻¹², vs the finite-volume solver 5×10⁻⁴ (the solver's own discretisation error). 67 unit tests; 6 end-to-end scenarios, each run on desktop and mobile.
 
 ## Known limitations
 
 - J<sub>ν</sub> is implemented for real 0 ≤ ν ≤ 11 and real x ≥ 0 only. Large order with moderate argument needs DLMF §10.20 uniform expansions.
 - Conduction models assume constant properties, a fixed surface temperature (infinite Biot number) and no generation.
 - The heat-equation, separation-of-variables and Fourier-series pages are `draft`: some statements are not yet machine-checked.
+- The oscillator models assume linear springs and viscous damping (no friction, no saturation).
 - No relationship-graph visualisation yet; relations appear as lists.
 - iPhone Safari is configured in Playwright but has not been run here (WebKit could not be installed in this environment). Offline behaviour has not been tested end to end.
 - Dependencies are pinned to the previous major versions (Vite 6, TypeScript 5.8, Vitest 3, Zod 3); upgrading is a separate task.

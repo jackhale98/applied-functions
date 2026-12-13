@@ -3,3 +3,4 @@ export * from './types';
 export * from './special';
 export * from './quadrature';
 export * as conduction from './conduction';
+export * as osc from './oscillator';
