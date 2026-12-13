@@ -56,7 +56,7 @@ test('domain page filters by geometry', async ({ page }) => {
 });
 
 test('every live page renders math and mounts its widgets', async ({ page }) => {
-  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function']) {
+  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions']) {
     await page.goto(`./#/t/${id}`);
     await expect(page.locator('article .katex').first()).toBeVisible();
     await expect(page.locator('.widget-loading')).toHaveCount(0);
@@ -86,4 +86,24 @@ test('mechanical → electrical twin keeps natural frequency and damping ratio',
   await expect(w2.locator('.key4 dd').nth(0)).toHaveText(fn!);
   await expect(w2.locator('.key4 dd').nth(1)).toHaveText(zeta!);
   await expect(page.locator('.backbar')).toContainText('Mass–spring–damper');
+});
+
+test('skin effect: higher frequency raises AC resistance', async ({ page }) => {
+  await page.goto('./#/t/skin-effect?d=2&f=1000&mat=cu');
+  const w = page.locator('.widget[data-widget="skin-effect"]');
+  const low = parseFloat((await w.locator('.key4 dd').nth(1).textContent())!);
+  await page.goto('./#/t/skin-effect?d=2&f=100000&mat=cu');
+  await expect(w.locator('.key4 dd').nth(1)).not.toHaveText(String(low));
+  const high = parseFloat((await w.locator('.key4 dd').nth(1).textContent())!);
+  expect(high).toBeGreaterThan(low);
+});
+
+test('step design: dragging the pole updates the verdict', async ({ page }) => {
+  await page.goto('./#/t/step-response');
+  const w = page.locator('.widget[data-widget="step-design"]');
+  const before = await w.locator('.verdict dd').first().textContent();
+  const box = (await w.locator('svg.splane').boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.45);
+  await page.mouse.down(); await page.mouse.up();
+  await expect(w.locator('.verdict dd').first()).not.toHaveText(before!);
 });

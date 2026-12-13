@@ -2,7 +2,7 @@
 
 An interactive mathematical reference for mechanical, robotics and mechatronics engineers. You start from a problem (cooling a shaft, a vibrating beam, a motor winding heating up), change the model, and follow links to the functions and methods behind the answer. The NIST DLMF is the mathematical authority; explanations, figures and code are original.
 
-**Status: v0.2.** 10 complete pages (thermal, vibration and circuits), 50 planned topics across 5 problem areas, offline-capable PWA.
+**Status: v0.3.** 14 complete pages (thermal, vibration, circuits, motors, control, electromagnetics), 46 planned topics across 5 problem areas, offline-capable PWA.
 
 ## Quick start
 
@@ -54,7 +54,7 @@ tests/e2e/               # Playwright smoke tests
 5. **Citations:** every DLMF number cited in content must appear in `citations-verified.yaml` (checked against dlmf.nist.gov) or the tests fail.
 6. **Honest status:** each page is `draft`, `checked` or `reviewed`, shown on the page with a "How this page was checked" note.
 
-Numerical validation (this build): second-order responses agree with independent RK4 integration to 10⁻⁹ for ζ from 0 to 2.5, and overshoot, resonance peak, bandwidth and log-decrement formulas are checked numerically; J<sub>ν</sub> max abs error 1.3×10⁻¹² over 2,380 points (0 ≤ ν ≤ 11, 0 ≤ x ≤ 5000); zeros 7×10⁻¹³; J₀ zeros up to m = 2000 within 7×10⁻¹⁵ relative; conduction series vs mpmath 10⁻¹², vs the finite-volume solver 5×10⁻⁴ (the solver's own discretisation error). 67 unit tests; 6 end-to-end scenarios, each run on desktop and mobile.
+Numerical validation (this build): second-order responses agree with independent RK4 integration to 10⁻⁹ for ζ from 0 to 2.5, and overshoot, resonance peak, bandwidth and log-decrement formulas are checked numerically; J<sub>ν</sub> max abs error 1.3×10⁻¹² over 2,380 points (0 ≤ ν ≤ 11, 0 ≤ x ≤ 5000); zeros 7×10⁻¹³; J₀ zeros up to m = 2000 within 7×10⁻¹⁵ relative; conduction series vs mpmath 10⁻¹², vs the finite-volume solver 5×10⁻⁴ (the solver's own discretisation error). 87 unit tests; 8 end-to-end scenarios, each run on desktop and mobile. Kelvin functions ber, bei and derivatives agree with 40-digit mpmath to 10⁻¹² of |ber + i bei| for 0 ≤ x ≤ 60; skin-effect impedance agrees with an independent complex-Bessel evaluation to 10⁻¹⁰; the DC-motor model passes an energy-balance check to 10⁻⁴.
 
 ## Known limitations
 

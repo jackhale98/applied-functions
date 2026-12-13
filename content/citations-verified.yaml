@@ -24,3 +24,8 @@
 - { dlmf: "4.2.21", checked: 2026-12-13, note: "exp(-z) = 1/exp z" }
 - { dlmf: "4.2.22", checked: 2026-12-13, note: "|exp z| = exp(Re z)" }
 - { dlmf: "4.14.3", checked: 2026-12-13, note: "Euler's formula cos z ± i sin z = e^(±iz)" }
+- { dlmf: "10.61.1", checked: 2026-12-13, note: "ber + i bei = J_nu(x e^{3 pi i/4})" }
+- { dlmf: "10.65.1", checked: 2026-12-13, note: "power series of ber_nu, bei_nu" }
+- { dlmf: "10.65.2", checked: 2026-12-13, note: "series of ber x, bei x" }
+- { dlmf: "10.67.3", checked: 2026-12-13, note: "large-x expansion of ber_nu" }
+- { dlmf: "10.67.4", checked: 2026-12-13, note: "large-x expansion of bei_nu" }

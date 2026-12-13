@@ -14,5 +14,9 @@ export const WIDGET_NAMES = [
   'oscillator',
   'ode2-explorer',
   'exp-explorer',
+  'dc-motor',
+  'step-design',
+  'kelvin-explorer',
+  'skin-effect',
 ] as const;
 export type WidgetName = (typeof WIDGET_NAMES)[number];

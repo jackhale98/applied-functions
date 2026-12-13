@@ -6,11 +6,12 @@
    ========================================================================== */
 import { besselJ } from '../numerics/special';
 import { squareWavePartial } from '../numerics/series';
+import { kelvin } from '../numerics/kelvin';
 
 export const GLYPHS = [
   'cos', 'j0', 'sinc', 'exp-decay', 'exp-rise', 'cosh', 'damped', 'erfc', 'deflection', 'beam-mode', 'log', 'inv-square', 'kirsch',
   'pendulum', 'contact', 'bode', 'step2', 'square', 'gauss', 'linear', 'skin', 'loop-field', 'sampled', 'gamma', 'spread',
-  'modes', 'orthogonal', 'envelope', 'quadrature', 'root', 'staircase', 'membrane', 'modified-bessel', 'helix', 'resonance',
+  'modes', 'orthogonal', 'envelope', 'quadrature', 'root', 'staircase', 'membrane', 'modified-bessel', 'helix', 'resonance', 'kelvin', 'torque-speed', 'spec-box',
 ] as const;
 export type Glyph = (typeof GLYPHS)[number];
 
@@ -59,6 +60,9 @@ function series(g: Glyph): { s: Pts[]; zero: boolean; dots?: Pts } {
     case 'membrane': return { s: [0, 1, 2].map((n) => norm(span(80, (x) => besselJ(n, [2.4048, 3.8317, 5.1356][n] * x)))).map((p, i) => p.map(([x, y]) => [x, y / (i ? 1.3 : 1)] as [number, number])), zero: true };
     case 'modified-bessel': return { s: [span(60, (x) => Math.min(1, besselI0Lite(3 * x) / besselI0Lite(3))), span(60, (x) => Math.min(1, 0.12 / Math.max(x, 0.02) ** 0.9))], zero: true };
     case 'resonance': return { s: [0.1, 0.3].map((z) => norm(span(120, (x) => { const r = 2.5 * x; return 1 / Math.sqrt((1 - r * r) ** 2 + (2 * z * r) ** 2); }))).map((p, i) => p.map(([x, y]) => [x, y * (i ? 0.6 : 1)] as [number, number])), zero: true };
+    case 'kelvin': return { s: [span(100, (x) => kelvin(8 * x).ber / 21), span(100, (x) => kelvin(8 * x).bei / 21)], zero: true };
+    case 'torque-speed': return { s: [span(2, (x) => 1 - x), span(80, (x) => Math.min(1, 0.95 * (1 - Math.exp(-6 * x)) + 0.6 * Math.exp(-18 * x) * (x > 0.02 ? 1 : x / 0.02)))], zero: true };
+    case 'spec-box': return { s: [span(140, (x) => { const t = 14 * x, z = 0.45, wd = Math.sqrt(1 - z * z); return 0.85 * (1 - Math.exp(-z * t) * (Math.cos(wd * t) + (z / wd) * Math.sin(wd * t))); }), span(2, () => 0.85 * 1.2), span(2, () => 0.85 * 1.02)], zero: true };
     case 'helix': return { s: [span(160, (x) => Math.sin(12 * Math.PI * x) * 0.8), span(160, (x) => Math.sin(12 * Math.PI * x + Math.PI) * 0.8)], zero: false };
   }
 }

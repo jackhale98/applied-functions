@@ -48,3 +48,20 @@ os.makedirs("src/numerics/__fixtures__", exist_ok=True)
 with open("src/numerics/__fixtures__/reference.json", "w") as f:
     json.dump(out, f)
 print("J:", len(out["J"]), "conduction:", len(out["conduction"]))
+
+# ---- Kelvin functions and skin effect (appended) ----
+kel = {"ber": [], "imp": []}
+for x in [0, 0.1, 0.5, 1, 2, 3.7, 5, 8, 12, 17.9, 18.1, 25, 25.9, 26.1, 30, 40, 60]:
+    X = mp.mpf(x)
+    ber = mp.ber(0, X); bei = mp.bei(0, X)
+    dber = mp.diff(lambda t: mp.ber(0, t), X); dbei = mp.diff(lambda t: mp.bei(0, t), X)
+    kel["ber"].append([x, float(ber), float(bei), float(dber), float(dbei)])
+    if x > 0:
+        # Independent route: complex Bessel J0/J1 with κ = e^{-iπ/4}-type root of -i
+        k = mp.sqrt(-1j) * X           # κa with κ² = -i (ωμσ) a², principal root
+        z = (k / 2) * mp.besselj(0, k) / mp.besselj(1, k)   # Z/R_dc = κa J0(κa) / (2 J1(κa))
+        kel["imp"].append([x, float(mp.re(z)), float(mp.im(z))])
+out["kelvin"] = kel
+with open("src/numerics/__fixtures__/reference.json", "w") as f:
+    json.dump(out, f)
+print("kelvin fixtures:", len(kel["ber"]))

@@ -31,7 +31,7 @@ a_n = \frac{1}{\pi}\int_{-\pi}^{\pi} f(x)\cos nx\,dx, \qquad b_n = \frac{1}{\pi}
 
 ## Convergence and the Gibbs overshoot {#gibbs}
 
-<p class="takeaway">At a jump the series lands on the midpoint ([DLMF 1.8.11](dlmf:1.8.11)). Next to it, partial sums overshoot by about 9 % of the jump, and more terms only make the overshoot narrower (<a href="https://dlmf.nist.gov/6.16" data-dlmf="6.16.2">DLMF §6.16</a>).</p>
+<p class="takeaway">At a jump the series lands on the midpoint (<a href="dlmf:1.8.11">DLMF 1.8.11</a>). Next to it, partial sums overshoot by about 9 % of the jump, and more terms only make the overshoot narrower (<a href="https://dlmf.nist.gov/6.16" data-dlmf="6.16.2">DLMF §6.16</a>).</p>
 
 <details class="maths"><summary>More: half-range series, energy, decay of coefficients</summary>
 

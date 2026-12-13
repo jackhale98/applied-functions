@@ -238,16 +238,6 @@
   keywords: [time constant, capacitor charging, inductor current, snubber]
   facets: { equation: [ode1], geometry: [lumped] }
   relations: [{ type: uses, target: exponential-function }, { type: analogous-to, target: lumped-capacitance }]
-- id: skin-effect
-  glyph: skin
-  title: Skin effect in a round conductor
-  type: application
-  domains: [electrical]
-  group: Conductors and magnetic fields
-  summary: AC current crowds to the surface; current density uses Bessel functions of complex argument (Kelvin functions ber and bei).
-  keywords: [AC resistance, skin depth, litz wire, motor windings, eddy currents]
-  facets: { equation: [diffusion], geometry: [wire] }
-  relations: [{ type: uses, target: kelvin-functions }, { type: uses, target: bessel-j }]
 - id: current-loop-field
   glyph: loop-field
   title: Magnetic field of a current loop and solenoid
@@ -258,28 +248,6 @@
   keywords: [Biot–Savart, coil, solenoid, Helmholtz coil, Hall sensor]
   facets: { equation: [laplace], geometry: [wire] }
   relations: [{ type: uses, target: elliptic-integrals }]
-- id: dc-motor-response
-  glyph: exp-rise
-  title: DC motor speed and current response
-  type: application
-  domains: [electrical, control]
-  group: Motors and actuators
-  summary: Coupled electrical and mechanical first-order equations; electrical and mechanical time constants.
-  keywords: [brushed DC motor, back EMF, torque constant, servo]
-  facets: { equation: [ode2], geometry: [lumped] }
-  relations: [{ type: uses, target: exponential-function }, { type: uses, target: laplace-transform }]
-
-# ---------------- Control and signals ----------------
-- id: step-response
-  glyph: step2
-  title: Step response of first- and second-order systems
-  type: application
-  domains: [control]
-  group: System response
-  summary: Rise time, overshoot and settling time from the time constant, natural frequency and damping ratio.
-  keywords: [overshoot, settling time, rise time, PID tuning]
-  facets: { equation: [ode1, ode2], geometry: [lumped] }
-  relations: [{ type: uses, target: laplace-transform }, { type: analogous-to, target: mass-spring-damper }]
 - id: bode-plot
   glyph: bode
   title: Frequency response and Bode plots
@@ -326,7 +294,6 @@
 - { id: gamma-function, glyph: gamma, title: Gamma function Γ, short: Gamma function, type: function, summary: "Extension of the factorial to real and complex arguments; normalises the Bessel power series." }
 - { id: bessel-y, glyph: envelope, title: Bessel function of the second kind Y_ν, short: Bessel Y_ν, type: function, summary: "Second solution of Bessel's equation, singular at the origin; needed for hollow cylinders and annuli." }
 - { id: modified-bessel, glyph: modified-bessel, title: Modified Bessel functions I_ν and K_ν, short: "Modified Bessel I_ν, K_ν", type: function, summary: "Non-oscillating solutions of the modified Bessel equation; fins, plates and filters." }
-- { id: kelvin-functions, glyph: skin, title: Kelvin functions ber and bei, short: Kelvin functions, type: function, summary: "Real and imaginary parts of Bessel functions of argument x e^(3πi/4); skin effect in wires." }
 - { id: spherical-bessel, glyph: sinc, title: Spherical Bessel functions j_n, short: Spherical Bessel j_n, type: function, summary: "Half-integer-order Bessel functions; radial solutions in spheres." }
 - { id: elliptic-integrals, glyph: pendulum, title: Complete elliptic integrals K and E, short: Elliptic integrals, type: function, summary: "Pendulum period, current-loop fields and elliptical contact." }
 - { id: orthogonality, glyph: orthogonal, title: Orthogonal functions, type: concept, summary: "Functions whose weighted product integrates to zero; the reason expansion coefficients decouple." }

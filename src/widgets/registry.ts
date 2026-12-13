@@ -17,4 +17,8 @@ export const WIDGETS: Record<WidgetName, () => Promise<MountFn>> = {
   oscillator: () => import('./oscillator').then((m) => m.mountOscillator),
   'ode2-explorer': () => import('./oscillator').then((m) => m.mountOde2Explorer),
   'exp-explorer': () => import('./oscillator').then((m) => m.mountExpExplorer),
+  'dc-motor': () => import('./motor').then((m) => m.mountMotor),
+  'step-design': () => import('./motor').then((m) => m.mountStepDesign),
+  'kelvin-explorer': () => import('./kelvin').then((m) => m.mountKelvinExplorer),
+  'skin-effect': () => import('./kelvin').then((m) => m.mountSkin),
 };

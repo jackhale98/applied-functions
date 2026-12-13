@@ -114,3 +114,20 @@ export function simulate(s: Sys, u: (t: number) => number, y0: number, v0: numbe
   }
   return { t: T, y: Y, v: V };
 }
+
+/** 10–90 % rise time of the unit-step response (numerical scan + bisection). */
+export function riseTime(s: Sys): number {
+  const cross = (level: number) => {
+    const slow = Math.min(...poles(s).map((p) => Math.abs(p.re)).filter((x) => x > 0), s.wn);
+    let hi = 1 / slow;
+    while (step(s, hi) < level) hi *= 1.5;
+    let lo = 0;
+    for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (step(s, m) < level) lo = m; else hi = m; }
+    return hi; // first crossing for monotone rise; for underdamped the first crossing is before the first peak
+  };
+  return cross(0.9) - cross(0.1);
+}
+/** Smallest damping ratio whose step overshoot does not exceed os (0 < os < 1). */
+export const zetaForOvershoot = (os: number) => { const l = -Math.log(os); return l / Math.sqrt(Math.PI * Math.PI + l * l); };
+/** First-order system 1/(τs + 1): step response and 10–90 % rise time τ ln 9. */
+export const firstOrderStep = (tau: number, t: number) => (t <= 0 ? 0 : 1 - Math.exp(-t / tau));
