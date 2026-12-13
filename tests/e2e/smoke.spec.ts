@@ -195,3 +195,39 @@ test('fast navigation: a page still loading does not overwrite the next one', as
   await page.waitForTimeout(800);
   await expect(page.locator('h1')).toHaveText('Coverage of the DLMF');
 });
+
+test('map: wheel zooms the map, not the page; find chooses a node and shows its card', async ({ page, isMobile }) => {
+  test.skip(!!isMobile, 'no mouse wheel on touch devices; pinch is tested separately');
+  await page.goto('./#/map');
+  const cv = page.locator('canvas.mapcv');
+  await expect(cv).toHaveAttribute('data-k', /\d/);
+  const k0 = Number(await cv.getAttribute('data-k'));
+  const box = (await cv.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const y0 = await page.evaluate(() => scrollY);
+  await page.mouse.wheel(0, -400);
+  await expect.poll(async () => Number(await cv.getAttribute('data-k'))).toBeGreaterThan(k0 * 1.3);
+  expect(await page.evaluate(() => scrollY)).toBe(y0);
+  await page.locator('.mapfind input').fill('Skin effect');
+  await page.locator('.mapfind input').press('Enter');
+  await expect(page.locator('.mapcard')).toBeVisible();
+  await expect(page.locator('.mapcard')).toContainText('Skin effect');
+  await expect(page).toHaveURL(/focus=skin-effect/);
+});
+
+test('map: two-finger pinch zooms the map and leaves the page at its normal scale', async ({ page, isMobile, browserName }) => {
+  test.skip(!isMobile || browserName !== 'chromium', 'touch emulation through CDP');
+  await page.goto('./#/map');
+  const cv = page.locator('canvas.mapcv');
+  await cv.scrollIntoViewIfNeeded();
+  await expect(cv).toHaveAttribute('data-k', /\d/);
+  const k0 = Number(await cv.getAttribute('data-k'));
+  const b = (await cv.boundingBox())!, cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: string, pts: [number, number][]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+  await touch('touchStart', [[cx - 30, cy], [cx + 30, cy]]);
+  for (let i = 1; i <= 10; i++) await touch('touchMove', [[cx - 30 - 8 * i, cy], [cx + 30 + 8 * i, cy]]);
+  await touch('touchEnd', []);
+  await expect.poll(async () => Number(await cv.getAttribute('data-k'))).toBeGreaterThan(k0 * 2);
+  expect(await page.evaluate(() => visualViewport!.scale)).toBe(1);
+});
