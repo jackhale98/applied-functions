@@ -286,3 +286,23 @@
 - { id: gauss-quadrature, glyph: quadrature, title: Gauss–Legendre quadrature, short: Gaussian quadrature, type: numerical, summary: "High-accuracy numerical integration with optimally placed nodes." }
 - { id: ode-integration, glyph: staircase, title: Numerical integration of ODEs, short: ODE integration, type: numerical, summary: "Runge–Kutta and implicit methods for time-stepping dynamic models." }
 - { id: finite-differences, glyph: staircase, title: Finite-difference and finite-volume methods, short: Finite differences, type: numerical, summary: "Discretising PDEs on a grid; used here to check series solutions independently." }
+
+- id: fresnel-integrals
+  title: Fresnel integrals and the clothoid
+  short: Fresnel integrals
+  type: function
+  glyph: helix
+  summary: "C(x) and S(x): the coordinates of the Cornu spiral, a curve whose curvature grows linearly with length."
+  keywords: [Fresnel integrals, Cornu spiral, clothoid, Euler spiral, diffraction, transition curve]
+- id: clothoid-paths
+  title: Smooth robot and vehicle paths with clothoids
+  short: Clothoid paths
+  type: application
+  glyph: helix
+  domains: [dynamics]
+  group: Robot dynamics
+  summary: Paths whose curvature changes gradually, so steering and lateral acceleration never jump. The same curve as railway transitions and optical diffraction.
+  keywords: [path planning, trajectory, clothoid, Euler spiral, curvature continuity, mobile robot, AGV, autonomous vehicle, transition curve, steering]
+  facets: { equation: [algebraic] }
+  relations:
+    - { type: uses, target: fresnel-integrals }

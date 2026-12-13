@@ -35,3 +35,7 @@
 - { dlmf: "19.8.1", checked: 2026-12-13, note: "arithmetic-geometric mean" }
 - { dlmf: "19.8.5", checked: 2026-12-13, note: "K(k) = pi / (2 M(1, k'))" }
 - { dlmf: "19.8.6", checked: 2026-12-13, note: "E(k) from the AGM with c_n" }
+- { dlmf: "10.73", checked: 2026-12-13, note: "§10.73 Physical Applications (Bessel, Kelvin) read for elsewhere.yaml" }
+- { dlmf: "19.34", checked: 2026-12-13, note: "§19.34 Mutual inductance of coaxial circles" }
+- { dlmf: "19.35", checked: 2026-12-13, note: "§19.35 Other applications" }
+- { dlmf: "7.21", checked: 2026-12-13, note: "§7.21 Physical applications (erf, Fresnel)" }

@@ -21,6 +21,10 @@ domains:
     title: Control and signals
     summary: System response, frequency analysis, filtering, sampling and estimation.
     groups: [System response, Frequency domain, Filtering and sampling, Estimation]
+  - id: fluids
+    title: Fluids and hydraulics
+    summary: Flow in pipes and hydraulic lines, pressure pulses and viscous losses.
+    groups: [Pipe flow, Hydraulic lines and actuators]
 
 # Facets cut across domains. The governing equation and the geometry decide
 # which functions appear, so they are the most useful filters.

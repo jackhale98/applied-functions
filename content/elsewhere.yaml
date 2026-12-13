@@ -1,0 +1,32 @@
+# Uses of a function in other fields, each with a source (DLMF or Wikipedia).
+# Shown on the function's page and on applications that use the function,
+# and indexed by search. DLMF sections must be in citations-verified.yaml.
+# Do not add an entry without reading its source.
+
+# ---- Bessel J (DLMF §10.73 Physical Applications) ----
+- { function: bessel-j, field: Mechanics, title: A hanging chain swinging sideways, note: "Small oscillations of a heavy flexible chain hanging from one end: Daniel Bernoulli's problem.", source: { label: "DLMF §10.73(i)", url: "https://dlmf.nist.gov/10.73" }, dlmf: "10.73" }
+- { function: bessel-j, field: Potential problems, title: Steady fields in cylinders, note: "Steady heat flow, electrostatic potential and ideal fluid flow with cylindrical symmetry all obey Laplace's equation.", source: { label: "DLMF §10.73(i)", url: "https://dlmf.nist.gov/10.73" }, dlmf: "10.73" }
+- { function: bessel-j, field: Acoustics, title: Sound and radio waves in cylinders, note: "Acoustic and electromagnetic waves in cylindrical geometry (the Helmholtz equation).", source: { label: "DLMF §10.73(i)", url: "https://dlmf.nist.gov/10.73" }, dlmf: "10.73" }
+- { function: bessel-j, field: Telecoms and optics, title: Optical fibres and coaxial waveguides, note: "Guided modes in fibres and coaxial guides are built from J and modified Bessel functions.", source: { label: "DLMF §10.73(i)", url: "https://dlmf.nist.gov/10.73" }, dlmf: "10.73" }
+- { function: bessel-j, field: Imaging, title: Reconstructing objects from scattered waves, note: "Inverse wave-propagation problems in medicine, astronomy and acoustic imaging.", source: { label: "DLMF §10.73(i)", url: "https://dlmf.nist.gov/10.73" }, dlmf: "10.73" }
+- { function: bessel-j, field: Structures, title: Vibrating circular plates, note: "Plate modes combine J with the modified Bessel functions I and K.", source: { label: "DLMF §10.73(i)", url: "https://dlmf.nist.gov/10.73" }, dlmf: "10.73", topic: circular-plate-vibration }
+
+# ---- Kelvin functions ----
+- { function: kelvin-functions, field: Electrical, title: Current in round conductors, note: "Distribution of alternating current across a wire.", source: { label: "DLMF §10.73(iii)", url: "https://dlmf.nist.gov/10.73" }, dlmf: "10.73", topic: skin-effect }
+- { function: kelvin-functions, field: Biomechanics, title: Pulsatile blood flow in arteries, note: "Womersley's 1955 solution for flow driven by the heartbeat uses the same J₀ of a complex argument.", source: { label: "Wikipedia: Womersley flow", url: "https://en.wikipedia.org/wiki/Womersley_flow" }, topic: pulsatile-pipe-flow }
+
+# ---- Elliptic integrals (DLMF §19.34, §19.35) ----
+- { function: elliptic-integrals, field: Electromagnetics, title: Mutual inductance of coaxial coils, note: "The coupling between two coaxial circular loops is an elliptic integral; Grover's Inductance Calculations covers many more cases.", source: { label: "DLMF §19.34", url: "https://dlmf.nist.gov/19.34" }, dlmf: "19.34", topic: current-loop-field }
+- { function: elliptic-integrals, field: Fluid dynamics, title: Motion of vortex filaments, note: "Thin vortex lines moving through a fluid.", source: { label: "DLMF §19.35(ii)", url: "https://dlmf.nist.gov/19.35" }, dlmf: "19.35" }
+- { function: elliptic-integrals, field: Statistical physics, title: Critical phenomena on lattices, note: "Lattice models of phase transitions.", source: { label: "DLMF §19.35(ii)", url: "https://dlmf.nist.gov/19.35" }, dlmf: "19.35" }
+- { function: elliptic-integrals, field: Astrophysics, title: Light orbiting a spinning black hole, note: "Photon orbits in the Kerr spacetime.", source: { label: "DLMF §19.35(ii)", url: "https://dlmf.nist.gov/19.35" }, dlmf: "19.35" }
+- { function: elliptic-integrals, field: Computing, title: Computing π to many digits, note: "Legendre's relation with the arithmetic–geometric mean gives a fast algorithm for π.", source: { label: "DLMF §19.35(i)", url: "https://dlmf.nist.gov/19.35" }, dlmf: "19.35" }
+
+# ---- Error function and Fresnel integrals (DLMF §7.21) ----
+- { function: error-function, field: Heat transfer, title: Conduction into thick bodies, note: "Repeated integrals of erfc run through the classic conduction solutions (Carslaw and Jaeger).", source: { label: "DLMF §7.21", url: "https://dlmf.nist.gov/7.21" }, dlmf: "7.21", topic: semi-infinite-heating }
+- { function: error-function, field: Plasma physics, title: Waves in a hot plasma, note: "The plasma dispersion function is the error function of a complex argument (Faddeeva function).", source: { label: "DLMF §7.21", url: "https://dlmf.nist.gov/7.21" }, dlmf: "7.21" }
+- { function: error-function, field: Spectroscopy, title: Spectral line shapes, note: "Voigt profiles (a Gaussian convolved with a Lorentzian) in laser spectroscopy, astrophysics and neutron diffraction.", source: { label: "DLMF §7.21", url: "https://dlmf.nist.gov/7.21" }, dlmf: "7.21" }
+- { function: fresnel-integrals, field: Optics, title: Diffraction of light at an edge, note: "The Cornu spiral gives the intensity pattern.", source: { label: "DLMF §7.21", url: "https://dlmf.nist.gov/7.21" }, dlmf: "7.21" }
+- { function: fresnel-integrals, field: Civil engineering, title: Highway and railway transition curves, note: "Curvature that grows steadily so lateral acceleration builds smoothly.", source: { label: "DLMF §7.21", url: "https://dlmf.nist.gov/7.21" }, dlmf: "7.21" }
+- { function: fresnel-integrals, field: Robotics, title: Robot trajectory planning, note: "The same spiral joins straight and curved path segments without a jump in steering.", source: { label: "DLMF §7.21", url: "https://dlmf.nist.gov/7.21" }, dlmf: "7.21", topic: clothoid-paths }
+- { function: fresnel-integrals, field: CAD, title: Smooth curve design, note: "Spiral segments for fair curves in computer-aided design.", source: { label: "DLMF §7.21", url: "https://dlmf.nist.gov/7.21" }, dlmf: "7.21" }

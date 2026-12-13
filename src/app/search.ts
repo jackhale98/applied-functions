@@ -1,6 +1,7 @@
 import MiniSearch from 'minisearch';
 import type { IndexEntry } from '../content/schema';
 import { type Library, TYPE_LABEL, esc, fmt, topicHref } from './data';
+import { crossFieldText } from './crossfield';
 
 const STOP = new Set(['a', 'an', 'the', 'of', 'in', 'on', 'to', 'for', 'and', 'with', 'how', 'do', 'i', 'my', 'what', 'is', 'does', 'why', 'long', 'when']);
 
@@ -9,15 +10,17 @@ export interface Hit { t: IndexEntry; score: number }
 export function buildSearch(lib: Library) {
   const domainTitle = new Map(lib.index.taxonomy.domains.map((d) => [d.id, d.title]));
   const ms = new MiniSearch<{ id: string }>({
-    fields: ['title', 'short', 'kw', 'summary', 'text', 'type', 'area', 'group'],
+    fields: ['title', 'short', 'kw', 'summary', 'text', 'type', 'area', 'group', 'cross'],
     storeFields: ['id'],
     processTerm: (term) => { const t = term.toLowerCase(); return STOP.has(t) ? null : t; },
     searchOptions: {
-      boost: { title: 4, short: 3, kw: 3, summary: 2, area: 1.5, group: 1.5, type: 1, text: 0.6 },
+      boost: { title: 4, short: 3, kw: 3, summary: 2, cross: 1.6, area: 1.5, group: 1.5, type: 1, text: 0.6 },
       prefix: true, fuzzy: 0.2, combineWith: 'OR',
     },
   });
+  const cross = crossFieldText(lib);
   ms.addAll(lib.index.topics.map((t) => ({
+    cross: cross.get(t.id) ?? '',
     id: t.id, title: t.title, short: t.short ?? '', kw: t.keywords.join(' '), summary: t.summary, text: t.text ?? '',
     type: TYPE_LABEL[t.type], area: t.domains.map((d) => domainTitle.get(d)).join(' '), group: t.group ?? '',
   })));

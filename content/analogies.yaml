@@ -1,0 +1,35 @@
+# Proven analogies: two applications governed by the same mathematics.
+# Each row of `map` is [role, in application a, in application b].
+# `test` must be the exact name of a test in src/numerics/*.test.ts that checks
+# the correspondence numerically; the build fails otherwise.
+- id: skin-womersley
+  a: skin-effect
+  b: pulsatile-pipe-flow
+  title: AC current in a wire ↔ oscillating flow in a pipe
+  why: Both are radial diffusion with an oscillating drive. Magnetic field diffuses into the wire from its surface; momentum diffuses into the flow from the pipe wall.
+  equation: '\nabla^2 w = \frac{i\omega}{D}\,w,\qquad w(R)\ \text{set at the boundary}'
+  map:
+    - [Diffusing quantity, current density J, "velocity deficit u_plug − u"]
+    - [Diffusivity D, "1/(μσ)", kinematic viscosity ν]
+    - [Penetration depth, "skin depth δ = √(2/ωμσ)", "Stokes layer √(2ν/ω)"]
+    - [Size parameter, "x = √2·a/δ", "Womersley number α = R√(ω/ν)"]
+    - [Integral result, "impedance Z/R_dc", "mean flow ū/u_plug = 1 − R_dc/Z"]
+    - [Low-frequency limit, uniform current, Poiseuille parabola]
+  test: 'Womersley profile from finite differences equals 1 − skin-effect current profile at x = α'
+  sources:
+    - { label: "DLMF §10.73(iii): current in circular conductors", url: "https://dlmf.nist.gov/10.73" }
+    - { label: "Wikipedia: Womersley flow", url: "https://en.wikipedia.org/wiki/Womersley_flow" }
+- id: msd-rlc
+  a: mass-spring-damper
+  b: rlc-transient
+  title: Mass–spring–damper ↔ series RLC circuit
+  why: Newton's law for a damped spring and Kirchhoff's voltage law for a series circuit are the same second-order ODE.
+  equation: 'a\,\ddot y + b\,\dot y + c\,y = f(t)'
+  map:
+    - [Inertia a, mass m, inductance L]
+    - [Dissipation b, damping c, resistance R]
+    - [Stiffness c, spring k, "1/C (inverse capacitance)"]
+    - [Response y, displacement x, charge q]
+    - [Rate, velocity, current i]
+    - [Drive f, force F, voltage V]
+  test: 'mechanical ↔ electrical analogy: m↔L, c↔R, k↔1/C give the same system'

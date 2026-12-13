@@ -15,6 +15,7 @@
   },
   "devDependencies": {
     "@playwright/test": "~1.52",
+    "@types/d3-force": "^3.0.10",
     "@types/markdown-it": "^14.2.0",
     "@types/node": "^22.20.8",
     "markdown-it": "^14.3.3",
@@ -29,6 +30,7 @@
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^5.3.1",
     "@fontsource/literata": "^5.3.1",
+    "d3-force": "^3.0.1",
     "katex": "^0.16.47",
     "minisearch": "^7.2.0"
   }

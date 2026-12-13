@@ -1,4 +1,5 @@
 /* Page renderers. Each returns HTML for <main>; interactive parts are wired in app.ts. */
+import { crossFieldHtml } from './crossfield';
 import type { IndexEntry, TopicPage } from '../content/schema';
 import { type Library, STATUS_LABEL, TYPE_LABEL, esc, fmt, label, topicHref } from './data';
 import type { Hit } from './search';
@@ -33,7 +34,7 @@ export function homeView(lib: Library): string {
     return `<li><div><h3><a href="#/d/${d.id}">${esc(d.title)}</a></h3><p class="sum">${esc(d.summary)}</p></div><div class="gs">${groups}</div></li>`;
   }).join('');
   const live = lib.index.topics.filter((t) => t.live);
-  const tries = ['quenching a steel bar', 'motor winding heating', 'skin effect', 'beam natural frequency', 'Bessel zeros', 'Gibbs overshoot'];
+  const tries = ['quenching a steel bar', 'motor winding heating', 'skin effect', 'blood flow', 'Bessel zeros', 'robot path planning'];
   return `<section class="hero">
     <div>
       <h1>What are you trying to work out?</h1>
@@ -50,6 +51,7 @@ export function homeView(lib: Library): string {
   </section>
   <h2>Problem areas</h2>
   <ul class="areas">${areas}</ul>
+  <a class="mapcta" href="#/map"><span><b>Map of connections</b><span class="mute">See which functions link problems across fields, including fields outside engineering.</span></span><span aria-hidden="true">→</span></a>
   <h2>Pages you can use now</h2>
   <ul class="tiles">${live.map((t) => `<li><a href="${topicHref(t.id)}">${glyphSvg(t.glyph, 240, 96)}<b>${fmt(t.short ?? t.title)}</b><span>${esc(TYPE_LABEL[t.type])}</span></a></li>`).join('')}</ul>`;
 }
@@ -142,16 +144,16 @@ export function topicView(lib: Library, t: IndexEntry, page: TopicPage | null, s
   const back = state.from ? `<div class="backbar"><span>You came from <b>${state.from.title}</b>.</span><button type="button" data-back>← Back to it</button></div>` : '';
   const head = `<div class="crumbs">${crumbs(lib, t)}</div>${back}
     <div class="lede"><h1>${fmt(t.title)}</h1><p class="mute">${fmt(t.summary)}</p>
-    <div class="meta"><span class="chip">${TYPE_LABEL[t.type]}</span>${statusChip(t)}</div></div>`;
+    <div class="meta"><span class="chip">${TYPE_LABEL[t.type]}</span>${statusChip(t)}<a class="maplink small" href="#/map?focus=${t.id}">See on the map</a></div></div>`;
   const rel = relatedHtml(lib, t);
   if (!page) {
     return `${head}<article><p>This topic is planned and has no page yet. It is listed so you can see where it fits and what it connects to.</p>
-      ${rel ? `<h2>Connections</h2>${rel}` : ''}</article>`;
+      ${crossFieldHtml(lib, t)}${rel ? `<h2>Connections</h2>${rel}` : ''}</article>`;
   }
   const toc = page.toc.length > 1 ? `<nav class="toc" aria-label="On this page">${page.toc.map((h) => `<button type="button" data-sec="${h.id}">${esc(h.title)}</button>`).join('')}</nav>` : '';
   const refs = t.references.length ? `<h2 id="references">References</h2><ul class="reflist">${t.references.map((r) => `<li><a href="${esc(r.url)}">${esc(r.label)}</a></li>`).join('')}</ul>` : '';
   const how = `<details class="howchecked"><summary>How this page was checked · ${STATUS_LABEL[t.status]}</summary><p>${esc(t.verification ?? 'Not yet recorded.')}</p></details>`;
-  return `${head}${toc}<article>${page.html}${rel ? `<div class="relinline"><h2 id="related">Related</h2>${rel}</div>` : ''}${refs}${how}</article>`;
+  return `${head}${toc}<article>${page.html}${crossFieldHtml(lib, t)}${rel ? `<div class="relinline"><h2 id="related">Related</h2>${rel}</div>` : ''}${refs}${how}</article>`;
 }
 
 export function notFound(msg: string): string {

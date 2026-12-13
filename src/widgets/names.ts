@@ -21,5 +21,6 @@ export const WIDGET_NAMES = [
   'elliptic-explorer',
   'coil-field',
   'pendulum',
+  'pulsatile-flow',
 ] as const;
 export type WidgetName = (typeof WIDGET_NAMES)[number];

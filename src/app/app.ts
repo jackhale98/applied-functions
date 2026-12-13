@@ -7,6 +7,7 @@ import { ParamStore } from './params';
 import { enableDock } from './dock';
 import { type NavState, Router, type View } from './router';
 import { attachSearch, buildSearch } from './search';
+import { buildChapterSearch, chapterHitsHtml, coverageView } from './crossfield';
 import { domainView, homeView, libraryView, notFound, relatedHtml, searchView, topicView } from './views';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -53,7 +54,7 @@ function sidebar(view: View) {
     const items = lib.index.topics.filter((x) => x.type === s.type).sort((a, b) => Number(b.live) - Number(a.live));
     return `<details ${s.type === curType ? 'open' : ''}><summary><span>${esc(s.title)}</span><small>${items.filter((x) => x.live).length}/${items.length}</small></summary><div class="grp">${items.map(link).join('')}</div></details>`;
   }).join('');
-  $('side').innerHTML = `<h4>Problem areas</h4>${areas}<h4>Mathematics library</h4><a href="#/library" ${view.kind === 'library' ? 'aria-current="page"' : ''}>All topics</a>${library}
+  $('side').innerHTML = `<h4>Problem areas</h4>${areas}<h4>Explore</h4><a href="#/map" ${view.kind === 'map' ? 'aria-current="page"' : ''}>Map of connections</a><a href="#/coverage" ${view.kind === 'coverage' ? 'aria-current="page"' : ''}>DLMF coverage</a><h4>Mathematics library</h4><a href="#/library" ${view.kind === 'library' ? 'aria-current="page"' : ''}>All topics</a>${library}
     <p class="small mute" style="margin:22px 8px 0">Grey entries are planned topics: their pages show where they fit but have no content yet.</p>`;
 }
 
@@ -111,9 +112,24 @@ async function render(view: View, state: NavState) {
   } else if (view.kind === 'library') {
     main.innerHTML = libraryView(lib);
     title = 'Mathematics library';
+  } else if (view.kind === 'map') {
+    const { mapShell, mountMap } = await import('./map');
+    main.innerHTML = mapShell(lib);
+    title = 'Map of connections';
+    const here = location.hash.split('?')[0];
+    cleanups.push(mountMap(main, lib, view.params.get('focus'), (id) => {
+      const p = new URLSearchParams(view.params);
+      if (id) p.set('focus', id); else p.delete('focus');
+      router.replaceQuery(p, here);
+    }));
+  } else if (view.kind === 'coverage') {
+    main.innerHTML = coverageView(lib);
+    title = 'DLMF coverage';
+    const ch = view.params.get('ch');
+    if (ch && !state.scroll) requestAnimationFrame(() => document.getElementById(`ch-${ch}`)?.scrollIntoView({ block: 'center' }));
   } else if (view.kind === 'search') {
     const hits = search(view.q);
-    main.innerHTML = searchView(lib, view.q, hits, view.params.get('type'));
+    main.innerHTML = searchView(lib, view.q, hits, view.params.get('type')) + chapterHitsHtml(chapterSearch(view.q).filter((c) => !c.topics.some((id) => lib.byId.get(id)?.live)));
     title = `Search: ${view.q}`;
     main.querySelectorAll<HTMLButtonElement>('[data-type]').forEach((b) => b.addEventListener('click', () => {
       const p = new URLSearchParams(view.params);
@@ -134,7 +150,8 @@ async function render(view: View, state: NavState) {
       rel.innerHTML = page ? relatedHtml(lib, t) : '';
       main.querySelector('[data-back]')?.addEventListener('click', () => history.back());
       main.querySelectorAll<HTMLButtonElement>('.toc [data-sec]').forEach((b) => b.addEventListener('click', () => document.getElementById(b.dataset.sec!)?.scrollIntoView({ block: 'start' })));
-      const params = new ParamStore(view.params, (p) => router.replaceQuery(p));
+      const here = location.hash.split('?')[0];
+      const params = new ParamStore(view.params, (p) => router.replaceQuery(p, here));
       await mountWidgets(main, params);
       const sec = view.params.get('sec');
       current = { view, title: fmt(title) };
@@ -165,6 +182,7 @@ function initDrawer() {
 }
 
 let search: ReturnType<typeof buildSearch>;
+let chapterSearch: ReturnType<typeof buildChapterSearch>;
 
 export async function boot() {
   initTheme();
@@ -174,6 +192,7 @@ export async function boot() {
     return;
   }
   search = buildSearch(lib);
+  chapterSearch = buildChapterSearch(lib);
   router = new Router(render);
   attachSearch($('q') as HTMLInputElement, $('qres'), search, lib, navigate);
   // Intercept in-app links so navigation records where the user came from.

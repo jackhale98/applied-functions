@@ -11,7 +11,7 @@ import { kelvin } from '../numerics/kelvin';
 export const GLYPHS = [
   'cos', 'j0', 'sinc', 'exp-decay', 'exp-rise', 'cosh', 'damped', 'erfc', 'deflection', 'beam-mode', 'log', 'inv-square', 'kirsch',
   'pendulum', 'contact', 'bode', 'step2', 'square', 'gauss', 'linear', 'skin', 'loop-field', 'sampled', 'gamma', 'spread',
-  'modes', 'orthogonal', 'envelope', 'quadrature', 'root', 'staircase', 'membrane', 'modified-bessel', 'helix', 'resonance', 'kelvin', 'torque-speed', 'spec-box', 'ellip-ke',
+  'modes', 'orthogonal', 'envelope', 'quadrature', 'root', 'staircase', 'membrane', 'modified-bessel', 'helix', 'resonance', 'kelvin', 'torque-speed', 'spec-box', 'ellip-ke', 'womersley',
 ] as const;
 export type Glyph = (typeof GLYPHS)[number];
 
@@ -65,6 +65,7 @@ function series(g: Glyph): { s: Pts[]; zero: boolean; dots?: Pts } {
     case 'kelvin': return { s: [span(100, (x) => kelvin(8 * x).ber / 21), span(100, (x) => kelvin(8 * x).bei / 21)], zero: true };
     case 'torque-speed': return { s: [span(2, (x) => 1 - x), span(80, (x) => Math.min(1, 0.95 * (1 - Math.exp(-6 * x)) + 0.6 * Math.exp(-18 * x) * (x > 0.02 ? 1 : x / 0.02)))], zero: true };
     case 'spec-box': return { s: [span(140, (x) => { const t = 14 * x, z = 0.45, wd = Math.sqrt(1 - z * z); return 0.85 * (1 - Math.exp(-z * t) * (Math.cos(wd * t) + (z / wd) * Math.sin(wd * t))); }), span(2, () => 0.85 * 1.2), span(2, () => 0.85 * 1.02)], zero: true };
+    case 'womersley': return { s: [span(80, (x) => 1 - (2 * x - 1) ** 2), span(80, (x) => 0.55 * (1 - Math.exp(-14 * (1 - Math.abs(2 * x - 1))))), span(80, (x) => -0.4 * (1 - Math.exp(-6 * (1 - Math.abs(2 * x - 1)))) + 0.55 * Math.exp(-8 * (1 - Math.abs(2 * x - 1))) * (1 - Math.exp(-40 * (1 - Math.abs(2 * x - 1)))))], zero: true };
     case 'ellip-ke': return { s: [span(100, (x) => (ellK(0.995 * x) - 1.2) / 2.6), span(100, (x) => (E_(0.995 * x) - 1.2) / 2.6)], zero: false };
     case 'helix': return { s: [span(160, (x) => Math.sin(12 * Math.PI * x) * 0.8), span(160, (x) => Math.sin(12 * Math.PI * x + Math.PI) * 0.8)], zero: false };
   }

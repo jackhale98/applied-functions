@@ -56,7 +56,7 @@ test('domain page filters by geometry', async ({ page }) => {
 });
 
 test('every live page renders math and mounts its widgets', async ({ page }) => {
-  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude']) {
+  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow']) {
     await page.goto(`./#/t/${id}`);
     await expect(page.locator('article .katex').first()).toBeVisible();
     await expect(page.locator('.widget-loading')).toHaveCount(0);
@@ -158,4 +158,29 @@ test('coil field: moving the sensor off the axis changes the radial field', asyn
   const box = (await w.locator('canvas.map').boundingBox())!;
   await page.mouse.click(box.x + box.width * 0.85, box.y + box.height * 0.2);
   await expect(br).not.toHaveText(before!);
+});
+
+test('map: choosing a function shows applications in other fields reached through it', async ({ page }) => {
+  await page.goto('./#/map?focus=kelvin-functions');
+  const panel = page.locator('.mappanel');
+  await expect(panel).toContainText('Kelvin functions');
+  await expect(panel).toContainText('Pulsatile pipe flow');
+  await expect(panel).toContainText('Skin effect');
+  await page.locator('.mappanel [data-clear]').click();
+  await expect(panel).toContainText('Start anywhere');
+  await expect(page).not.toHaveURL(/focus=/);
+});
+
+test('cross-field: proven twin table, cited uses, DLMF coverage and chapter search', async ({ page }) => {
+  await page.goto('./#/t/skin-effect');
+  await expect(page.locator('.twin table')).toContainText('Stokes layer');
+  await expect(page.locator('.twin .proof')).toContainText('Proven by a test');
+  await page.goto('./#/t/bessel-j');
+  expect(await page.locator('.elsewhere .use').count()).toBeGreaterThanOrEqual(6);
+  await page.goto('./#/coverage');
+  await expect(page.locator('.covlist > li')).toHaveCount(36);
+  await page.goto('./#/search?q=blood%20flow');
+  await expect(page.locator('main .tlist li').first()).toContainText('Womersley flow');
+  await page.goto('./#/search?q=mathieu');
+  await expect(page.locator('main')).toContainText('Mathieu Functions');
 });
