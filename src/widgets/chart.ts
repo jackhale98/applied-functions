@@ -117,7 +117,8 @@ export class Chart {
   draw() {
     const d = this.data, c = this.cfg, W = this.svg.clientWidth;
     if (!d || W < 120) return; // not laid out yet (hidden or collapsed); the ResizeObserver redraws later
-    const H = c.h || Math.round(Math.min(330, Math.max(230, W * 0.62)));
+    const full = c.h || Math.round(Math.min(330, Math.max(230, W * 0.62)));
+    const H = this.svg.closest('.dock') ? Math.min(full, 190) : full; // compact when pinned on a phone
     const m = { l: c.ml || 54, r: c.mr || 14, t: 10, b: 42 };
     const [x0, x1] = d.xd, [y0, y1] = d.yd, lg = !!c.ylog;
     const fy = lg ? (v: number) => Math.log10(Math.max(v, 1e-300)) : (v: number) => v;

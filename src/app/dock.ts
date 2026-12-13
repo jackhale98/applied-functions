@@ -78,7 +78,9 @@ export function enableDock(w: HTMLElement): () => void {
     const c = ctl.getBoundingClientRect();
     const anchor = homes.get(items[sel]) ?? items[sel];
     const o = anchor.getBoundingClientRect();
-    const inControls = c.top < top + 8 && c.bottom > top + 160;
+    // Controls count as "in use" as soon as they enter the lower part of the screen
+    // (not only once their top has scrolled under the header).
+    const inControls = c.top < innerHeight - 140 && c.bottom > top + 160;
     const chosenVisible = o.bottom > top + 40 && o.top < innerHeight - 40;
     const next = inControls && !chosenVisible;
     if (next !== active) { active = next; refresh(); }

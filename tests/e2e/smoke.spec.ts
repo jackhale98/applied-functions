@@ -110,7 +110,19 @@ test('step design: dragging the pole updates the verdict', async ({ page }) => {
 
 test('phone: plots stay pinned while scrolling through the controls', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'dock is for narrow screens');
+  // Regression (reported on iPhone): the dock must appear as soon as the plot leaves the screen
+  // while the first controls are visible, not only after scrolling past the controls.
+  await page.goto('./#/t/cylinder-conduction');
+  await expect(page.locator('.widget-loading')).toHaveCount(0);
+  await page.waitForTimeout(300); // let the router finish restoring scroll before we scroll
+  await page.locator('.widget figure[data-dock="primary"]').evaluate((f) => window.scrollTo(0, f.getBoundingClientRect().bottom + window.scrollY - 60));
+  const firstControlTop = await page.locator('.widget .ctl').evaluate((c) => c.getBoundingClientRect().top);
+  expect(firstControlTop).toBeGreaterThan(60); // controls not yet scrolled under the header
+  await expect(page.locator('.dock')).toBeVisible();
+  await expect(page.locator('.dock .dchips button[aria-pressed="true"]')).toHaveText('Temperature profile');
   await page.goto('./#/t/mass-spring-damper');
+  await expect(page.locator('.widget-loading')).toHaveCount(0);
+  await page.waitForTimeout(300);
   const ctl = page.locator('.widget .ctl');
   await ctl.evaluate((c) => window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY + 80));
   const dock = page.locator('.dock');
