@@ -140,6 +140,11 @@ test('phone: plots stay pinned while scrolling through the controls', async ({ p
   // All pins every plot; scrolling back to the top puts everything back
   await dock.locator('.dexp').click();
   await expect(dock.locator('.dbody > *')).toHaveCount(5);
+  // All mode must not pan sideways (reported on iPhone): no horizontal scroll range, vertical gestures only.
+  const pan = await dock.locator('.dbody').evaluate((d) => ({ extra: d.scrollWidth - d.clientWidth, ox: getComputedStyle(d).overflowX, ta: getComputedStyle(d).touchAction }));
+  expect(pan.extra).toBeLessThanOrEqual(0);
+  expect(pan.ox).toBe('hidden');
+  expect(pan.ta).toBe('pan-y');
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(dock).toBeHidden();
   await expect(page.locator('.dock-ph')).toHaveCount(0);
