@@ -6,3 +6,4 @@ export * as conduction from './conduction';
 export * as osc from './oscillator';
 export * as motor from './motor';
 export * as kelvinFns from './kelvin';
+export * as ellip from './elliptic';

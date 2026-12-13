@@ -65,3 +65,13 @@ out["kelvin"] = kel
 with open("src/numerics/__fixtures__/reference.json", "w") as f:
     json.dump(out, f)
 print("kelvin fixtures:", len(kel["ber"]))
+
+# ---- Complete elliptic integrals (appended). mpmath uses the parameter m = k^2. ----
+ell = []
+for k in [0, 0.1, 0.3, 0.5, 0.7071067811865476, 0.9, 0.99, 0.999, 0.999999, 1 - 1e-12]:
+    m = mp.mpf(k) ** 2
+    ell.append([k, float(mp.ellipk(m)), float(mp.ellipe(m))])
+out["elliptic"] = ell
+with open("src/numerics/__fixtures__/reference.json", "w") as f:
+    json.dump(out, f)
+print("elliptic fixtures:", len(ell))

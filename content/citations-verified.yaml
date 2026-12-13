@@ -29,3 +29,9 @@
 - { dlmf: "10.65.2", checked: 2026-12-13, note: "series of ber x, bei x" }
 - { dlmf: "10.67.3", checked: 2026-12-13, note: "large-x expansion of ber_nu" }
 - { dlmf: "10.67.4", checked: 2026-12-13, note: "large-x expansion of bei_nu" }
+- { dlmf: "19.2.4", checked: 2026-12-13, note: "incomplete integral F; K = F(pi/2, k)" }
+- { dlmf: "19.2.5", checked: 2026-12-13, note: "incomplete integral E; E(k) = E(pi/2, k)" }
+- { dlmf: "19.2.8", checked: 2026-12-13, note: "complete integrals K(k), E(k)" }
+- { dlmf: "19.8.1", checked: 2026-12-13, note: "arithmetic-geometric mean" }
+- { dlmf: "19.8.5", checked: 2026-12-13, note: "K(k) = pi / (2 M(1, k'))" }
+- { dlmf: "19.8.6", checked: 2026-12-13, note: "E(k) from the AGM with c_n" }

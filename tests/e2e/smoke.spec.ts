@@ -56,7 +56,7 @@ test('domain page filters by geometry', async ({ page }) => {
 });
 
 test('every live page renders math and mounts its widgets', async ({ page }) => {
-  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions']) {
+  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude']) {
     await page.goto(`./#/t/${id}`);
     await expect(page.locator('article .katex').first()).toBeVisible();
     await expect(page.locator('.widget-loading')).toHaveCount(0);
@@ -148,4 +148,14 @@ test('phone: plots stay pinned while scrolling through the controls', async ({ p
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(dock).toBeHidden();
   await expect(page.locator('.dock-ph')).toHaveCount(0);
+});
+
+test('coil field: moving the sensor off the axis changes the radial field', async ({ page }) => {
+  await page.goto('./#/t/current-loop-field');
+  const w = page.locator('.widget[data-widget="coil-field"]');
+  const br = w.locator('.key4 dd').nth(2);
+  const before = await br.textContent();
+  const box = (await w.locator('canvas.map').boundingBox())!;
+  await page.mouse.click(box.x + box.width * 0.85, box.y + box.height * 0.2);
+  await expect(br).not.toHaveText(before!);
 });

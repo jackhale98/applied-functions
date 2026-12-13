@@ -11,7 +11,7 @@ import { kelvin } from '../numerics/kelvin';
 export const GLYPHS = [
   'cos', 'j0', 'sinc', 'exp-decay', 'exp-rise', 'cosh', 'damped', 'erfc', 'deflection', 'beam-mode', 'log', 'inv-square', 'kirsch',
   'pendulum', 'contact', 'bode', 'step2', 'square', 'gauss', 'linear', 'skin', 'loop-field', 'sampled', 'gamma', 'spread',
-  'modes', 'orthogonal', 'envelope', 'quadrature', 'root', 'staircase', 'membrane', 'modified-bessel', 'helix', 'resonance', 'kelvin', 'torque-speed', 'spec-box',
+  'modes', 'orthogonal', 'envelope', 'quadrature', 'root', 'staircase', 'membrane', 'modified-bessel', 'helix', 'resonance', 'kelvin', 'torque-speed', 'spec-box', 'ellip-ke',
 ] as const;
 export type Glyph = (typeof GLYPHS)[number];
 
@@ -21,6 +21,8 @@ const norm = (pts: Pts): Pts => { const m = Math.max(...pts.map(([, y]) => Math.
 /** Abramowitz & Stegun 7.1.26 (|error| < 1.5e-7): adequate for a thumbnail, not used for any computed result. */
 const erfc = (x: number) => { const t = 1 / (1 + 0.3275911 * x); return t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-x * x); };
 /** Complete elliptic integral K(k) by the arithmetic–geometric mean. */
+/** E(k) by midpoint quadrature (thumbnail only). */
+const E_ = (k: number) => { let s = 0; for (let i = 0; i < 64; i++) { const t = ((i + 0.5) / 64) * (Math.PI / 2); s += Math.sqrt(1 - k * k * Math.sin(t) ** 2); } return (s * Math.PI) / 128; };
 const ellK = (k: number) => { let a = 1, b = Math.sqrt(1 - k * k); for (let i = 0; i < 20; i++) [a, b] = [(a + b) / 2, Math.sqrt(a * b)]; return Math.PI / (2 * a); };
 
 /** Returns 1–3 series on x ∈ [0, 1], y roughly in [−1, 1], plus whether to draw the zero line. */
@@ -63,6 +65,7 @@ function series(g: Glyph): { s: Pts[]; zero: boolean; dots?: Pts } {
     case 'kelvin': return { s: [span(100, (x) => kelvin(8 * x).ber / 21), span(100, (x) => kelvin(8 * x).bei / 21)], zero: true };
     case 'torque-speed': return { s: [span(2, (x) => 1 - x), span(80, (x) => Math.min(1, 0.95 * (1 - Math.exp(-6 * x)) + 0.6 * Math.exp(-18 * x) * (x > 0.02 ? 1 : x / 0.02)))], zero: true };
     case 'spec-box': return { s: [span(140, (x) => { const t = 14 * x, z = 0.45, wd = Math.sqrt(1 - z * z); return 0.85 * (1 - Math.exp(-z * t) * (Math.cos(wd * t) + (z / wd) * Math.sin(wd * t))); }), span(2, () => 0.85 * 1.2), span(2, () => 0.85 * 1.02)], zero: true };
+    case 'ellip-ke': return { s: [span(100, (x) => (ellK(0.995 * x) - 1.2) / 2.6), span(100, (x) => (E_(0.995 * x) - 1.2) / 2.6)], zero: false };
     case 'helix': return { s: [span(160, (x) => Math.sin(12 * Math.PI * x) * 0.8), span(160, (x) => Math.sin(12 * Math.PI * x + Math.PI) * 0.8)], zero: false };
   }
 }

@@ -21,4 +21,7 @@ export const WIDGETS: Record<WidgetName, () => Promise<MountFn>> = {
   'step-design': () => import('./motor').then((m) => m.mountStepDesign),
   'kelvin-explorer': () => import('./kelvin').then((m) => m.mountKelvinExplorer),
   'skin-effect': () => import('./kelvin').then((m) => m.mountSkin),
+  'elliptic-explorer': () => import('./elliptic').then((m) => m.mountEllipticExplorer),
+  'coil-field': () => import('./elliptic').then((m) => m.mountCoilField),
+  pendulum: () => import('./elliptic').then((m) => m.mountPendulum),
 };

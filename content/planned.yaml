@@ -166,16 +166,6 @@
   relations: [{ type: uses, target: elliptic-integrals }]
 
 # ---------------- Vibration and dynamics ----------------
-- id: pendulum-large-amplitude
-  glyph: pendulum
-  title: Large-amplitude pendulum
-  type: application
-  domains: [dynamics]
-  group: Single-degree-of-freedom systems
-  summary: Period grows with amplitude; the exact period is a complete elliptic integral of the first kind.
-  keywords: [pendulum period, nonlinear oscillator, swinging link]
-  facets: { equation: [ode2], geometry: [lumped] }
-  relations: [{ type: uses, target: elliptic-integrals }]
 - id: cantilever-natural-frequencies
   glyph: beam-mode
   title: Natural frequencies of a cantilever beam
@@ -238,16 +228,6 @@
   keywords: [time constant, capacitor charging, inductor current, snubber]
   facets: { equation: [ode1], geometry: [lumped] }
   relations: [{ type: uses, target: exponential-function }, { type: analogous-to, target: lumped-capacitance }]
-- id: current-loop-field
-  glyph: loop-field
-  title: Magnetic field of a current loop and solenoid
-  type: application
-  domains: [electrical]
-  group: Conductors and magnetic fields
-  summary: On-axis field in closed form; off-axis field of a loop needs complete elliptic integrals.
-  keywords: [Biot–Savart, coil, solenoid, Helmholtz coil, Hall sensor]
-  facets: { equation: [laplace], geometry: [wire] }
-  relations: [{ type: uses, target: elliptic-integrals }]
 - id: bode-plot
   glyph: bode
   title: Frequency response and Bode plots
@@ -295,7 +275,6 @@
 - { id: bessel-y, glyph: envelope, title: Bessel function of the second kind Y_ν, short: Bessel Y_ν, type: function, summary: "Second solution of Bessel's equation, singular at the origin; needed for hollow cylinders and annuli." }
 - { id: modified-bessel, glyph: modified-bessel, title: Modified Bessel functions I_ν and K_ν, short: "Modified Bessel I_ν, K_ν", type: function, summary: "Non-oscillating solutions of the modified Bessel equation; fins, plates and filters." }
 - { id: spherical-bessel, glyph: sinc, title: Spherical Bessel functions j_n, short: Spherical Bessel j_n, type: function, summary: "Half-integer-order Bessel functions; radial solutions in spheres." }
-- { id: elliptic-integrals, glyph: pendulum, title: Complete elliptic integrals K and E, short: Elliptic integrals, type: function, summary: "Pendulum period, current-loop fields and elliptical contact." }
 - { id: orthogonality, glyph: orthogonal, title: Orthogonal functions, type: concept, summary: "Functions whose weighted product integrates to zero; the reason expansion coefficients decouple." }
 - { id: eigenfunction-expansion, glyph: modes, title: Eigenfunction expansions (Sturm–Liouville), short: Eigenfunction expansions, type: concept, summary: "Expanding a function in the eigenfunctions of a boundary-value problem; Fourier and Fourier–Bessel series are special cases." }
 - { id: asymptotic-expansions, glyph: envelope, title: Asymptotic expansions, type: concept, summary: "Series that approximate a function well in a limit even though they may diverge." }
