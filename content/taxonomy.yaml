@@ -1,0 +1,55 @@
+# Problem areas (top-level navigation) and facets.
+# Applications sit in one primary domain (first entry of `domains`) and one group.
+domains:
+  - id: thermal
+    title: Thermal
+    summary: Heating, cooling and temperature limits in parts, motors and electronics.
+    groups: [Transient conduction, Steady conduction, Fins and heat sinks, Electronics and motor heating]
+  - id: structures
+    title: Stress and deformation
+    summary: Deflection, stress and failure of beams, shafts, vessels and contacts.
+    groups: [Beams and columns, Shafts and torsion, Pressure vessels and fits, Stress concentration and contact]
+  - id: dynamics
+    title: Vibration and dynamics
+    summary: Oscillation, resonance and motion of machines, structures and robot arms.
+    groups: [Single-degree-of-freedom systems, Continuous systems, Rotating machinery, Robot dynamics]
+  - id: electrical
+    title: Circuits and electromagnetics
+    summary: Transients, frequency response, conductors, magnetic fields and actuators.
+    groups: [Circuit transients, Conductors and magnetic fields, Motors and actuators]
+  - id: control
+    title: Control and signals
+    summary: System response, frequency analysis, filtering, sampling and estimation.
+    groups: [System response, Frequency domain, Filtering and sampling, Estimation]
+
+# Facets cut across domains. The governing equation and the geometry decide
+# which functions appear, so they are the most useful filters.
+facets:
+  equation:
+    title: Governing equation
+    values:
+      diffusion: Diffusion (heat) equation
+      wave: Wave equation
+      laplace: Laplace / steady state
+      beam: Fourth-order beam equation
+      ode1: First-order linear ODE
+      ode2: Second-order linear ODE
+      algebraic: Algebraic / closed form
+  geometry:
+    title: Geometry
+    values:
+      slab: Plane wall or plate
+      cylinder: Cylinder or rod
+      sphere: Sphere
+      lumped: Lumped (no spatial variation)
+      beam: Beam or column
+      disc: Disc or membrane
+      wire: Wire or coil
+      half-space: Thick body (semi-infinite)
+
+library:
+  - { type: function, title: Functions }
+  - { type: concept, title: Concepts }
+  - { type: equation, title: Equations }
+  - { type: method, title: Methods }
+  - { type: numerical, title: Numerical techniques }

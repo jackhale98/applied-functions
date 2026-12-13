@@ -1,0 +1,75 @@
+# Applied Functions
+
+An interactive mathematical reference for mechanical, robotics and mechatronics engineers. You start from a problem (cooling a shaft, a vibrating beam, a motor winding heating up), change the model, and follow links to the functions and methods behind the answer. The NIST DLMF is the mathematical authority; explanations, figures and code are original.
+
+**Status: foundation build (v0.1).** 6 complete pages, 53 planned topics across 5 problem areas, offline-capable PWA.
+
+## Quick start
+
+```bash
+npm install
+npm run dev          # builds content, starts Vite at http://localhost:5173
+npm test             # content validation + numerical tests (vitest)
+npm run build        # type-check + production build in dist/ (static, PWA)
+npm run test:e2e     # Playwright: desktop Chrome, Android, iPhone (Safari)
+```
+
+Python is only needed to regenerate the reference values: `pip install mpmath && npm run fixtures`.
+
+## Layout
+
+```
+content/                 # the library: Markdown + YAML, validated at build time
+  taxonomy.yaml          #   problem areas, groups and facets (equation, geometry)
+  planned.yaml           #   topics listed for structure; no page yet
+  citations-verified.yaml#   DLMF numbers checked against dlmf.nist.gov
+  applications/ concepts/ equations/ functions/ methods/
+scripts/
+  build-content.ts       # md → JSON pages, KaTeX at build time, link and schema checks
+  content.test.ts        # invariants of the built index
+  gen_fixtures.py        # mpmath reference values (40 digits)
+src/
+  numerics/              # pure maths, no DOM; every routine has tests
+  widgets/               # interactive figures, each lazily loaded
+  app/                   # shell: router, search, sidebar, pages
+  content/schema.ts      # zod schema shared by build and app
+tests/e2e/               # Playwright smoke tests
+```
+
+## Architecture
+
+- **Content is data.** Each topic is a Markdown file with typed frontmatter: id, type, status, problem area, facets, keywords, typed relations and references. The build renders math with KaTeX (no runtime math library), resolves `[[topic-id]]` links, and fails on any broken link, unknown relation target, schema error or KaTeX error.
+- **Navigation is applications-first.** The top level is five problem areas with groups (Thermal → Transient conduction → …). Each area can be filtered by governing equation and geometry, because those two choose the functions. Search covers titles, keywords written in problem language, summaries and page text. The mathematics library is the secondary entry. The sidebar only expands the current branch.
+- **Relationships are typed and directional** (`uses`, `solves`, `generalization-of`, `analogous-to`, …). Pages show outbound and inbound links; function pages list the applications that use them. The relationship graph view is not built yet; the data model supports it.
+- **State in the URL.** Routes are hash-based (`#/t/cylinder-conduction?L=50&t=12`), so they work on any static host. Widget settings are written to the URL, so links reproduce a view and Back returns with settings and scroll position intact.
+- **Numerics are separate from UI.** `src/numerics` has no DOM code. Widgets tabulate and draw; they never implement mathematics.
+- **Offline.** vite-plugin-pwa precaches the shell, widget chunks, fonts and all content JSON. The initial JS is about 15 kB gzipped; each widget is its own chunk.
+
+## How correctness is guarded
+
+1. **Reference values:** J<sub>ν</sub>, J′<sub>ν</sub>, zeros, Γ and the conduction series are compared with 40-digit mpmath values (`src/numerics/__fixtures__/reference.json`).
+2. **Identities:** recurrence, bound, limiting forms, orthogonality and interlacing are checked numerically, independently of the fixtures.
+3. **Independent solver:** the conduction series are compared with a finite-volume Crank–Nicolson solver for all three geometries.
+4. **Claims in prose are tests:** e.g. the 18 % overshoot quoted on the plane-wall page and the Gibbs constant on the Fourier page are computed in `series.test.ts`.
+5. **Citations:** every DLMF number cited in content must appear in `citations-verified.yaml` (checked against dlmf.nist.gov) or the tests fail.
+6. **Honest status:** each page is `draft`, `checked` or `reviewed`, shown on the page with a "How this page was checked" note.
+
+Numerical validation (this build): J<sub>ν</sub> max abs error 1.3×10⁻¹² over 2,380 points (0 ≤ ν ≤ 11, 0 ≤ x ≤ 5000); zeros 7×10⁻¹³; J₀ zeros up to m = 2000 within 7×10⁻¹⁵ relative; conduction series vs mpmath 10⁻¹², vs the finite-volume solver 5×10⁻⁴ (the solver's own discretisation error). 43 unit tests, 8 end-to-end tests.
+
+## Known limitations
+
+- J<sub>ν</sub> is implemented for real 0 ≤ ν ≤ 11 and real x ≥ 0 only. Large order with moderate argument needs DLMF §10.20 uniform expansions.
+- Conduction models assume constant properties, a fixed surface temperature (infinite Biot number) and no generation.
+- The heat-equation, separation-of-variables and Fourier-series pages are `draft`: some statements are not yet machine-checked.
+- No relationship-graph visualisation yet; relations appear as lists.
+- iPhone Safari is configured in Playwright but has not been run here (WebKit could not be installed in this environment). Offline behaviour has not been tested end to end.
+- Dependencies are pinned to the previous major versions (Vite 6, TypeScript 5.8, Vitest 3, Zod 3); upgrading is a separate task.
+- Rust/WebAssembly has not been benchmarked. The TypeScript evaluators run at about 0.1–0.4 µs per call, which is adequate so far.
+
+## Adding a page
+
+1. Create `content/<type>s/<id>.md` with frontmatter (copy an existing page). If it was planned, delete its entry from `planned.yaml`.
+2. Link with `[[other-id]]`, write equations with `$…$` / `$$…$$`, cite DLMF with `:::eq dlmf=10.2.1` blocks or `[DLMF 10.2.1](dlmf:10.2.1)`.
+3. Add any new DLMF number to `citations-verified.yaml` only after checking it on dlmf.nist.gov.
+4. Put new mathematics in `src/numerics` with tests, then a widget in `src/widgets` (register it in `names.ts` and `registry.ts`).
+5. Set `status: checked` only when the formulas on the page are exercised by tests, and say how in `verification`.

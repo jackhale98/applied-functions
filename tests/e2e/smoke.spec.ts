@@ -1,0 +1,66 @@
+import { expect, test } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  page.on('pageerror', (e) => { throw e; });
+});
+
+test('home → search → application → function reference → back keeps state', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByRole('heading', { name: 'What are you trying to work out?' })).toBeVisible();
+
+  // Search in problem language.
+  const q = page.locator('#q2');
+  await q.fill('quenching a bar');
+  await expect(page.locator('#qres2 a').first()).toContainText(/conduction/i);
+  await page.locator('#qres2 a', { hasText: 'long cylinder' }).first().click();
+  await expect(page).toHaveURL(/#\/t\/cylinder-conduction/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('long cylinder');
+
+  // Change the radius: the URL records it and readouts update.
+  const before = await page.locator('.readouts dd').first().textContent();
+  const radius = page.locator('#cd-cylinder-L-n');
+  await radius.fill('50');
+  await radius.dispatchEvent('change');
+  await expect(page.locator('.readouts dd').first()).not.toHaveText(before!);
+  await expect(page).toHaveURL(/L=50/, { timeout: 2000 });
+
+  // Follow an inline link to the zeros section of the Bessel page.
+  await page.locator('article a.tlink', { hasText: 'zeros of' }).first().click();
+  await expect(page).toHaveURL(/#\/t\/bessel-j/);
+  await expect(page.locator('.backbar')).toContainText('Cylinder conduction');
+  await expect(page.locator('.widget[data-widget="bessel-zeros"] table')).toBeVisible();
+
+  // Back to the application with its state intact.
+  await page.locator('.backbar button').click();
+  await expect(page).toHaveURL(/#\/t\/cylinder-conduction.*L=50/);
+  await expect(page.locator('#cd-cylinder-L-n')).toHaveValue('50');
+});
+
+test('domain page filters by geometry', async ({ page }) => {
+  await page.goto('./#/d/thermal');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Thermal');
+  await page.locator('[data-facet="geometry"][data-v="cylinder"]').click();
+  await expect(page.locator('.tlist .t').first()).toBeVisible();
+  const titles = await page.locator('.tlist .t').allTextContents();
+  expect(titles.join(' ')).toContain('long cylinder');
+  expect(titles.join(' ')).not.toContain('plane wall');
+});
+
+test('every live page renders math and mounts its widgets', async ({ page }) => {
+  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j']) {
+    await page.goto(`./#/t/${id}`);
+    await expect(page.locator('article .katex').first()).toBeVisible();
+    await expect(page.locator('.widget-loading')).toHaveCount(0);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, `${id} horizontal overflow`).toBeLessThanOrEqual(0);
+  }
+});
+
+test('time playback advances the clock', async ({ page }) => {
+  await page.goto('./#/t/plane-wall-conduction');
+  const t0 = await page.locator('.tval').textContent();
+  await page.locator('.play').click();
+  await page.waitForTimeout(800);
+  await page.locator('.play').click();
+  await expect(page.locator('.tval')).not.toHaveText(t0!);
+});

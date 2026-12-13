@@ -1,0 +1,330 @@
+# Planned topics: listed in navigation, search and relationships, marked
+# "planned", never rendered as links. Summaries describe the mathematics the
+# page will use; each must be checked when the page is written.
+# Several application ideas follow the applications list in Wikipedia's
+# "Bessel function" article (CC BY-SA 4.0); wording here is original.
+
+# ---------------- Thermal ----------------
+- id: sphere-conduction
+  title: Transient conduction in a sphere
+  type: application
+  domains: [thermal]
+  group: Transient conduction
+  summary: Ball or pellet with a sudden surface temperature; the series uses sin(λr)/(λr), the spherical Bessel function j₀.
+  keywords: [ball bearing, pellet, quench, sphere cooling]
+  facets: { equation: [diffusion], geometry: [sphere] }
+  relations: [{ type: uses, target: heat-equation }, { type: uses, target: spherical-bessel }, { type: analogous-to, target: cylinder-conduction }]
+- id: convective-cooling-biot
+  title: Cooling with surface convection (finite Biot number)
+  type: application
+  domains: [thermal]
+  group: Transient conduction
+  summary: Surface exchanges heat through a coefficient h; decay rates are roots of transcendental equations such as λ tan λ = Bi.
+  keywords: [Biot number, convection, Heisler chart, quench, air cooling]
+  facets: { equation: [diffusion], geometry: [slab, cylinder, sphere] }
+  relations: [{ type: generalization-of, target: plane-wall-conduction }, { type: uses, target: root-finding }]
+- id: lumped-capacitance
+  title: Lumped-capacitance cooling
+  type: application
+  domains: [thermal]
+  group: Transient conduction
+  summary: When internal conduction is fast compared with surface exchange (small Biot number), temperature decays exponentially with one time constant.
+  keywords: [time constant, thermocouple response, small Biot number, Newton cooling]
+  facets: { equation: [ode1], geometry: [lumped] }
+  relations: [{ type: uses, target: exponential-function }, { type: special-case-of, target: convective-cooling-biot }]
+- id: semi-infinite-heating
+  title: Sudden surface heating of a thick body
+  type: application
+  domains: [thermal]
+  group: Transient conduction
+  summary: Early-time heating of a body that looks infinitely thick; the profile is a complementary error function of x/(2√(αt)).
+  keywords: [semi-infinite solid, penetration depth, brake disc, laser heating, erfc]
+  facets: { equation: [diffusion], geometry: [half-space] }
+  relations: [{ type: uses, target: error-function }, { type: uses, target: heat-equation }]
+- id: steady-pipe-wall
+  title: Steady conduction through a pipe wall
+  type: application
+  domains: [thermal]
+  group: Steady conduction
+  summary: Radial conduction through a cylindrical shell; the temperature varies with ln r and gives a logarithmic thermal resistance.
+  keywords: [pipe insulation, cylindrical shell, thermal resistance, critical radius]
+  facets: { equation: [laplace], geometry: [cylinder] }
+  relations: [{ type: uses, target: heat-equation }]
+- id: straight-fin
+  title: Straight fin of uniform cross-section
+  type: application
+  domains: [thermal]
+  group: Fins and heat sinks
+  summary: Temperature along a pin or plate fin follows cosh; fin efficiency is tanh(mL)/(mL) for an insulated tip.
+  keywords: [heat sink, pin fin, fin efficiency, extended surface]
+  facets: { equation: [ode2], geometry: [beam] }
+  relations: [{ type: uses, target: hyperbolic-functions }]
+- id: annular-fin
+  title: Annular fin on a tube
+  type: application
+  domains: [thermal]
+  group: Fins and heat sinks
+  summary: Circular fins around a tube or motor housing; the radial temperature uses modified Bessel functions I₀, K₀, I₁, K₁.
+  keywords: [circumferential fin, motor housing fins, tube fin, fin efficiency]
+  facets: { equation: [ode2], geometry: [disc] }
+  relations: [{ type: uses, target: modified-bessel }, { type: analogous-to, target: straight-fin }]
+- id: junction-temperature-network
+  title: Transistor junction temperature
+  type: application
+  domains: [thermal]
+  group: Electronics and motor heating
+  summary: Thermal impedance of a power device as a network of thermal resistances and capacitances; responses are sums of exponentials.
+  keywords: [MOSFET, junction temperature, thermal impedance, Foster network, Cauer network, Zth]
+  facets: { equation: [ode1], geometry: [lumped] }
+  relations: [{ type: uses, target: exponential-function }]
+- id: motor-winding-heating
+  title: Motor winding temperature rise
+  type: application
+  domains: [thermal]
+  group: Electronics and motor heating
+  summary: Winding heating under load cycles with a first-order thermal model; steady rise and time constant set continuous and peak ratings.
+  keywords: [servo motor, duty cycle, thermal time constant, I²R losses, overload]
+  facets: { equation: [ode1], geometry: [lumped] }
+  relations: [{ type: uses, target: exponential-function }, { type: analogous-to, target: rc-circuit-transient }]
+
+# ---------------- Stress and deformation ----------------
+- id: beam-deflection
+  title: Beam deflection (Euler–Bernoulli)
+  type: application
+  domains: [structures]
+  group: Beams and columns
+  summary: Static deflection from the fourth-order beam equation; polynomial solutions for standard loads and supports.
+  keywords: [cantilever, simply supported, deflection, bending stress, robot link stiffness]
+  facets: { equation: [beam], geometry: [beam] }
+  relations: [{ type: uses, target: beam-equation }]
+- id: beam-elastic-foundation
+  title: Beam on an elastic foundation
+  type: application
+  domains: [structures]
+  group: Beams and columns
+  summary: Rails and supported shafts; deflection decays as e^(−βx) times sines and cosines.
+  keywords: [Winkler foundation, rail, decay length]
+  facets: { equation: [beam], geometry: [beam] }
+  relations: [{ type: uses, target: exponential-function }, { type: uses, target: beam-equation }]
+- id: column-buckling
+  title: Column buckling
+  type: application
+  domains: [structures]
+  group: Beams and columns
+  summary: Critical load as the lowest eigenvalue of the beam equation; sinusoidal mode shapes and effective-length factors.
+  keywords: [Euler buckling, critical load, slenderness, actuator rod]
+  facets: { equation: [beam], geometry: [beam] }
+  relations: [{ type: uses, target: eigenfunction-expansion }]
+- id: shaft-torsion
+  title: Torsion of a circular shaft
+  type: application
+  domains: [structures]
+  group: Shafts and torsion
+  summary: Shear stress grows linearly with radius; angle of twist from the polar second moment of area.
+  keywords: [torque, drive shaft, polar moment, angle of twist, gearbox]
+  facets: { equation: [algebraic], geometry: [cylinder] }
+- id: thick-walled-cylinder
+  title: Thick-walled cylinder and press fit (Lamé)
+  type: application
+  domains: [structures]
+  group: Pressure vessels and fits
+  summary: Radial and hoop stress vary as A ± B/r²; interference fits of hubs and bearings on shafts.
+  keywords: [Lamé equations, interference fit, hydraulic cylinder, hoop stress]
+  facets: { equation: [algebraic], geometry: [cylinder] }
+- id: hole-stress-concentration
+  title: Stress around a circular hole
+  type: application
+  domains: [structures]
+  group: Stress concentration and contact
+  summary: Kirsch solution for an infinite plate in tension; peak stress is three times the remote stress for uniaxial load.
+  keywords: [stress concentration factor, Kirsch, bolt hole, Kt]
+  facets: { equation: [laplace], geometry: [slab] }
+- id: hertz-contact
+  title: Hertzian contact
+  type: application
+  domains: [structures]
+  group: Stress concentration and contact
+  summary: Contact pressure between curved bodies such as bearing balls and gear teeth; elliptical contacts need complete elliptic integrals.
+  keywords: [bearing, gear contact, contact pressure, rolling element]
+  facets: { equation: [algebraic], geometry: [sphere, cylinder] }
+  relations: [{ type: uses, target: elliptic-integrals }]
+
+# ---------------- Vibration and dynamics ----------------
+- id: mass-spring-damper
+  title: Mass–spring–damper response
+  type: application
+  domains: [dynamics, control]
+  group: Single-degree-of-freedom systems
+  summary: Free and forced response, damping ratio and resonance of a single-degree-of-freedom oscillator.
+  keywords: [damping ratio, natural frequency, resonance, transmissibility, vibration isolation]
+  facets: { equation: [ode2], geometry: [lumped] }
+  relations: [{ type: uses, target: exponential-function }, { type: analogous-to, target: rlc-transient }]
+- id: pendulum-large-amplitude
+  title: Large-amplitude pendulum
+  type: application
+  domains: [dynamics]
+  group: Single-degree-of-freedom systems
+  summary: Period grows with amplitude; the exact period is a complete elliptic integral of the first kind.
+  keywords: [pendulum period, nonlinear oscillator, swinging link]
+  facets: { equation: [ode2], geometry: [lumped] }
+  relations: [{ type: uses, target: elliptic-integrals }]
+- id: cantilever-natural-frequencies
+  title: Natural frequencies of a cantilever beam
+  type: application
+  domains: [dynamics]
+  group: Continuous systems
+  summary: Bending modes satisfy cos βL cosh βL = −1; mode shapes mix trigonometric and hyperbolic functions.
+  keywords: [modal analysis, robot arm vibration, beam modes, resonance]
+  facets: { equation: [beam], geometry: [beam] }
+  relations: [{ type: uses, target: hyperbolic-functions }, { type: uses, target: root-finding }, { type: uses, target: beam-equation }]
+- id: membrane-vibration
+  title: Vibrating circular membrane
+  type: application
+  domains: [dynamics]
+  group: Continuous systems
+  summary: Drumhead and diaphragm modes J_n(j_{n,m} r/a) cos nφ; frequencies set by Bessel zeros and not harmonic.
+  keywords: [drumhead, diaphragm, speaker cone, pressure sensor membrane, Chladni]
+  facets: { equation: [wave], geometry: [disc] }
+  relations: [{ type: uses, target: bessel-j }, { type: uses, target: separation-of-variables }]
+- id: circular-plate-vibration
+  title: Vibration of a clamped circular plate
+  type: application
+  domains: [dynamics]
+  group: Continuous systems
+  summary: Plate modes combine J_n and the modified Bessel function I_n; used for diaphragm sensors and covers.
+  keywords: [plate modes, MEMS diaphragm, ultrasonic transducer]
+  facets: { equation: [beam], geometry: [disc] }
+  relations: [{ type: uses, target: bessel-j }, { type: uses, target: modified-bessel }, { type: generalization-of, target: membrane-vibration }]
+- id: shaft-critical-speed
+  title: Critical speed of a rotating shaft
+  type: application
+  domains: [dynamics]
+  group: Rotating machinery
+  summary: Whirling resonance when running speed meets a bending natural frequency; Jeffcott rotor model.
+  keywords: [whirl, critical speed, rotor, Jeffcott, spindle]
+  facets: { equation: [ode2], geometry: [beam] }
+  relations: [{ type: analogous-to, target: mass-spring-damper }]
+- id: manipulator-dynamics
+  title: Rigid-body dynamics of a robot arm
+  type: application
+  domains: [dynamics]
+  group: Robot dynamics
+  summary: Equations of motion M(q)q̈ + C(q,q̇)q̇ + g(q) = τ, integrated numerically.
+  keywords: [Lagrange, Newton–Euler, inertia matrix, torque, manipulator]
+  facets: { equation: [ode2], geometry: [lumped] }
+  relations: [{ type: uses, target: ode-integration }]
+
+# ---------------- Circuits and electromagnetics ----------------
+- id: rc-circuit-transient
+  title: RC and RL charging transients
+  type: application
+  domains: [electrical]
+  group: Circuit transients
+  summary: Capacitor voltage and inductor current approach their final values exponentially with time constant RC or L/R.
+  keywords: [time constant, capacitor charging, inductor current, snubber]
+  facets: { equation: [ode1], geometry: [lumped] }
+  relations: [{ type: uses, target: exponential-function }, { type: analogous-to, target: lumped-capacitance }]
+- id: rlc-transient
+  title: RLC step response
+  type: application
+  domains: [electrical]
+  group: Circuit transients
+  summary: Underdamped, critically damped and overdamped responses; the same mathematics as the mass–spring–damper.
+  keywords: [ringing, damping, resonance, LC filter]
+  facets: { equation: [ode2], geometry: [lumped] }
+  relations: [{ type: uses, target: exponential-function }, { type: analogous-to, target: mass-spring-damper }]
+- id: skin-effect
+  title: Skin effect in a round conductor
+  type: application
+  domains: [electrical]
+  group: Conductors and magnetic fields
+  summary: AC current crowds to the surface; current density uses Bessel functions of complex argument (Kelvin functions ber and bei).
+  keywords: [AC resistance, skin depth, litz wire, motor windings, eddy currents]
+  facets: { equation: [diffusion], geometry: [wire] }
+  relations: [{ type: uses, target: kelvin-functions }, { type: uses, target: bessel-j }]
+- id: current-loop-field
+  title: Magnetic field of a current loop and solenoid
+  type: application
+  domains: [electrical]
+  group: Conductors and magnetic fields
+  summary: On-axis field in closed form; off-axis field of a loop needs complete elliptic integrals.
+  keywords: [Biot–Savart, coil, solenoid, Helmholtz coil, Hall sensor]
+  facets: { equation: [laplace], geometry: [wire] }
+  relations: [{ type: uses, target: elliptic-integrals }]
+- id: dc-motor-response
+  title: DC motor speed and current response
+  type: application
+  domains: [electrical, control]
+  group: Motors and actuators
+  summary: Coupled electrical and mechanical first-order equations; electrical and mechanical time constants.
+  keywords: [brushed DC motor, back EMF, torque constant, servo]
+  facets: { equation: [ode2], geometry: [lumped] }
+  relations: [{ type: uses, target: exponential-function }, { type: uses, target: laplace-transform }]
+
+# ---------------- Control and signals ----------------
+- id: step-response
+  title: Step response of first- and second-order systems
+  type: application
+  domains: [control]
+  group: System response
+  summary: Rise time, overshoot and settling time from the time constant, natural frequency and damping ratio.
+  keywords: [overshoot, settling time, rise time, PID tuning]
+  facets: { equation: [ode1, ode2], geometry: [lumped] }
+  relations: [{ type: uses, target: laplace-transform }, { type: analogous-to, target: mass-spring-damper }]
+- id: bode-plot
+  title: Frequency response and Bode plots
+  type: application
+  domains: [control]
+  group: Frequency domain
+  summary: Gain and phase of a transfer function along the imaginary axis; asymptotes, margins and resonance peaks.
+  keywords: [gain margin, phase margin, transfer function, frequency response]
+  facets: { equation: [ode2], geometry: [lumped] }
+  relations: [{ type: uses, target: laplace-transform }]
+- id: butterworth-filter
+  title: Butterworth low-pass filter
+  type: application
+  domains: [control, electrical]
+  group: Filtering and sampling
+  summary: Maximally flat magnitude response; pole locations on a circle; sensor noise filtering.
+  keywords: [low-pass, anti-aliasing, filter order, cut-off frequency]
+  facets: { equation: [ode2], geometry: [lumped] }
+  relations: [{ type: uses, target: laplace-transform }]
+- id: sampling-aliasing
+  title: Sampling and aliasing of sensor signals
+  type: application
+  domains: [control]
+  group: Filtering and sampling
+  summary: What a sampled encoder or accelerometer signal can and cannot represent; Nyquist limit and Fourier series.
+  keywords: [Nyquist, aliasing, sample rate, ADC, encoder]
+  facets: { equation: [algebraic], geometry: [lumped] }
+  relations: [{ type: uses, target: fourier-series }]
+- id: kalman-filter
+  title: State estimation with a Kalman filter
+  type: application
+  domains: [control]
+  group: Estimation
+  summary: Combining a motion model with noisy sensors; linear algebra and Gaussian probability.
+  keywords: [sensor fusion, IMU, state estimation, covariance]
+  facets: { equation: [ode1], geometry: [lumped] }
+
+# ---------------- Library ----------------
+- { id: exponential-function, title: Exponential function, type: function, summary: "e^x: the solution of y′ = y and the time dependence of every decaying mode." }
+- { id: hyperbolic-functions, title: Hyperbolic functions, type: function, summary: "cosh, sinh and tanh: exponential combinations that appear in fins and beam modes." }
+- { id: error-function, title: Error function erf and erfc, type: function, summary: "Integral of the Gaussian; solution of diffusion into a thick body." }
+- { id: gamma-function, title: Gamma function Γ, short: Gamma function, type: function, summary: "Extension of the factorial to real and complex arguments; normalises the Bessel power series." }
+- { id: bessel-y, title: Bessel function of the second kind Y_ν, short: Bessel Y_ν, type: function, summary: "Second solution of Bessel's equation, singular at the origin; needed for hollow cylinders and annuli." }
+- { id: modified-bessel, title: Modified Bessel functions I_ν and K_ν, short: "Modified Bessel I_ν, K_ν", type: function, summary: "Non-oscillating solutions of the modified Bessel equation; fins, plates and filters." }
+- { id: kelvin-functions, title: Kelvin functions ber and bei, short: Kelvin functions, type: function, summary: "Real and imaginary parts of Bessel functions of argument x e^(3πi/4); skin effect in wires." }
+- { id: spherical-bessel, title: Spherical Bessel functions j_n, short: Spherical Bessel j_n, type: function, summary: "Half-integer-order Bessel functions; radial solutions in spheres." }
+- { id: elliptic-integrals, title: Complete elliptic integrals K and E, short: Elliptic integrals, type: function, summary: "Pendulum period, current-loop fields and elliptical contact." }
+- { id: orthogonality, title: Orthogonal functions, type: concept, summary: "Functions whose weighted product integrates to zero; the reason expansion coefficients decouple." }
+- { id: eigenfunction-expansion, title: Eigenfunction expansions (Sturm–Liouville), short: Eigenfunction expansions, type: concept, summary: "Expanding a function in the eigenfunctions of a boundary-value problem; Fourier and Fourier–Bessel series are special cases." }
+- { id: asymptotic-expansions, title: Asymptotic expansions, type: concept, summary: "Series that approximate a function well in a limit even though they may diverge." }
+- { id: wave-equation, title: Wave equation, type: equation, summary: "Second-order in time; strings, membranes, acoustic and electromagnetic waves." }
+- { id: laplace-equation, title: Laplace's equation, type: equation, summary: "Steady diffusion, potential fields and stress functions." }
+- { id: beam-equation, title: Euler–Bernoulli beam equation, short: Beam equation, type: equation, summary: "Fourth-order equation for bending of slender beams." }
+- { id: laplace-transform, title: Laplace transform, type: method, summary: "Turns linear ODEs into algebra; transfer functions and step responses." }
+- { id: root-finding, title: Root finding, type: numerical, summary: "Bisection, Newton and safeguarded hybrids; used for eigenvalues and Bessel zeros." }
+- { id: gauss-quadrature, title: Gauss–Legendre quadrature, short: Gaussian quadrature, type: numerical, summary: "High-accuracy numerical integration with optimally placed nodes." }
+- { id: ode-integration, title: Numerical integration of ODEs, short: ODE integration, type: numerical, summary: "Runge–Kutta and implicit methods for time-stepping dynamic models." }
+- { id: finite-differences, title: Finite-difference and finite-volume methods, short: Finite differences, type: numerical, summary: "Discretising PDEs on a grid; used here to check series solutions independently." }

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Applied Functions</title>
+    <meta name="description" content="Interactive mathematical reference for engineers, organised around applications: heat transfer, stress, vibration, circuits and control." />
+    <meta name="theme-color" content="#0b4f8a" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="top">
+      <button class="iconbtn" id="menuBtn" aria-expanded="false" aria-controls="side" aria-label="Open navigation">
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.6" /></svg>
+      </button>
+      <a class="brand" href="#/">Applied <i>Functions</i></a>
+      <div class="searchbox" role="search">
+        <svg class="searchico" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M11 11l4 4" stroke="currentColor" stroke-width="1.6" /></svg>
+        <input id="q" type="search" placeholder="Search problems, functions, methods" autocomplete="off" aria-label="Search the library" aria-controls="qres" aria-expanded="false" aria-autocomplete="list" />
+        <div class="qres" id="qres" role="listbox" aria-label="Search results"></div>
+      </div>
+      <button class="iconbtn" id="themeBtn" aria-label="Colour theme: automatic" title="Colour theme">
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M10 3.5a6.5 6.5 0 0 1 0 13z" fill="currentColor" /></svg>
+      </button>
+    </header>
+    <div class="shell" id="shell">
+      <nav class="side" id="side" aria-label="Contents"></nav>
+      <main id="main" tabindex="-1"><p class="mute" style="padding:24px 0">Loading…</p></main>
+      <aside class="rel" id="rel" aria-label="Related topics"></aside>
+    </div>
+    <span class="ramp" aria-hidden="true" style="display:none"><i style="color:var(--h0)"></i><i style="color:var(--h1)"></i><i style="color:var(--h2)"></i><i style="color:var(--h3)"></i><i style="color:var(--h4)"></i><i style="color:var(--ink)"></i><i style="color:var(--red)"></i><i style="color:var(--bg)"></i><i style="color:var(--mute)"></i><i style="color:var(--blue)"></i><i style="color:var(--rule)"></i></span>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,22 @@
+# DLMF equation numbers whose existence and content were confirmed against
+# dlmf.nist.gov. The test suite fails if a page cites a number not listed here,
+# so every new citation needs a check before it can ship.
+# method: fetched the DLMF section page and compared the equation text.
+- { dlmf: "1.8.1", checked: 2026-12-13, note: "Fourier series" }
+- { dlmf: "1.8.2", checked: 2026-12-13, note: "Fourier coefficients a_n, b_n" }
+- { dlmf: "1.8.5", checked: 2026-12-13, note: "Parseval's formula" }
+- { dlmf: "1.8.11", checked: 2026-12-13, note: "convergence to the mean of one-sided limits" }
+- { dlmf: "6.16.2", checked: 2026-12-13, note: "Gibbs phenomenon partial sums via Si" }
+- { dlmf: "10.2.1", checked: 2026-12-13, note: "Bessel's equation" }
+- { dlmf: "10.2.2", checked: 2026-12-13, note: "power series of J_nu" }
+- { dlmf: "10.6.1", checked: 2026-12-13, note: "recurrence and derivative" }
+- { dlmf: "10.6.3", checked: 2026-12-13, note: "J0' = -J1" }
+- { dlmf: "10.7.3", checked: 2026-12-13, note: "small-z limiting form" }
+- { dlmf: "10.7.8", checked: 2026-12-13, note: "large-z limiting form" }
+- { dlmf: "10.9.2", checked: 2026-12-13, note: "Bessel's integral" }
+- { dlmf: "10.9.6", checked: 2026-12-13, note: "Schläfli's integral" }
+- { dlmf: "10.14.1", checked: 2026-12-13, note: "|J_nu(x)| <= 1" }
+- { dlmf: "10.17.3", checked: 2026-12-13, note: "Hankel expansion" }
+- { dlmf: "10.21.2", checked: 2026-12-13, note: "interlacing of zeros" }
+- { dlmf: "10.21.19", checked: 2026-12-13, note: "McMahon's expansion" }
+- { dlmf: "10.22.37", checked: 2026-12-13, note: "orthogonality on [0,1] with weight t" }

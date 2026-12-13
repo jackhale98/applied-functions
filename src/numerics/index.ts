@@ -1,0 +1,5 @@
+// Numerical engine: pure functions, no DOM. Imported by widgets and tests.
+export * from './types';
+export * from './special';
+export * from './quadrature';
+export * as conduction from './conduction';

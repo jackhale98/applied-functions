@@ -1,0 +1,50 @@
+"""Generate reference values with mpmath (40 significant digits) for the
+numerical tests. Output is committed so CI needs no Python.
+
+Run: python3 scripts/gen_fixtures.py   (requires: pip install mpmath)
+"""
+import json, os
+import mpmath as mp
+
+mp.mp.dps = 40
+out = {"generator": f"mpmath {mp.__version__}, dps=40", "J": [], "Jp": [], "zeros": [], "gamma": [], "conduction": []}
+
+nus = [0, 0.25, 0.5, 1, 1.5, 2, 2.7, 3, 4.5, 5, 7.3, 9.99, 10, 11]
+xs = [round(0.37 * i, 4) for i in range(0, 163)] + [11.999, 12, 12.001, 100, 250, 1000, 5000]
+for nu in nus:
+    for x in xs:
+        out["J"].append([nu, x, float(mp.besselj(nu, x))])
+        if x > 0:
+            out["Jp"].append([nu, x, float(mp.besselj(nu, x, derivative=1))])
+for nu in [0, 0.5, 1, 2.5, 5, 10]:
+    out["zeros"].append([nu, [float(mp.besseljzero(nu, m)) for m in range(1, 9)]])
+out["j0zeros"] = [[m, float(mp.besseljzero(0, m))] for m in [1, 2, 3, 10, 100, 500, 1000, 2000]]
+for z in [0.1, 0.5, 1, 1.5, 2.25, 5, 10.5, 12, -0.5, -1.5]:
+    out["gamma"].append([z, float(mp.gamma(z))])
+
+# Conduction series evaluated independently in high precision (mpmath sums).
+def theta(g, rho, Fo, N=400):
+    s = mp.mpf(0)
+    for n in range(1, N + 1):
+        if g == "slab":
+            l = (n - mp.mpf(1) / 2) * mp.pi; c = 2 * (-1) ** (n + 1) / l; X = mp.cos(l * rho)
+        elif g == "cylinder":
+            l = mp.besseljzero(0, n); c = 2 / (l * mp.besselj(1, l)); X = mp.besselj(0, l * rho)
+        else:
+            l = n * mp.pi; c = 2 * (-1) ** (n + 1); X = mp.sinc(l * rho) if rho else mp.mpf(1)
+        w = c * mp.e ** (-(l ** 2) * Fo)
+        s += w * X
+        # stop on the size of the coefficient, not the term: X can vanish (e.g. sin(nπ/2) for even n)
+        if abs(w) < mp.mpf(10) ** -30:
+            break
+    return s
+
+for g in ["slab", "cylinder", "sphere"]:
+    for Fo in [0.01, 0.05, 0.2, 1.0]:
+        for rho in [0, 0.5, 0.9]:
+            out["conduction"].append([g, rho, Fo, float(theta(g, mp.mpf(rho), mp.mpf(Fo), 120 if g == "cylinder" else 400))])
+
+os.makedirs("src/numerics/__fixtures__", exist_ok=True)
+with open("src/numerics/__fixtures__/reference.json", "w") as f:
+    json.dump(out, f)
+print("J:", len(out["J"]), "conduction:", len(out["conduction"]))
