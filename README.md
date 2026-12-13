@@ -43,7 +43,7 @@ tests/e2e/               # Playwright smoke tests
 - **Relationships are typed and directional** (`uses`, `solves`, `generalization-of`, `analogous-to`, …). Pages show outbound and inbound links; function pages list the applications that use them. The relationship graph view is not built yet; the data model supports it.
 - **State in the URL.** Routes are hash-based (`#/t/cylinder-conduction?L=50&t=12`), so they work on any static host. Widget settings are written to the URL, so links reproduce a view and Back returns with settings and scroll position intact.
 - **Numerics are separate from UI.** `src/numerics` has no DOM code. Widgets tabulate and draw; they never implement mathematics.
-- **Pinned plots on phones.** `src/app/dock.ts` pins a widget's plot under the top bar while you scroll through its controls (chips choose the plot, All pins every plot, Hide collapses). Any widget with a `.ctl` element gets it; `data-dock="primary"` marks the default plot.
+- **Pinned plots on phones.** `src/app/dock.ts` pins a widget's plot under the top bar while you scroll through its controls (slides in and out; a dropdown chooses the plot, All pins every plot, Hide collapses). Any widget with a `.ctl` element gets it; `data-dock="primary"` marks the default plot.
 - **Offline.** vite-plugin-pwa precaches the shell, widget chunks, fonts and all content JSON. The initial JS is about 15 kB gzipped; each widget is its own chunk.
 
 ## How correctness is guarded

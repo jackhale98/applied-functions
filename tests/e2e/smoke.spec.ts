@@ -119,7 +119,7 @@ test('phone: plots stay pinned while scrolling through the controls', async ({ p
   const firstControlTop = await page.locator('.widget .ctl').evaluate((c) => c.getBoundingClientRect().top);
   expect(firstControlTop).toBeGreaterThan(60); // controls not yet scrolled under the header
   await expect(page.locator('.dock')).toBeVisible();
-  await expect(page.locator('.dock .dchips button[aria-pressed="true"]')).toHaveText('Temperature profile');
+  await expect(page.locator('.dock .dsel option:checked')).toHaveText('Temperature profile');
   await page.goto('./#/t/mass-spring-damper');
   await expect(page.locator('.widget-loading')).toHaveCount(0);
   await page.waitForTimeout(300);
@@ -127,7 +127,11 @@ test('phone: plots stay pinned while scrolling through the controls', async ({ p
   await ctl.evaluate((c) => window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY + 80));
   const dock = page.locator('.dock');
   await expect(dock).toBeVisible();
-  await expect(dock.locator('.dchips button[aria-pressed="true"]')).toHaveText('Response');
+  await expect(dock.locator('.dsel option:checked')).toHaveText('Response');
+  // The dropdown switches the pinned plot
+  await dock.locator('.dsel').selectOption({ label: 'Poles' });
+  await expect(dock.locator('svg.chart.pz')).toBeVisible();
+  await dock.locator('.dsel').selectOption({ label: 'Response' });
   await expect(dock.locator('svg.chart.resp')).toBeVisible();
   // Changing a control redraws the pinned plot
   const before = await dock.locator('svg.chart.resp path.s1').getAttribute('d');
