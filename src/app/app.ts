@@ -4,6 +4,7 @@ import { WIDGETS } from '../widgets/registry';
 import type { WidgetName } from '../widgets/names';
 import { type Library, esc, fmt, label, loadLibrary, loadTopic, topicHref } from './data';
 import { ParamStore } from './params';
+import { enableDock } from './dock';
 import { type NavState, Router, type View } from './router';
 import { attachSearch, buildSearch } from './search';
 import { domainView, homeView, libraryView, notFound, relatedHtml, searchView, topicView } from './views';
@@ -67,6 +68,7 @@ async function mountWidgets(root: HTMLElement, params: ParamStore) {
       const props = JSON.parse(el.dataset.props ?? '{}');
       const c = mount(el, props, { params, go: navigate });
       if (c) cleanups.push(c);
+      cleanups.push(enableDock(el)); // pinned plots while scrolling through controls on narrow screens
     } catch (e) {
       el.innerHTML = `<p class="warn">This interactive figure failed to load (${esc((e as Error).message)}).</p>`;
     }
@@ -80,7 +82,7 @@ function navigate(hash: string) {
 }
 
 async function render(view: View, state: NavState) {
-  for (const c of cleanups) c();
+  for (const c of cleanups.reverse()) c();
   cleanups = [];
   const main = $('main');
   const rel = $('rel');

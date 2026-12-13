@@ -10,7 +10,7 @@ export const mount: MountFn = (el, _props, ctx) => {
   el.innerHTML = `<div class="cols2"><figure class="fig"><figcaption><span><b>Partial sum</b> (4/π) Σ sin((2k+1)x)/(2k+1)</span>${legend([['s1', 'n terms'], ['sm dash', 'square wave']])}</figcaption>
       <div style="position:relative"><svg class="chart" role="img" aria-label="Square wave partial sum"></svg><div class="tip"></div></div>
       <label class="toggle"><input type="checkbox" class="zoom"><span>Zoom in on the jump at x = 0</span></label></figure>
-    <div>${ctlHtml(spec, 'fs')}<dl class="readouts"></dl><p class="note">The peak height tends to (2/π)Si(π) ≈ ${GIBBS_LIMIT.toFixed(4)} as n grows: the overshoot narrows but does not shrink.</p></div></div>`;
+    <div class="ctl">${ctlHtml(spec, 'fs')}<dl class="readouts"></dl><p class="note">The peak height tends to (2/π)Si(π) ≈ ${GIBBS_LIMIT.toFixed(4)} as n grows: the overshoot narrows but does not shrink.</p></div></div>`;
   const svg = el.querySelector('svg.chart') as SVGSVGElement;
   const chart = new Chart(svg, {
     hover: (x) => { const v = squareWavePartial(x, S.n); return { x, pts: [{ y: v, cls: 'dot1' }], rows: [`x = ${x.toFixed(4)}`, `S<sub>n</sub> = ${minus(v.toFixed(5))}`] }; },

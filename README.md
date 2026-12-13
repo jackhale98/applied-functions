@@ -43,6 +43,7 @@ tests/e2e/               # Playwright smoke tests
 - **Relationships are typed and directional** (`uses`, `solves`, `generalization-of`, `analogous-to`, …). Pages show outbound and inbound links; function pages list the applications that use them. The relationship graph view is not built yet; the data model supports it.
 - **State in the URL.** Routes are hash-based (`#/t/cylinder-conduction?L=50&t=12`), so they work on any static host. Widget settings are written to the URL, so links reproduce a view and Back returns with settings and scroll position intact.
 - **Numerics are separate from UI.** `src/numerics` has no DOM code. Widgets tabulate and draw; they never implement mathematics.
+- **Pinned plots on phones.** `src/app/dock.ts` pins a widget's plot under the top bar while you scroll through its controls (chips choose the plot, All pins every plot, Hide collapses). Any widget with a `.ctl` element gets it; `data-dock="primary"` marks the default plot.
 - **Offline.** vite-plugin-pwa precaches the shell, widget chunks, fonts and all content JSON. The initial JS is about 15 kB gzipped; each widget is its own chunk.
 
 ## How correctness is guarded
@@ -54,7 +55,7 @@ tests/e2e/               # Playwright smoke tests
 5. **Citations:** every DLMF number cited in content must appear in `citations-verified.yaml` (checked against dlmf.nist.gov) or the tests fail.
 6. **Honest status:** each page is `draft`, `checked` or `reviewed`, shown on the page with a "How this page was checked" note.
 
-Numerical validation (this build): second-order responses agree with independent RK4 integration to 10⁻⁹ for ζ from 0 to 2.5, and overshoot, resonance peak, bandwidth and log-decrement formulas are checked numerically; J<sub>ν</sub> max abs error 1.3×10⁻¹² over 2,380 points (0 ≤ ν ≤ 11, 0 ≤ x ≤ 5000); zeros 7×10⁻¹³; J₀ zeros up to m = 2000 within 7×10⁻¹⁵ relative; conduction series vs mpmath 10⁻¹², vs the finite-volume solver 5×10⁻⁴ (the solver's own discretisation error). 87 unit tests; 8 end-to-end scenarios, each run on desktop and mobile. Kelvin functions ber, bei and derivatives agree with 40-digit mpmath to 10⁻¹² of |ber + i bei| for 0 ≤ x ≤ 60; skin-effect impedance agrees with an independent complex-Bessel evaluation to 10⁻¹⁰; the DC-motor model passes an energy-balance check to 10⁻⁴.
+Numerical validation (this build): second-order responses agree with independent RK4 integration to 10⁻⁹ for ζ from 0 to 2.5, and overshoot, resonance peak, bandwidth and log-decrement formulas are checked numerically; J<sub>ν</sub> max abs error 1.3×10⁻¹² over 2,380 points (0 ≤ ν ≤ 11, 0 ≤ x ≤ 5000); zeros 7×10⁻¹³; J₀ zeros up to m = 2000 within 7×10⁻¹⁵ relative; conduction series vs mpmath 10⁻¹², vs the finite-volume solver 5×10⁻⁴ (the solver's own discretisation error). 87 unit tests; 9 end-to-end scenarios run on desktop and mobile (the pinned-plot test runs on mobile only). Kelvin functions ber, bei and derivatives agree with 40-digit mpmath to 10⁻¹² of |ber + i bei| for 0 ≤ x ≤ 60; skin-effect impedance agrees with an independent complex-Bessel evaluation to 10⁻¹⁰; the DC-motor model passes an energy-balance check to 10⁻⁴.
 
 ## Known limitations
 

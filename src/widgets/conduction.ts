@@ -161,7 +161,7 @@ export const mount: MountFn = (el, props, ctx) => {
         <figure class="fig"><figcaption><span><b>${G_.sec}</b> now</span></figcaption>
           <div class="xsec"><canvas class="xs" aria-label="${G_.sec} coloured by temperature"></canvas><div class="tip"></div></div>
           <div class="scale" style="margin-top:8px"></div></figure>
-        <figure class="fig"><figcaption><span><b>Temperature profile</b> ${G_.mid} → surface</span>${legend([['s1', 'N terms'], ['sk dash thin', 'converged'], ['sm dash', 'initial']])}</figcaption>
+        <figure class="fig" data-dock="primary"><figcaption><span><b>Temperature profile</b> ${G_.mid} → surface</span>${legend([['s1', 'N terms'], ['sk dash thin', 'converged'], ['sm dash', 'initial']])}</figcaption>
           <div style="position:relative"><svg class="chart prof" role="img" aria-label="Temperature against position"></svg><div class="tip"></div></div></figure>
       </div>
       <div class="timebar">

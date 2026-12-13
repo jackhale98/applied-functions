@@ -92,7 +92,7 @@ export const mountOscillator: MountFn = (el, props, ctx) => {
   el.innerHTML = `<div class="inst">
     <div class="figs">
       <figure class="fig"><figcaption><span><b>${kind === 'mechanical' ? 'The system' : 'The circuit'}</b> at the current time${kind === 'electrical' ? ' · dots move with the charge that has flowed' : ''}</span></figcaption><canvas class="sch" style="width:100%;aspect-ratio:2.6;min-height:170px;max-height:230px;display:block" aria-label="Animated schematic"></canvas></figure>
-      <figure class="fig" style="margin-top:10px"><figcaption><span><b>Response</b> ${K.out.replace('_C', '<sub>C</sub>')}</span>${legend([['s1', 'response'], ['sm dash', 'decay envelope'], ['sk dash thin', 'input']])}</figcaption><div style="position:relative"><svg class="chart resp" role="img" aria-label="Response against time"></svg><div class="tip"></div></div></figure>
+      <figure class="fig" data-dock="primary" style="margin-top:10px"><figcaption><span><b>Response</b> ${K.out.replace('_C', '<sub>C</sub>')}</span>${legend([['s1', 'response'], ['sm dash', 'decay envelope'], ['sk dash thin', 'input']])}</figcaption><div style="position:relative"><svg class="chart resp" role="img" aria-label="Response against time"></svg><div class="tip"></div></div></figure>
       <div class="timebar"><button class="play" type="button" aria-label="Play"></button><label class="small" for="${pre}-t">Time</label><input type="range" id="${pre}-t" min="0" max="1000" step="1"><span class="tval"></span></div>
       <dl class="readouts key4"></dl>
       <details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>

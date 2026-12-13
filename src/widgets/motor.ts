@@ -39,7 +39,7 @@ export const mountMotor: MountFn = (el, _p, ctx) => {
       <details class="more" open><summary>Motor constants <span class="mute small">illustrative small motor</span></summary>${SPECS.slice(2).map((s) => ctlHtml(s, 'dm')).join('')}</details>
       <button type="button" class="ghost reset">Reset</button></div></div>
     <div class="cols2" style="margin-top:22px">
-      <figure class="fig"><figcaption><span><b>Speed</b></span></figcaption><div style="position:relative"><svg class="chart sp" role="img" aria-label="Speed against time"></svg><div class="tip"></div></div></figure>
+      <figure class="fig" data-dock="primary"><figcaption><span><b>Speed</b></span></figcaption><div style="position:relative"><svg class="chart sp" role="img" aria-label="Speed against time"></svg><div class="tip"></div></div></figure>
       <figure class="fig"><figcaption><span><b>Current</b> · note the start-up spike</span></figcaption><div style="position:relative"><svg class="chart cu" role="img" aria-label="Current against time"></svg><div class="tip"></div></div></figure>
     </div>`;
   const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
@@ -148,7 +148,7 @@ export const mountStepDesign: MountFn = (el, _p, ctx) => {
   const P = ctx.params;
   const S = { os: P.num('os', 10), ts: P.num('ts', 2), sg: P.num('sg', -1.2), wd: P.num('wd', 2.5) };
   el.innerHTML = `<div class="cols2">
-      <div><div class="c"><label for="sd-os-n"><span>Allowed overshoot</span><span class="num"><input type="number" id="sd-os-n" min="1" max="60" step="any"><span class="u">%</span></span></label><input type="range" id="sd-os-r" min="1" max="60" step="0.5" aria-label="Allowed overshoot"></div>
+      <div class="ctl"><div class="c"><label for="sd-os-n"><span>Allowed overshoot</span><span class="num"><input type="number" id="sd-os-n" min="1" max="60" step="any"><span class="u">%</span></span></label><input type="range" id="sd-os-r" min="1" max="60" step="0.5" aria-label="Allowed overshoot"></div>
         <div class="c"><label for="sd-ts-n"><span>Required settling time (2 %)</span><span class="num"><input type="number" id="sd-ts-n" min="0.2" max="20" step="any"><span class="u">s</span></span></label><input type="range" id="sd-ts-r" min="0.2" max="20" step="0.1" aria-label="Settling time"></div>
         <figure class="fig"><figcaption><span><b>Drag the pole</b> into the shaded region</span>${legend([['fillb', 'meets both specs'], ['sr', 'your poles']]).replace('<line class="fillb"', '<line class="s1" style="stroke-width:8;opacity:.2"')}</figcaption>
           <svg class="splane" style="width:100%;display:block;touch-action:none;cursor:grab" role="img" aria-label="Complex plane with draggable poles"></svg></figure></div>

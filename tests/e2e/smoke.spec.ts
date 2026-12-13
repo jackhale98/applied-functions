@@ -107,3 +107,24 @@ test('step design: dragging the pole updates the verdict', async ({ page }) => {
   await page.mouse.down(); await page.mouse.up();
   await expect(w.locator('.verdict dd').first()).not.toHaveText(before!);
 });
+
+test('phone: plots stay pinned while scrolling through the controls', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'dock is for narrow screens');
+  await page.goto('./#/t/mass-spring-damper');
+  const ctl = page.locator('.widget .ctl');
+  await ctl.evaluate((c) => window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY + 80));
+  const dock = page.locator('.dock');
+  await expect(dock).toBeVisible();
+  await expect(dock.locator('.dchips button[aria-pressed="true"]')).toHaveText('Response');
+  await expect(dock.locator('svg.chart.resp')).toBeVisible();
+  // Changing a control redraws the pinned plot
+  const before = await dock.locator('svg.chart.resp path.s1').getAttribute('d');
+  await page.fill('#os-mechanical-c-n', '60'); await page.dispatchEvent('#os-mechanical-c-n', 'change');
+  await expect.poll(() => dock.locator('svg.chart.resp path.s1').getAttribute('d')).not.toBe(before);
+  // All pins every plot; scrolling back to the top puts everything back
+  await dock.locator('.dexp').click();
+  await expect(dock.locator('.dbody > *')).toHaveCount(5);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(dock).toBeHidden();
+  await expect(page.locator('.dock-ph')).toHaveCount(0);
+});
