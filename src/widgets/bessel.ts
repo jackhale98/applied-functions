@@ -84,8 +84,8 @@ export const mountExplorer: MountFn = (el, _props, ctx) => {
     });
     q('.lg').innerHTML = legend(([['s1', 'J<sub>ν</sub>']] as [string, string][]).concat(S.small ? [['sr dash', 'small-x']] : [], S.large ? [['sm dash', 'large-x']] : [], S.nb ? [['s3', 'J<sub>ν±1</sub>']] : []));
     const info = besselJInfo(nu, S.x), d = besselJPrime(nu, S.x);
-    q('.big').innerHTML = `J<sub>${nu}</sub>(${S.x}) = ${minus(info.value.toPrecision(13))}`;
-    q('dl').innerHTML = `<dt>J′<sub>ν</sub>(x)</dt><dd>${Number.isFinite(d) ? minus(d.toPrecision(13)) : '∞ (0 &lt; ν &lt; 1 at x = 0)'}</dd><dt>Method</dt><dd>${info.method}</dd><dt>Detail</dt><dd>${info.detail}</dd><dt>Accuracy</dt><dd>about 10<sup>−12</sup> absolute (tested)</dd>`;
+    q('.big').innerHTML = `J<sub>${nu}</sub>(${S.x}) = ${sig(info.value, 13)}`;
+    q('dl').innerHTML = `<dt>J′<sub>ν</sub>(x)</dt><dd>${Number.isFinite(d) ? sig(d, 13) : '∞ (0 &lt; ν &lt; 1 at x = 0)'}</dd><dt>Method</dt><dd>${info.method}</dd><dt>Detail</dt><dd>${info.detail}</dd><dt>Accuracy</dt><dd>about 10<sup>−12</sup> absolute (tested)</dd>`;
     q('.rec').innerHTML = nu >= 1 && S.x > 0
       ? `Recurrence check (10.6.1): J<sub>ν−1</sub> + J<sub>ν+1</sub> − (2ν/x)J<sub>ν</sub> = ${sig(besselJ(nu - 1, S.x) + besselJ(nu + 1, S.x) - ((2 * nu) / S.x) * besselJ(nu, S.x), 2)}`
       : 'Recurrence check needs ν ≥ 1 and x &gt; 0.';

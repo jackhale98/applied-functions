@@ -141,8 +141,8 @@ export const mountDiffusion: MountFn = (el) => {
   const icon = (on: boolean) => { btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">${on ? '<path d="M5 3h3v12H5zM10 3h3v12h-3z" fill="currentColor"/>' : '<path d="M5 3l10 6-10 6z" fill="currentColor"/>'}</svg>`; };
   const draw = () => {
     ch.set({ xd: [0, 1], yd: [-0.05, 1.1], xl: 'position', yl: 'T', series: [{ pts: pts(xs, u0), cls: 'sm dash' }, { pts: pts(xs, u), cls: 's1' }] });
-    (el.querySelector('.pk') as HTMLElement).textContent = Math.max(...u).toFixed(3);
-    (el.querySelector('.tot') as HTMLElement).textContent = `${((total(u) / t0) * 100).toFixed(4)} %`;
+    (el.querySelector('.pk') as HTMLElement).textContent = sig(Math.max(...u), 3);
+    (el.querySelector('.tot') as HTMLElement).textContent = `${((total(u) / t0) * 100).toFixed(2)} %`;
     (el.querySelector('.st') as HTMLElement).textContent = String(steps);
     el.querySelectorAll<HTMLButtonElement>('[data-s]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === shape)));
   };

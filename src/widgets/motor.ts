@@ -66,13 +66,13 @@ export const mountMotor: MountFn = (el, _p, ctx) => {
     g.strokeStyle = css(COL.blue); g.beginPath(); g.arc(cx, cy, r, a0, a0 + (a1 - a0) * frac); g.stroke();
     const an = a0 + (a1 - a0) * frac; g.lineWidth = 2.5; g.strokeStyle = css(COL.ink); g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(an) * (r - 16), cy + Math.sin(an) * (r - 16)); g.stroke();
     g.fillStyle = css(COL.ink); g.beginPath(); g.arc(cx, cy, 5, 0, 2 * Math.PI); g.fill();
-    g.textAlign = 'center'; g.font = '600 20px "IBM Plex Sans", sans-serif'; g.fillText(`${(R.w[i] * RPM).toFixed(0)}`, cx, cy + r * 0.45);
+    g.textAlign = 'center'; g.font = '600 20px "IBM Plex Sans", sans-serif'; g.fillText(`${sig(R.w[i] * RPM, 3)}`, cx, cy + r * 0.45);
     g.font = '12px "IBM Plex Sans", sans-serif'; g.fillStyle = css(COL.mute); g.fillText('rpm', cx, cy + r * 0.45 + 16);
     // current bar
     const bx = w * 0.82, by0 = h * 0.12, by1 = h * 0.88, Imax = Math.max(R.stallI * 0.6, Math.max(...R.i) * 1.05), fi = Math.max(0, Math.min(1, R.i[i] / Imax));
     g.fillStyle = css(COL.rule); g.fillRect(bx - 9, by0, 18, by1 - by0);
     g.fillStyle = css(COL.red); g.fillRect(bx - 9, by1 - (by1 - by0) * fi, 18, (by1 - by0) * fi);
-    g.fillStyle = css(COL.ink); g.font = '600 14px "IBM Plex Sans", sans-serif'; g.fillText(`${R.i[i].toFixed(2)} A`, bx, by0 - 4 < 12 ? 12 : by0 - 4);
+    g.fillStyle = css(COL.ink); g.font = '600 14px "IBM Plex Sans", sans-serif'; g.fillText(`${sig(R.i[i], 3)} A`, bx, by0 - 4 < 12 ? 12 : by0 - 4);
     g.fillStyle = css(COL.mute); g.font = '12px "IBM Plex Sans", sans-serif'; g.fillText('current', bx, by1 + 14);
   }
   const roC = new ResizeObserver(drawDial); roC.observe(dial);
@@ -105,15 +105,15 @@ export const mountMotor: MountFn = (el, _p, ctx) => {
     let ipk = 0; for (let k = 0; k < r.t.length && r.t[k] < tLoad; k++) ipk = Math.max(ipk, r.current[k]);
     const loaded = Mo.steady(m, S.V, TL);
     q('.key4').innerHTML = [
-      ['No-load speed', (noLoad * RPM).toFixed(0), 'rpm', true],
+      ['No-load speed', sig(noLoad * RPM, 3), 'rpm', true],
       ['Time to 95 % speed', fmtT(t95), '', true],
-      ['Start-up current peak', ipk.toFixed(2), 'A'],
-      ['Speed with load', (loaded.speed * RPM).toFixed(0), 'rpm'],
+      ['Start-up current peak', sig(ipk, 3), 'A'],
+      ['Speed with load', sig(loaded.speed * RPM, 3), 'rpm'],
     ].map(ro).join('');
     q('.rest').innerHTML = [
-      ['Stall current V/R', Mo.stallCurrent(m, S.V).toFixed(2), 'A'],
-      ['Stall torque KV/R', (Mo.stallTorque(m, S.V) * 1e3).toFixed(1), 'mN·m'],
-      ['Current with load', loaded.current.toFixed(3), 'A'],
+      ['Stall current V/R', sig(Mo.stallCurrent(m, S.V), 3), 'A'],
+      ['Stall torque KV/R', sig(Mo.stallTorque(m, S.V) * 1e3, 3), 'mN·m'],
+      ['Current with load', sig(loaded.current, 3), 'A'],
       ['Electrical time constant L/R', fmtT(Mo.tauElectrical(m)), ''],
       ['Mechanical time constant', fmtT(Mo.tauMechanical(m)), ''],
       ['Damping ratio ζ', sig(sys.zeta, 3), met.regime],
@@ -201,7 +201,7 @@ export const mountStepDesign: MountFn = (el, _p, ctx) => {
       ['Overshoot', `${(m.overshoot * 100).toFixed(1)} ${okOs ? '✓' : '✗'}`, '%', !okOs],
       ['Settling time (exact)', `${fmtT(m.settling2)} ${okTs ? '✓' : '✗'}`, '', !okTs],
       ['Rise time 10–90 %', fmtT(osc.riseTime(sys)), ''],
-      ['ζ and ω<sub>n</sub>', `${sys.zeta.toFixed(3)} · ${sig(wn, 3)}`, 'rad/s'],
+      ['ζ and ω<sub>n</sub>', `${sig(sys.zeta, 3)} · ${sig(wn, 3)}`, 'rad/s'],
     ].map(ro).join('');
   }
   draw();

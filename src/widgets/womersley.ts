@@ -77,8 +77,8 @@ export const mountPulsatile: MountFn = (el, _p, ctx) => {
     const [cv, cu] = fmtV(centre), delta = W.stokesLayer(S.f, nu);
     q('.key4').innerHTML = [
       ['Womersley number α', sig(a, 3), '', true],
-      ['Flow vs quasi-steady', (f.ratio * 100).toFixed(f.ratio < 0.1 ? 2 : 1), '%', true],
-      ['Flow lags pressure by', (f.lag * 180 / Math.PI).toFixed(1), '°'],
+      ['Flow vs quasi-steady', sig(f.ratio * 100, 3), '%', true],
+      ['Flow lags pressure by', sig(f.lag * 180 / Math.PI, 3), '°'],
       ['Centreline amplitude', cv, cu],
     ].map(ro).join('');
     const wire = a / Math.sqrt(2 * Math.PI * S.f * kelvinFns.MU0 * SIGMA_CU);

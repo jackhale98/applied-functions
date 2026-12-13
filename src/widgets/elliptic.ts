@@ -5,7 +5,7 @@
    ========================================================================== */
 import { ellip } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, css, ctlHtml, type CtlSpec, legend, minus, onTheme, rampAt, readColours, sig, sizeCanvas } from './chart';
+import { Chart, bindCtl, css, ctlHtml, type CtlSpec, legend, onTheme, rampAt, readColours, sig, sizeCanvas } from './chart';
 
 const ro = ([k, v, u, key]: (string | boolean)[]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}${u ? `<small>${u}</small>` : ''}</dd></div>`;
 const fmtB = (T: number) => { const a = Math.abs(T); return a >= 1 ? `${sig(T, 3)} T` : a >= 1e-3 ? `${sig(T * 1e3, 3)} mT` : `${sig(T * 1e6, 3)} µT`; };
@@ -32,7 +32,7 @@ export const mountEllipticExplorer: MountFn = (el, _p, ctx) => {
     const r = ellip.ellipticKE(k);
     A.set({ xd: [0, 1], yd: [0.8, 4.6], xl: 'k', series: [{ pts: ks.map((x, i) => [x, KE[i].K] as [number, number]), cls: 's1' }, { pts: ks.map((x, i) => [x, KE[i].E] as [number, number]), cls: 's2' }, { pts: [[0, Math.PI / 2], [1, Math.PI / 2]], cls: 'sm dash thin' }],
       dots: [{ x: k, y: Math.min(4.6, r.K), cls: 'dotr' }, { x: k, y: r.E, cls: 'dotr' }], vlines: [{ x: k, cls: 'cross' }] });
-    q('.big').innerHTML = `K(${k}) = ${r.K.toPrecision(15)}<br>E(${k}) = ${r.E.toPrecision(15)}`;
+    q('.big').innerHTML = `K(${k}) = ${sig(r.K, 15)}<br>E(${k}) = ${sig(r.E, 15)}`;
     q('dl').innerHTML = `<dt>Parameter m = k²</dt><dd>${sig(k * k, 8)}</dd><dt>Method</dt><dd>AGM, DLMF 19.8.5–19.8.6 · ${r.steps.length - 1} steps</dd><dt>Accuracy</dt><dd>about 10<sup>−14</sup> relative (tested)</dd>`;
     q('.agm').innerHTML = `<div class="scroll"><table class="wtable"><thead><tr><th>n</th><th>a<sub>n</sub></th><th>g<sub>n</sub></th><th style="text-align:left;width:40%">agreeing digits</th></tr></thead><tbody>${r.steps.map((s) => {
       const d = s.c === 0 ? 16 : Math.min(16, Math.max(0, -Math.log10(Math.abs(s.c) / s.a)));
@@ -139,13 +139,13 @@ export const mountCoilField: MountFn = (el, _p, ctx) => {
       ['|B| at sensor', fmtB(mag), '', true],
       ['B<sub>z</sub> at sensor', fmtB(f.Bz), ''],
       ['B<sub>ρ</sub> at sensor', fmtB(f.Br), ''],
-      ['Deviation from centre field', `${minus((((f.Bz - c.Bz) / c.Bz) * 100).toFixed(2))}`, '%', true],
+      ['Deviation from centre field', sig(((f.Bz - c.Bz) / c.Bz) * 100, 2), '%', true],
     ].map(ro).join('');
     q('.rest').innerHTML = [
       ['Field at the centre', fmtB(c.Bz), ''],
       ['Sensor position (ρ, z)', `${S.sr.toFixed(1)}, ${S.sz.toFixed(1)}`, 'mm'],
-      ['Modulus k at sensor (nearest coil)', Math.sqrt(k2).toFixed(4), ''],
-      ['Ampere-turns per coil', sig(S.N * S.I, 4), 'A'],
+      ['Modulus k at sensor (nearest coil)', sig(Math.sqrt(k2), 3), ''],
+      ['Ampere-turns per coil', sig(S.N * S.I, 3), 'A'],
     ].map(ro).join('');
     const H = half * 1000, zz = Array.from({ length: 301 }, (_, i) => -H + (2 * H * i) / 300);
     const ax = zz.map((z) => [z, field(0, z / 1000).Bz * 1e3] as [number, number]);
@@ -226,9 +226,9 @@ export const mountPendulum: MountFn = (el, _p, ctx) => {
     rt.set({ xd: [0, 180], yd: [1, Math.min(4, Math.max(...ratio) * 1.02)], xl: 'release angle θ₀ (°)', yl: 'T / T₀', series: [{ pts: degs.map((d, i) => [d, ratio[i]] as [number, number]), cls: 's1' }], dots: [{ x: S.th, y: T / T0, cls: 'dotr' }], vlines: [{ x: S.th, cls: 'cross' }] });
     const lag = (4 * T - 4 * T0) / T0 * 360;
     q('.key4').innerHTML = [
-      ['Period (exact)', `${sig(T, 4)} s`, '', true],
-      ['Small-angle formula', `${sig(T0, 4)} s`, ''],
-      ['Error of the formula', `${((1 - T0 / T) * 100).toFixed(2)}`, '%', true],
+      ['Period (exact)', `${sig(T, 3)} s`, '', true],
+      ['Small-angle formula', `${sig(T0, 3)} s`, ''],
+      ['Error of the formula', sig((1 - T0 / T) * 100, 3), '%', true],
       ['Phase lag after 4 swings', `${lag.toFixed(0)}°`, ''],
     ].map(ro).join('');
     drawPen();

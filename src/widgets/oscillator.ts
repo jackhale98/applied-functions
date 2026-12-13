@@ -14,7 +14,7 @@ import { Chart, type ChartData, bindCtl, css, ctlHtml, type CtlSpec, legend, min
 type Sys = osc.Sys;
 const pts = (n: number, f: (i: number) => [number, number]) => Array.from({ length: n }, (_, i) => f(i));
 const fmtHz = (f: number) => (f >= 1000 ? `${sig(f / 1000, 3)} kHz` : `${sig(f, 3)} Hz`);
-const fmtT = (t: number) => (!Number.isFinite(t) ? '—' : t < 1e-3 ? `${sig(t * 1e6, 3)} µs` : t < 1 ? `${sig(t * 1e3, 3)} ms` : `${sig(t, 3)} s`);
+const fmtT = (t: number) => (!Number.isFinite(t) ? '—' : t === 0 ? '0 s' : t < 1e-3 ? `${sig(t * 1e6, 3)} µs` : t < 1 ? `${sig(t * 1e3, 3)} ms` : `${sig(t, 3)} s`);
 const tickT = (tmax: number) => (tmax < 1e-3 ? { d: 1e-6, u: 'µs' } : tmax < 1 ? { d: 1e-3, u: 'ms' } : { d: 1, u: 's' });
 
 /* ---- shared panels ---- */

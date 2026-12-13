@@ -1,7 +1,7 @@
 /* Square-wave partial sums: convergence, Gibbs overshoot (DLMF §6.16). */
 import { GIBBS_LIMIT, squareWavePartial, squareWavePeak } from '../numerics/series';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, legend, minus } from './chart';
+import { Chart, bindCtl, ctlHtml, legend, minus, sig } from './chart';
 
 export const mount: MountFn = (el, _props, ctx) => {
   const P = ctx.params;
@@ -30,10 +30,10 @@ export const mount: MountFn = (el, _props, ctx) => {
       vlines: [],
     });
     (el.querySelector('.readouts') as HTMLElement).innerHTML = [
-      ['Peak value', pk.value.toFixed(4), ''],
-      ['Overshoot, % of the jump', (((pk.value - 1) / 2) * 100).toFixed(2), '%'],
-      ['Peak position x', pk.x.toFixed(4), ''],
-      ['π/(2n)', (Math.PI / (2 * S.n)).toFixed(4), ''],
+      ['Peak value', sig(pk.value, 4), ''],
+      ['Overshoot, % of the jump', sig(((pk.value - 1) / 2) * 100, 3), '%'],
+      ['Peak position x', sig(pk.x, 3), ''],
+      ['π/(2n)', sig(Math.PI / (2 * S.n), 3), ''],
     ].map(([k, v, u]) => `<div class="ro"><dt>${k}</dt><dd>${v}${u ? `<small>${u}</small>` : ''}</dd></div>`).join('');
   }
   draw();

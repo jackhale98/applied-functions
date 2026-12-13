@@ -3,22 +3,26 @@
 export const $ = <T extends HTMLElement = HTMLElement>(root: ParentNode, sel: string) => root.querySelector(sel) as T;
 export const minus = (s: string | number) => String(s).replace(/-/g, '−');
 
-export function sig(v: number, n = 4): string {
+/** Significant figures. Readouts on problem pages use 3, like a datasheet; function reference values pass more. */
+export function sig(v: number, n = 3): string {
   if (!Number.isFinite(v)) return '—';
   if (v === 0) return '0';
   const a = Math.abs(v);
-  if (a >= 1e-3 && a < 1e6) return minus(String(+v.toPrecision(n)));
+  // keep trailing zeros (10.0 A, 1.00): they state the precision. Large whole numbers print in full (5720 rpm).
+  if (a >= 1e-3 && a < 1e6) return minus(a >= 10 ** n ? String(+v.toPrecision(n)) : v.toPrecision(n));
   const e = Math.floor(Math.log10(a));
   const m = +(v / 10 ** e).toPrecision(n);
   return `${minus(m)} × 10<sup>${minus(e)}</sup>`;
 }
-export const fT = (T: number) => minus((Math.round(T * 10) / 10).toFixed(1));
+/** Temperatures: whole degrees from 100 up, one decimal below (3 significant figures in the usual range). */
+export const fT = (T: number) => minus(String(Math.abs(T) >= 100 ? Math.round(T) : Math.round(T * 10) / 10));
 export function timeUnit(tmax: number): { d: number; u: string } {
   if (tmax < 180) return { d: 1, u: 's' };
   if (tmax < 3 * 3600) return { d: 60, u: 'min' };
   return { d: 3600, u: 'h' };
 }
 export function fTime(s: number): string {
+  if (s === 0) return '0 s';
   if (!Number.isFinite(s)) return '—';
   if (s === 0) return '0 s';
   if (s < 1) return `${+(s * 1000).toPrecision(3)} ms`;

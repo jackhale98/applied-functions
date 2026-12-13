@@ -43,8 +43,8 @@ export const mountKelvinExplorer: MountFn = (el, _p, ctx) => {
     const sp = ks.map(lp), m = Math.max(...sp.map(([a, b]) => Math.max(Math.abs(a), Math.abs(b)))) * 1.1;
     B.set({ xd: [-m, m], yd: [-m, m], xl: 'real part', yl: 'imaginary part', series: [{ pts: sp, cls: 's1' }], dots: x <= xmax ? [{ x: lp(kx)[0], y: lp(kx)[1], cls: 'dotr' }] : [] });
     const k = K.kelvin(x);
-    q('.big').innerHTML = `ber(${x}) = ${minus(k.ber.toPrecision(12))}<br>bei(${x}) = ${minus(k.bei.toPrecision(12))}`;
-    q('dl').innerHTML = `<dt>ber′(x)</dt><dd>${minus(k.dber.toPrecision(12))}</dd><dt>bei′(x)</dt><dd>${minus(k.dbei.toPrecision(12))}</dd><dt>Method</dt><dd>${x <= K.KELVIN_SERIES_MAX ? 'power series (DLMF 10.65.2 via 10.2.2)' : 'Hankel expansion (DLMF 10.17.3, complex)'}</dd><dt>Accuracy</dt><dd>about 10<sup>−12</sup> of |ber + i bei| (tested)</dd>`;
+    q('.big').innerHTML = `ber(${x}) = ${sig(k.ber, 12)}<br>bei(${x}) = ${sig(k.bei, 12)}`;
+    q('dl').innerHTML = `<dt>ber′(x)</dt><dd>${sig(k.dber, 12)}</dd><dt>bei′(x)</dt><dd>${sig(k.dbei, 12)}</dd><dt>Method</dt><dd>${x <= K.KELVIN_SERIES_MAX ? 'power series (DLMF 10.65.2 via 10.2.2)' : 'Hankel expansion (DLMF 10.17.3, complex)'}</dd><dt>Accuracy</dt><dd>about 10<sup>−12</sup> of |ber + i bei| (tested)</dd>`;
   }
   draw();
   return () => { A.destroy(); B.destroy(); };
@@ -116,14 +116,14 @@ export const mountSkin: MountFn = (el, _p, ctx) => {
     const Rdc = 1 / (s * Math.PI * a * a), x5 = K.xForRatio(1.05), dMax = (2 * x5) / Math.sqrt(2 * Math.PI * S.f * K.MU0 * s);
     q('.key4').innerHTML = [
       ['Skin depth δ', fmtLen(delta), '', true],
-      ['R<sub>ac</sub> / R<sub>dc</sub>', sig(z.r, 4), '', true],
+      ['R<sub>ac</sub> / R<sub>dc</sub>', sig(z.r, 3), '', true],
       ['AC resistance', sig(Rdc * z.r * 1e3, 3), 'mΩ/m'],
       ['Largest diameter for ≤ 5 % extra loss', fmtLen(dMax), ''],
     ].map(ro).join('');
     q('.rest').innerHTML = [
-      ['DC resistance', sig(Rdc * 1e3, 4), 'mΩ/m'],
-      ['x = √2 a/δ', sig(x, 4), ''],
-      ['Internal reactance / R<sub>dc</sub>', sig(z.xl, 4), ''],
+      ['DC resistance', sig(Rdc * 1e3, 3), 'mΩ/m'],
+      ['x = √2 a/δ', sig(x, 3), ''],
+      ['Internal reactance / R<sub>dc</sub>', sig(z.xl, 3), ''],
       ['Diameter / skin depth', sig((2 * a) / delta, 3), ''],
     ].map(ro).join('');
     const rr = Array.from({ length: 121 }, (_, i) => i / 120);

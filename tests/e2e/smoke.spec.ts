@@ -42,7 +42,7 @@ test('heat-equation demo conserves heat while it runs', async ({ page }) => {
   await w.locator('.play').click();
   await page.waitForTimeout(600);
   await expect(w.locator('.st')).not.toHaveText('0');
-  await expect(w.locator('.tot')).toHaveText('100.0000 %');
+  await expect(w.locator('.tot')).toHaveText('100.00 %');
 });
 
 test('domain page filters by geometry', async ({ page }) => {
@@ -108,8 +108,35 @@ test('step design: dragging the pole updates the verdict', async ({ page }) => {
   await expect(w.locator('.verdict dd').first()).not.toHaveText(before!);
 });
 
+test('phone: nothing floats until the reader pins the plot', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'dock is for narrow screens');
+  await page.goto('./#/t/cylinder-conduction');
+  await page.evaluate(() => localStorage.removeItem('af-pin-plots'));
+  await page.reload();
+  await expect(page.locator('.widget-loading')).toHaveCount(0);
+  await page.waitForTimeout(300);
+  const pin = page.locator('.widget figure[data-dock="primary"] .pinbtn');
+  await expect(pin).toBeVisible();
+  await expect(pin).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('.widget figure[data-dock="primary"]').evaluate((f) => window.scrollTo(0, f.getBoundingClientRect().bottom + window.scrollY - 60));
+  await page.waitForTimeout(400);
+  await expect(page.locator('.dock')).toBeHidden();
+  // pinning makes it follow; Unpin in the dock stops it again
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await pin.click();
+  await expect(pin).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.widget figure[data-dock="primary"]').evaluate((f) => window.scrollTo(0, f.getBoundingClientRect().bottom + window.scrollY - 60));
+  await expect(page.locator('.dock')).toBeVisible();
+  await page.locator('.dock .dunpin').click();
+  await expect(page.locator('.dock')).toBeHidden();
+  await expect(page.locator('.dock-ph')).toHaveCount(0);
+});
+
 test('phone: plots stay pinned while scrolling through the controls', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'dock is for narrow screens');
+  await page.goto('./#/t/cylinder-conduction');
+  await page.evaluate(() => localStorage.setItem('af-pin-plots', '1')); // the reader has chosen to pin
+  await page.reload();
   // Regression (reported on iPhone): the dock must appear as soon as the plot leaves the screen
   // while the first controls are visible, not only after scrolling past the controls.
   await page.goto('./#/t/cylinder-conduction');
@@ -224,7 +251,7 @@ test('map: two-finger pinch zooms the map and leaves the page at its normal scal
   const k0 = Number(await cv.getAttribute('data-k'));
   const b = (await cv.boundingBox())!, cx = b.x + b.width / 2, cy = b.y + b.height / 2;
   const cdp = await page.context().newCDPSession(page);
-  const touch = (type: string, pts: [number, number][]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', pts: [number, number][]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
   await touch('touchStart', [[cx - 30, cy], [cx + 30, cy]]);
   for (let i = 1; i <= 10; i++) await touch('touchMove', [[cx - 30 - 8 * i, cy], [cx + 30 + 8 * i, cy]]);
   await touch('touchEnd', []);

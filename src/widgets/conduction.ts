@@ -399,7 +399,7 @@ export const mount: MountFn = (el, props, ctx) => {
 export const mountCompare: MountFn = (el) => {
   el.innerHTML = `<div class="cols2"><figure class="fig"><figcaption><span><b>Centre temperature</b> θ = (T − T<sub>s</sub>)/(T<sub>i</sub> − T<sub>s</sub>)</span>${legend([['s1', 'wall'], ['s2', 'cylinder'], ['s3', 'sphere']])}</figcaption>
     <div style="position:relative"><svg class="chart" role="img" aria-label="Centre temperature against Fourier number for three shapes"></svg><div class="tip"></div></div></figure>
-    <div class="scroll"><table class="wtable"><thead><tr><th>Shape</th><th>Surface / volume</th><th>λ<sub>1</sub></th><th>Fo to θ = ½</th></tr></thead><tbody>${C.GEOMETRIES.map((g, i) => `<tr><td>${['Wall (half-thickness L)', 'Cylinder (radius R)', 'Sphere (radius R)'][i]}</td><td>${['1/L', '2/R', '3/R'][i]}</td><td>${C.modes(g).lam[0].toFixed(4)}</td><td>${C.foForCentreTheta(g, 0.5).toFixed(4)}</td></tr>`).join('')}</tbody></table>
+    <div class="scroll"><table class="wtable"><thead><tr><th>Shape</th><th>Surface / volume</th><th>λ<sub>1</sub></th><th>Fo to θ = ½</th></tr></thead><tbody>${C.GEOMETRIES.map((g, i) => `<tr><td>${['Wall (half-thickness L)', 'Cylinder (radius R)', 'Sphere (radius R)'][i]}</td><td>${['1/L', '2/R', '3/R'][i]}</td><td>${C.modes(g).lam[0].toPrecision(4)}</td><td>${C.foForCentreTheta(g, 0.5).toPrecision(3)}</td></tr>`).join('')}</tbody></table>
     <p class="note">λ₁ sets the late-time decay rate e<sup>−λ₁²Fo</sup>: π/2, j<sub>0,1</sub> and π.</p></div></div>`;
   const Fos = Array.from({ length: 201 }, (_, i) => 0.6 * (i / 200) ** 1.5);
   const th = C.GEOMETRIES.map((g) => Fos.map((Fo) => (Fo === 0 ? 1 : C.theta(g, 0, Fo, C.termsForTolerance(g, Fo, 1e-10)))));

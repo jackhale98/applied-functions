@@ -313,6 +313,9 @@ article h2 + .takeaway { margin-top: 0; }
 .dbody .readouts { margin-top: 4px; }
 .dock-ph { visibility: hidden; }
 @media (min-width: 1100px) { .dock { display: none !important; } }
+.pinbtn { display: none; align-items: center; gap: 5px; height: 30px; padding: 0 10px; margin-left: auto; border: 1px solid var(--rule); border-radius: 15px; background: var(--bg); color: var(--mute); font: 500 13px var(--sans); cursor: pointer; flex: none; }
+.pinbtn[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+@media (max-width: 1099px) { .pinbtn { display: inline-flex; } .dock .pinbtn { display: none; } }
 
 /* ---------- domain colours (categorical, validated light and dark; fixed per domain) ---------- */
 :root {
