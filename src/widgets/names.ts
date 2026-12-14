@@ -29,5 +29,7 @@ export const WIDGET_NAMES = [
   'sph-bessel-explorer',
   'biot-cooling',
   'biot-roots',
+  'root-race',
+  'cantilever',
 ] as const;
 export type WidgetName = (typeof WIDGET_NAMES)[number];

@@ -12,3 +12,5 @@ export * as fresnelFns from './fresnel';
 export * as erfFns from './erf';
 export * as sphFns from './spherical';
 export * as biotFns from './biot';
+export * as rootFns from './roots';
+export * as beamFns from './beam';

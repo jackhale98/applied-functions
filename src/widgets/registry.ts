@@ -32,4 +32,6 @@ export const WIDGETS: Record<WidgetName, () => Promise<MountFn>> = {
   'sph-bessel-explorer': () => import('./spherical').then((m) => m.mountSphBesselExplorer),
   'biot-cooling': () => import('./biot').then((m) => m.mountBiotCooling),
   'biot-roots': () => import('./biot').then((m) => m.mountBiotRoots),
+  'root-race': () => import('./roots').then((m) => m.mountRootRace),
+  'cantilever': () => import('./beam').then((m) => m.mountCantilever),
 };

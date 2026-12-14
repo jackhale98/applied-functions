@@ -56,7 +56,7 @@ test('domain page filters by geometry', async ({ page }) => {
 });
 
 test('every live page renders math and mounts its widgets', async ({ page }) => {
-  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance']) {
+  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies']) {
     await page.goto(`./#/t/${id}`);
     await expect(page.locator('article .katex').first()).toBeVisible();
     await expect(page.locator('.widget-loading')).toHaveCount(0);
@@ -186,6 +186,29 @@ test('convective cooling: the quench preset has Bi ≈ 2.78; the lumped page ope
   const l = page.locator('.widget[data-widget="biot-cooling"]');
   await expect(l.locator('.key4 dd').first()).toContainText('10'); // Bi on V/A ≈ 9.3 × 10⁻⁵
   await expect(l.locator('.key4 dd').nth(1)).toContainText('24.9 s'); // τ = ρcD/(6h) = 24.86 s
+});
+
+test('root race: Newton from 0.2 lands on the second mode; the raw 14th-mode equation still brackets correctly', async ({ page }) => {
+  await page.goto('./#/t/root-finding?eq=cant&x0=0.2');
+  const w = page.locator('.widget[data-widget="root-race"]');
+  const newtonRow = w.locator('.res tbody tr', { hasText: /^Newton/ });
+  await expect(newtonRow).toContainText('4.69409113297'); // second mode, not 1.875
+  await expect(w.locator('.res tbody tr', { hasText: 'Bisection' })).toContainText('1.87510406871');
+  await w.locator('#rr-eq').selectOption('raw14');
+  await expect(page).toHaveURL(/eq=raw14/, { timeout: 2000 });
+  await expect(w.locator('.eqnote')).toContainText('rounding noise');
+  await expect(w.locator('.res tbody tr', { hasText: 'Bisection' })).toContainText('42.41150082346');
+});
+
+test('cantilever: the robot-link preset carries 1 kg at 14.0 Hz, and 38.1 Hz without the payload', async ({ page }) => {
+  await page.goto('./#/t/cantilever-natural-frequencies');
+  const w = page.locator('.widget[data-widget="cantilever"]');
+  await expect(w.locator('.key4 dd').first()).toContainText('14.0');
+  const m = w.locator('#cb-M-n'); await m.fill('0'); await m.dispatchEvent('change');
+  await expect(w.locator('.key4 dd').first()).toContainText('38.1');
+  await expect(page).toHaveURL(/M=0/, { timeout: 2000 });
+  await w.locator('#cb-kind').selectOption('rect');
+  await expect(w.locator('[data-k="b"]')).toBeVisible(); await expect(w.locator('[data-k="D"]')).toBeHidden();
 });
 
 test('step design: dragging the pole updates the verdict', async ({ page, hasTouch }) => {

@@ -159,3 +159,25 @@ out["biot_eigen"] = bev
 with open("src/numerics/__fixtures__/reference.json", "w") as f_:
     json.dump(out, f_)
 print("biot eigen fixtures:", len(bev), bev[5])
+
+# ---- Cantilever frequency equation (appended): roots of the RAW form at 60 digits, by bisection ----
+mp.mp.dps = 60
+cant = {}
+for mu in [0, 0.25, 1, 5]:
+    M = mp.mpf(mu)
+    f = lambda l: 1 + mp.cos(l) * mp.cosh(l) + M * l * (mp.cos(l) * mp.sinh(l) - mp.sin(l) * mp.cosh(l))
+    roots = []
+    for n in range(1, (12 if mu == 0 else 4) + 1):
+        lo, hi = (n - 1) * mp.pi + mp.mpf('1e-40'), n * mp.pi
+        flo = f(lo)
+        for _ in range(200):
+            mid = (lo + hi) / 2; fm = f(mid)
+            if (fm < 0) == (flo < 0): lo, flo = mid, fm
+            else: hi = mid
+        roots.append(float((lo + hi) / 2))
+    cant[str(mu)] = roots
+out["cantilever"] = cant
+mp.mp.dps = 40
+with open("src/numerics/__fixtures__/reference.json", "w") as f_:
+    json.dump(out, f_)
+print("cantilever roots:", {k: v[:3] for k, v in cant.items()})
