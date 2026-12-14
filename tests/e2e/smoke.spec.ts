@@ -482,6 +482,24 @@ test('map: wheel zooms the map, not the page; find chooses a node and shows its 
   await expect(page).toHaveURL(/focus=skin-effect/);
 });
 
+test('map: a tap chooses a node and shows its card; a second tap on it opens the page', async ({ page, hasTouch }) => {
+  await page.addInitScript(() => localStorage.setItem('af-debug-map', '1'));
+  await page.goto('./#/map');
+  const cv = page.locator('canvas.mapcv');
+  await cv.scrollIntoViewIfNeeded();
+  await expect(cv).toHaveAttribute('data-k', /\d/);
+  const at = async () => {
+    const m = await page.evaluate(() => (window as unknown as { __map: () => { k: number; tx: number; ty: number; nodes: [string, number, number][] } }).__map());
+    const n = m.nodes.find((x) => x[0] === 'error-function')!, b = (await cv.boundingBox())!;
+    return [b.x + m.tx + m.k * n[1], b.y + m.ty + m.k * n[2]] as const;
+  };
+  const tap = async () => { const [x, y] = await at(); if (hasTouch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); };
+  await tap();
+  await expect(page.locator('.mapcard')).toContainText('Error function');
+  await page.waitForTimeout(500); // the camera animates to the neighbourhood
+  await tap();
+  await expect(page).toHaveURL(/#\/t\/error-function/);
+});
 test('map: two-finger pinch zooms the map and leaves the page at its normal scale', async ({ page, isMobile, browserName }) => {
   test.skip(!isMobile || browserName !== 'chromium', 'touch emulation through CDP');
   await page.goto('./#/map');
