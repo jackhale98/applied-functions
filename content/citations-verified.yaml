@@ -91,3 +91,23 @@
 - { dlmf: "4.28.5", checked: 2026-12-14, note: "csch z = 1/sinh z" }
 - { dlmf: "4.28.7", checked: 2026-12-14, note: "coth z = 1/tanh z" }
 - { dlmf: "4.34.11", checked: 2026-12-14, note: "w = A cosh(az) + B sinh(az), general solution of 4.34.7" }
+- { dlmf: "10.25.1", checked: 2026-12-14, note: "z^2 w'' + z w' - (z^2 + nu^2) w = 0" }
+- { dlmf: "10.25.2", checked: 2026-12-14, note: "I_nu = (z/2)^nu sum (z^2/4)^k / (k! Gamma(nu+k+1))" }
+- { dlmf: "10.25.3", checked: 2026-12-14, note: "K_nu ~ sqrt(pi/(2z)) e^{-z}" }
+- { dlmf: "10.28.2", checked: 2026-12-14, note: "I_nu K_{nu+1} + I_{nu+1} K_nu = 1/z" }
+- { dlmf: "10.29.1", checked: 2026-12-14, note: "Z_{nu-1} - Z_{nu+1} = (2nu/z) Z_nu (Z = I or e^{nu pi i} K)" }
+- { dlmf: "10.29.3", checked: 2026-12-14, note: "I_0' = I_1, K_0' = -K_1" }
+- { dlmf: "10.30.1", checked: 2026-12-14, note: "I_nu ~ (z/2)^nu / Gamma(nu+1), z -> 0" }
+- { dlmf: "10.30.2", checked: 2026-12-14, note: "K_nu ~ Gamma(nu)/2 (z/2)^{-nu}, Re nu > 0" }
+- { dlmf: "10.30.3", checked: 2026-12-14, note: "K_0 ~ -ln z" }
+- { dlmf: "10.30.4", checked: 2026-12-14, note: "I_nu ~ e^z / sqrt(2 pi z)" }
+- { dlmf: "10.31.1", checked: 2026-12-14, note: "K_n power series" }
+- { dlmf: "10.31.2", checked: 2026-12-14, note: "K_0 = -(ln(z/2)+gamma) I_0 + sum H_k (z^2/4)^k/(k!)^2" }
+- { dlmf: "10.32.1", checked: 2026-12-14, note: "I_0 = (1/pi) int_0^pi e^{+-z cos t} dt" }
+- { dlmf: "10.32.3", checked: 2026-12-14, note: "I_n = (1/pi) int_0^pi e^{z cos t} cos(nt) dt" }
+- { dlmf: "10.32.9", checked: 2026-12-14, note: "K_nu = int_0^inf e^{-z cosh t} cosh(nu t) dt" }
+- { dlmf: "10.35.2", checked: 2026-12-14, note: "e^{z cos t} = I_0 + 2 sum I_k cos(k t)" }
+- { dlmf: "10.35.4", checked: 2026-12-14, note: "1 = I_0 - 2I_2 + 2I_4 - ..." }
+- { dlmf: "10.35.5", checked: 2026-12-14, note: "e^{+-z} = I_0 +- 2I_1 + 2I_2 +- ..." }
+- { dlmf: "10.40.1", checked: 2026-12-14, note: "I_nu ~ e^z/sqrt(2 pi z) sum (-1)^k a_k/z^k" }
+- { dlmf: "10.40.2", checked: 2026-12-14, note: "K_nu ~ sqrt(pi/(2z)) e^{-z} sum a_k/z^k" }

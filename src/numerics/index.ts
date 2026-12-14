@@ -16,3 +16,6 @@ export * as rootFns from './roots';
 export * as beamFns from './beam';
 export * as beamBCFns from './beamBC';
 export * as hypFns from './hyperbolic';
+export * as finFns from './fin';
+export * as modBesselFns from './modbessel';
+export * as kaiserFns from './kaiser';

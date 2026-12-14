@@ -33,5 +33,9 @@ export const WIDGET_NAMES = [
   'cantilever',
   'beam-modes',
   'hyperbolic-explorer',
+  'straight-fin',
+  'modbessel-explorer',
+  'annular-fin',
+  'kaiser-filter',
 ] as const;
 export type WidgetName = (typeof WIDGET_NAMES)[number];

@@ -15,26 +15,6 @@
   keywords: [pipe insulation, cylindrical shell, thermal resistance, critical radius]
   facets: { equation: [laplace], geometry: [cylinder] }
   relations: [{ type: uses, target: heat-equation }]
-- id: straight-fin
-  glyph: cosh
-  title: Straight fin of uniform cross-section
-  type: application
-  domains: [thermal]
-  group: Fins and heat sinks
-  summary: Temperature along a pin or plate fin follows cosh; fin efficiency is tanh(mL)/(mL) for an insulated tip.
-  keywords: [heat sink, pin fin, fin efficiency, extended surface]
-  facets: { equation: [ode2], geometry: [beam] }
-  relations: [{ type: uses, target: hyperbolic-functions }]
-- id: annular-fin
-  glyph: modified-bessel
-  title: Annular fin on a tube
-  type: application
-  domains: [thermal]
-  group: Fins and heat sinks
-  summary: Circular fins around a tube or motor housing; the radial temperature uses modified Bessel functions I₀, K₀, I₁, K₁.
-  keywords: [circumferential fin, motor housing fins, tube fin, fin efficiency]
-  facets: { equation: [ode2], geometry: [disc] }
-  relations: [{ type: uses, target: modified-bessel }, { type: analogous-to, target: straight-fin }]
 - id: junction-temperature-network
   glyph: exp-rise
   title: Transistor junction temperature
@@ -221,7 +201,6 @@
 # ---------------- Library ----------------
 - { id: gamma-function, glyph: gamma, title: Gamma function Γ, short: Gamma function, type: function, summary: "Extension of the factorial to real and complex arguments; normalises the Bessel power series." }
 - { id: bessel-y, glyph: envelope, title: Bessel function of the second kind Y_ν, short: Bessel Y_ν, type: function, summary: "Second solution of Bessel's equation, singular at the origin; needed for hollow cylinders and annuli." }
-- { id: modified-bessel, glyph: modified-bessel, title: Modified Bessel functions I_ν and K_ν, short: "Modified Bessel I_ν, K_ν", type: function, summary: "Non-oscillating solutions of the modified Bessel equation; fins, plates and filters." }
 - { id: orthogonality, glyph: orthogonal, title: Orthogonal functions, type: concept, summary: "Functions whose weighted product integrates to zero; the reason expansion coefficients decouple." }
 - { id: eigenfunction-expansion, glyph: modes, title: Eigenfunction expansions (Sturm–Liouville), short: Eigenfunction expansions, type: concept, summary: "Expanding a function in the eigenfunctions of a boundary-value problem; Fourier and Fourier–Bessel series are special cases." }
 - { id: asymptotic-expansions, glyph: envelope, title: Asymptotic expansions, type: concept, summary: "Series that approximate a function well in a limit even though they may diverge." }

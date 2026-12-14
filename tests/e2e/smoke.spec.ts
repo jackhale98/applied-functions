@@ -56,7 +56,7 @@ test('domain page filters by geometry', async ({ page }) => {
 });
 
 test('every live page renders math and mounts its widgets', async ({ page }) => {
-  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies', 'beam-equation', 'hyperbolic-functions']) {
+  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies', 'beam-equation', 'hyperbolic-functions', 'straight-fin', 'modified-bessel', 'annular-fin', 'kaiser-window-filter']) {
     await page.goto(`./#/t/${id}`);
     await expect(page.locator(`article[data-topic="${id}"] .katex`).first(), `${id} renders math`).toBeVisible(); // this page's article, not the previous one
     await expect(page.locator('.widget-loading')).toHaveCount(0);
@@ -236,6 +236,39 @@ test('hyperbolic explorer: cosh − sinh computed directly is 0 at x = 20, while
   const dl = w.locator('.evalbox dl');
   await expect(dl).toContainText('2.06115 × 10−9');
   await expect(dl.locator('dd').nth(3)).toContainText('0');
+});
+
+test('straight fin: the aluminium pin is 96 % efficient; insulated tip and plate shape switch', async ({ page }) => {
+  await page.goto('./#/t/straight-fin');
+  const w = page.locator('.widget[data-widget="straight-fin"]');
+  await expect(w.locator('.key4 dd').nth(1)).toContainText('96.4'); // η, convective tip
+  await w.locator('#fn-kind').selectOption('plate');
+  await expect(w.locator('[data-k="w"]')).toBeVisible(); await expect(w.locator('[data-k="D"]')).toBeHidden();
+  await expect(page).toHaveURL(/kind=plate/, { timeout: 2000 });
+});
+
+test('annular fin and modified Bessel explorer: 95.9 % on a 25 mm tube; I₀(1) = 1.26607', async ({ page }) => {
+  await page.goto('./#/t/annular-fin');
+  const a = page.locator('.widget[data-widget="annular-fin"]');
+  await expect(a.locator('.key4 dd').nth(1)).toContainText('95.9');
+  await expect(a.locator('.key4 dd').nth(2)).toContainText('97');
+  await a.locator('.quick button', { hasText: '80 mm' }).click();
+  await expect(a.locator('.key4 dd').nth(1)).toContainText('79.4');
+  await page.goto('./#/t/modified-bessel');
+  const m = page.locator('.widget[data-widget="modbessel-explorer"]');
+  await expect(m.locator('.big')).toContainText('1.26607');
+  await m.locator('.quick button', { hasText: 'x = 700' }).click();
+  await expect(m.locator('.evalbox dl')).toContainText('Miller');
+});
+
+test('Kaiser filter: the vibration preset needs 74 taps and lands just short; the 2 dB margin meets 60 dB', async ({ page }) => {
+  await page.goto('./#/t/kaiser-window-filter');
+  const w = page.locator('.widget[data-widget="kaiser-filter"]');
+  await expect(w.locator('.key4 dd').first()).toContainText('74');
+  await expect(w.locator('.key4 dd').nth(2)).toContainText('short');
+  await w.locator('#kf-mg').check();
+  await expect(w.locator('.key4 dd').nth(2)).toContainText('✓');
+  await expect(page).toHaveURL(/mg=1/, { timeout: 2000 });
 });
 
 test('step design: dragging the pole updates the verdict', async ({ page, hasTouch }) => {

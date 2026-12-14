@@ -36,4 +36,8 @@ export const WIDGETS: Record<WidgetName, () => Promise<MountFn>> = {
   'cantilever': () => import('./beam').then((m) => m.mountCantilever),
   'beam-modes': () => import('./beamModes').then((m) => m.mountBeamModes),
   'hyperbolic-explorer': () => import('./hyperbolic').then((m) => m.mountHyperbolicExplorer),
+  'straight-fin': () => import('./fin').then((m) => m.mountStraightFin),
+  'modbessel-explorer': () => import('./modbessel').then((m) => m.mountModBesselExplorer),
+  'annular-fin': () => import('./annular').then((m) => m.mountAnnularFin),
+  'kaiser-filter': () => import('./kaiser').then((m) => m.mountKaiserFilter),
 };
