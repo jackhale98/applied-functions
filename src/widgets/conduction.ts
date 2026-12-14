@@ -5,6 +5,7 @@
    ========================================================================== */
 import { conduction as C } from '../numerics';
 import type { MountFn } from '../app/params';
+import { MATERIALS } from './materials';
 import {
   Chart, type Colours, bindCtl, css, ctlHtml, type CtlSpec, fT, fTime, legend, minus, niceTicks, onTheme, rampAt, readColours, sig, sizeCanvas, timeUnit,
 } from './chart';
@@ -120,14 +121,7 @@ export function heroFigure(cv: HTMLCanvasElement): () => void {
 }
 
 /* ---------- instrument ---------- */
-const PRESETS = [
-  { id: 'steel', name: 'Carbon steel', k: 45, rho: 7850, cp: 475 },
-  { id: 'ss', name: 'Stainless steel 304', k: 15, rho: 8000, cp: 500 },
-  { id: 'al', name: 'Aluminium alloy', k: 170, rho: 2700, cp: 900 },
-  { id: 'cu', name: 'Copper', k: 400, rho: 8930, cp: 385 },
-  { id: 'conc', name: 'Concrete', k: 1.4, rho: 2300, cp: 880 },
-  { id: 'abs', name: 'ABS plastic', k: 0.17, rho: 1050, cp: 1400 },
-];
+const PRESETS = MATERIALS;
 const GEO = {
   slab: { L: 'Half-thickness L', sym: 'L', Ldef: 20, pos: 'distance from mid-plane x (mm)', sec: 'Section through the wall', half: 'x = L/2', mid: 'mid-plane' },
   cylinder: { L: 'Radius R<sub>0</sub>', sym: 'R₀', Ldef: 25, pos: 'radius r (mm)', sec: 'Cross-section', half: 'r = R₀/2', mid: 'axis' },

@@ -56,3 +56,12 @@
 - { dlmf: "7.12.3", checked: 2026-12-14, note: "asymptotic expansion of g(z)" }
 - { dlmf: "7.12.4", checked: 2026-12-14, note: "f(z): finite sum plus remainder" }
 - { dlmf: "7.12.5", checked: 2026-12-14, note: "g(z): finite sum plus remainder; error bounds for real z in 7.12(ii)" }
+- { dlmf: "7.2.1", checked: 2026-12-14, note: "erf z = (2/sqrt(pi)) int_0^z e^{-t^2} dt" }
+- { dlmf: "7.2.2", checked: 2026-12-14, note: "erfc z = (2/sqrt(pi)) int_z^inf e^{-t^2} dt = 1 - erf z" }
+- { dlmf: "7.2.4", checked: 2026-12-14, note: "erf z -> 1, erfc z -> 0 as z -> infinity in |ph z| <= pi/4 - delta" }
+- { dlmf: "7.6.2", checked: 2026-12-14, note: "erf z = (2/sqrt(pi)) e^{-z^2} sum 2^n z^{2n+1}/(1.3...(2n+1))" }
+- { dlmf: "7.12.1", checked: 2026-12-14, note: "erfc z ~ e^{-z^2}/sqrt(pi) sum (-1)^m (1/2)_m / z^{2m+1}; remainder below first neglected term, same sign for real z (7.12(i))" }
+- { dlmf: "7.18.1", checked: 2026-12-14, note: "i^{-1} erfc z = (2/sqrt(pi)) e^{-z^2}, i^0 erfc z = erfc z" }
+- { dlmf: "7.18.2", checked: 2026-12-14, note: "i^n erfc z = int_z^inf i^{n-1} erfc t dt" }
+- { dlmf: "7.18.3", checked: 2026-12-14, note: "d/dz i^n erfc z = -i^{n-1} erfc z" }
+- { dlmf: "7.18.7", checked: 2026-12-14, note: "recurrence i^n erfc z = -(z/n) i^{n-1} erfc z + (1/(2n)) i^{n-2} erfc z" }

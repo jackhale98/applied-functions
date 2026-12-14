@@ -24,5 +24,7 @@ export const WIDGET_NAMES = [
   'pulsatile-flow',
   'fresnel-explorer',
   'clothoid-turn',
+  'erf-explorer',
+  'semi-infinite',
 ] as const;
 export type WidgetName = (typeof WIDGET_NAMES)[number];

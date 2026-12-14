@@ -56,7 +56,7 @@ test('domain page filters by geometry', async ({ page }) => {
 });
 
 test('every live page renders math and mounts its widgets', async ({ page }) => {
-  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths']) {
+  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating']) {
     await page.goto(`./#/t/${id}`);
     await expect(page.locator('article .katex').first()).toBeVisible();
     await expect(page.locator('.widget-loading')).toHaveCount(0);
@@ -125,6 +125,31 @@ test('Fresnel explorer: values, method switch and the link to clothoid paths', a
   await expect(page).toHaveURL(/fx=6/, { timeout: 2000 });
   await page.locator('article a.tlink[href="#/t/clothoid-paths"]').first().click();
   await expect(page.locator('h1')).toContainText('clothoids');
+});
+
+test('error-function explorer: values, method switch, URL state', async ({ page }) => {
+  await page.goto('./#/t/error-function?ex=0.5');
+  const w = page.locator('.widget[data-widget="erf-explorer"]');
+  await expect(w.locator('.big')).toContainText('0.520499877813047'); // erf(0.5)
+  await expect(w.locator('dl')).toContainText('power series');
+  await w.locator('.quick button', { hasText: '3' }).click();
+  await expect(w.locator('dl')).toContainText('continued fraction');
+  await expect(w.locator('.big')).toContainText('2.20904969985854'); // erfc(3) = 2.209…e-5
+  await expect(page).toHaveURL(/ex=3/, { timeout: 2000 });
+});
+
+test('thick-body heating: switching the surface condition swaps controls and updates the readouts', async ({ page }) => {
+  await page.goto('./#/t/semi-infinite-heating?bc=temperature&mat=steel&Ti=20&Ts=120&t=1&xp=5');
+  const w = page.locator('.widget[data-widget="semi-infinite"]');
+  await expect(w.locator('.key4 dd').first()).toContainText('120');
+  await expect(w.locator('.key4 dd').nth(2)).toContainText('12.7 mm'); // 3.64√(αt) for steel at 1 s = 12.65 mm
+  await expect(w.locator('[data-k="q0"]')).toBeHidden();
+  await w.locator('#si-bc').selectOption('convection');
+  await expect(w.locator('[data-k="h"]')).toBeVisible();
+  await expect(w.locator('[data-k="Ts"]')).toBeHidden();
+  await expect(page).toHaveURL(/bc=convection/, { timeout: 2000 });
+  await w.locator('.quick button', { hasText: 'Concrete wall in a fire' }).click();
+  await expect(w.locator('#si-mat')).toHaveValue('conc');
 });
 
 test('step design: dragging the pole updates the verdict', async ({ page }) => {

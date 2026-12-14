@@ -35,16 +35,6 @@
   keywords: [time constant, thermocouple response, small Biot number, Newton cooling]
   facets: { equation: [ode1], geometry: [lumped] }
   relations: [{ type: uses, target: exponential-function }, { type: special-case-of, target: convective-cooling-biot }]
-- id: semi-infinite-heating
-  glyph: erfc
-  title: Sudden surface heating of a thick body
-  type: application
-  domains: [thermal]
-  group: Transient conduction
-  summary: Early-time heating of a body that looks infinitely thick; the profile is a complementary error function of x/(2√(αt)).
-  keywords: [semi-infinite solid, penetration depth, brake disc, laser heating, erfc]
-  facets: { equation: [diffusion], geometry: [half-space] }
-  relations: [{ type: uses, target: error-function }, { type: uses, target: heat-equation }]
 - id: steady-pipe-wall
   glyph: log
   title: Steady conduction through a pipe wall
@@ -270,7 +260,6 @@
 
 # ---------------- Library ----------------
 - { id: hyperbolic-functions, glyph: cosh, title: Hyperbolic functions, type: function, summary: "cosh, sinh and tanh: exponential combinations that appear in fins and beam modes." }
-- { id: error-function, glyph: erfc, title: Error function erf and erfc, type: function, summary: "Integral of the Gaussian; solution of diffusion into a thick body." }
 - { id: gamma-function, glyph: gamma, title: Gamma function Γ, short: Gamma function, type: function, summary: "Extension of the factorial to real and complex arguments; normalises the Bessel power series." }
 - { id: bessel-y, glyph: envelope, title: Bessel function of the second kind Y_ν, short: Bessel Y_ν, type: function, summary: "Second solution of Bessel's equation, singular at the origin; needed for hollow cylinders and annuli." }
 - { id: modified-bessel, glyph: modified-bessel, title: Modified Bessel functions I_ν and K_ν, short: "Modified Bessel I_ν, K_ν", type: function, summary: "Non-oscillating solutions of the modified Bessel equation; fins, plates and filters." }

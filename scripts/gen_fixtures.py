@@ -91,3 +91,18 @@ out["fresnel"] = fr
 with open("src/numerics/__fixtures__/reference.json", "w") as f_:
     json.dump(out, f_)
 print("fresnel fixtures:", len(fr))
+
+# ---- Error functions (appended): erf, erfc, erfcx = e^{x²} erfc x, ierfc = ∫ₓ^∞ erfc ----
+mp.mp.dps = 60
+ef = []
+xs_e = [-6, -3, -1.5, -0.5, -1e-3, 0, 1e-10, 1e-3, 0.1, 0.3, 0.5, 0.8, 1, 1.15, 1.2, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 15, 20, 26, 27, 50, 100, 1000]
+for x in xs_e:
+    X = mp.mpf(x)
+    e = mp.erf(X); ec = mp.erfc(X); ecx = mp.exp(X**2) * ec
+    ie = mp.exp(-X**2) / mp.sqrt(mp.pi) - X * ec   # DLMF 7.18.7 with n = 1 and 7.18.1
+    ef.append([x, float(e), float(ec), float(ecx), float(ie)])
+out["erf"] = ef
+mp.mp.dps = 40
+with open("src/numerics/__fixtures__/reference.json", "w") as f_:
+    json.dump(out, f_)
+print("erf fixtures:", len(ef))
