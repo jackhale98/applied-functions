@@ -37,5 +37,9 @@ export const WIDGET_NAMES = [
   'modbessel-explorer',
   'annular-fin',
   'kaiser-filter',
+  'gamma-explorer',
+  'weibull-life',
+  'buckling',
+  'membrane-modes',
 ] as const;
 export type WidgetName = (typeof WIDGET_NAMES)[number];

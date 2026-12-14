@@ -30,7 +30,8 @@ export function gamma(z: number): number {
   let a = LANCZOS[0];
   const t = z + LANCZOS_G + 0.5;
   for (let i = 1; i < 9; i++) a += LANCZOS[i] / (z + i);
-  return SQRT2PI * Math.pow(t, z + 0.5) * Math.exp(-t) * a;
+  const p = Math.pow(t, (z + 0.5) / 2); // t^(z+½) in two halves with e^{−t} between: t^(z+½) alone overflows past x ≈ 142
+  return SQRT2PI * p * (p * Math.exp(-t)) * a;
 }
 
 export const SERIES_X_MAX = 12;

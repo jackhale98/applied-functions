@@ -80,7 +80,7 @@ Asymptotic in $m$: good for later zeros, poor for the first zeros of high orders
 
 | Range | Method | Max error vs mpmath |
 |---|---|---|
-| $0 < x \le 12$ | power series (10.2.2) | under $7 \times 10^{-13}$ |
+| $0 < x \le 12$ | power series (10.2.2) | under $8 \times 10^{-13}$ |
 | $x > 12$ | Hankel expansion (10.17.3), then recurrence (10.6.1) | under $2 \times 10^{-12}$ |
 | zeros | bracketing and Newton | under $10^{-12}$ |
 

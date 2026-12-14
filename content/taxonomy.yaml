@@ -8,7 +8,7 @@ domains:
   - id: structures
     title: Stress and deformation
     summary: Deflection, stress and failure of beams, shafts, vessels and contacts.
-    groups: [Beams and columns, Shafts and torsion, Pressure vessels and fits, Stress concentration and contact]
+    groups: [Beams and columns, Shafts and torsion, Pressure vessels and fits, Stress concentration and contact, Fatigue and life]
   - id: dynamics
     title: Vibration and dynamics
     summary: Oscillation, resonance and motion of machines, structures and robot arms.

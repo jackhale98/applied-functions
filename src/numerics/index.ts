@@ -19,3 +19,6 @@ export * as hypFns from './hyperbolic';
 export * as finFns from './fin';
 export * as modBesselFns from './modbessel';
 export * as kaiserFns from './kaiser';
+export * as gammaFns from './gammafn';
+export * as bucklingFns from './buckling';
+export * as membraneFns from './membrane';

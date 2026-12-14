@@ -57,16 +57,6 @@
   keywords: [Winkler foundation, rail, decay length]
   facets: { equation: [beam], geometry: [beam] }
   relations: [{ type: uses, target: exponential-function }, { type: uses, target: beam-equation }]
-- id: column-buckling
-  glyph: modes
-  title: Column buckling
-  type: application
-  domains: [structures]
-  group: Beams and columns
-  summary: Critical load as the lowest eigenvalue of the beam equation; sinusoidal mode shapes and effective-length factors.
-  keywords: [Euler buckling, critical load, slenderness, actuator rod]
-  facets: { equation: [beam], geometry: [beam] }
-  relations: [{ type: uses, target: eigenfunction-expansion }]
 - id: shaft-torsion
   glyph: linear
   title: Torsion of a circular shaft
@@ -106,16 +96,6 @@
   relations: [{ type: uses, target: elliptic-integrals }]
 
 # ---------------- Vibration and dynamics ----------------
-- id: membrane-vibration
-  glyph: membrane
-  title: Vibrating circular membrane
-  type: application
-  domains: [dynamics]
-  group: Continuous systems
-  summary: Drumhead and diaphragm modes J_n(j_{n,m} r/a) cos nφ; frequencies set by Bessel zeros and not harmonic.
-  keywords: [drumhead, diaphragm, speaker cone, pressure sensor membrane, Chladni]
-  facets: { equation: [wave], geometry: [disc] }
-  relations: [{ type: uses, target: bessel-j }, { type: uses, target: separation-of-variables }]
 - id: circular-plate-vibration
   glyph: membrane
   title: Vibration of a clamped circular plate
@@ -199,7 +179,6 @@
   facets: { equation: [ode1], geometry: [lumped] }
 
 # ---------------- Library ----------------
-- { id: gamma-function, glyph: gamma, title: Gamma function Γ, short: Gamma function, type: function, summary: "Extension of the factorial to real and complex arguments; normalises the Bessel power series." }
 - { id: bessel-y, glyph: envelope, title: Bessel function of the second kind Y_ν, short: Bessel Y_ν, type: function, summary: "Second solution of Bessel's equation, singular at the origin; needed for hollow cylinders and annuli." }
 - { id: orthogonality, glyph: orthogonal, title: Orthogonal functions, type: concept, summary: "Functions whose weighted product integrates to zero; the reason expansion coefficients decouple." }
 - { id: eigenfunction-expansion, glyph: modes, title: Eigenfunction expansions (Sturm–Liouville), short: Eigenfunction expansions, type: concept, summary: "Expanding a function in the eigenfunctions of a boundary-value problem; Fourier and Fourier–Bessel series are special cases." }

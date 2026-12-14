@@ -233,3 +233,19 @@ mp.mp.dps = 40
 with open("src/numerics/__fixtures__/reference.json", "w") as f_:
     json.dump(out, f_)
 print("modbessel:", len(mb))
+
+# ---- Gamma: log-gamma, gamma at negative and large arguments, Weibull coefficient of variation ----
+mp.mp.dps = 50
+gm = {"lgamma": [], "gamma": [], "weibull_cv": []}
+for x in [1e-8, 1e-3, 0.3, 0.5, 0.999, 1, 1.5, 2, 2.5, 7.25, 30, 100, 171.5, 1000, 1e4, 1e6, 1e10]:
+    gm["lgamma"].append([x, float(mp.loggamma(x))])
+for x in [-0.5, -1.5, -2.5, -10.3, 0.1, 0.5, 1.5, 4.2, 10, 50.5, 100, 170.5]:
+    gm["gamma"].append([x, float(mp.gamma(x))])
+for b in [0.5, 1, 1.5, 2, 3.5, 10, 50, 1000, 1e5]:
+    x = mp.mpf(1) / b
+    gm["weibull_cv"].append([b, float(mp.sqrt(mp.gamma(1 + 2 * x) / mp.gamma(1 + x) ** 2 - 1))])
+out["gammafn"] = gm
+mp.mp.dps = 40
+with open("src/numerics/__fixtures__/reference.json", "w") as f_:
+    json.dump(out, f_)
+print("gammafn fixtures")

@@ -40,4 +40,8 @@ export const WIDGETS: Record<WidgetName, () => Promise<MountFn>> = {
   'modbessel-explorer': () => import('./modbessel').then((m) => m.mountModBesselExplorer),
   'annular-fin': () => import('./annular').then((m) => m.mountAnnularFin),
   'kaiser-filter': () => import('./kaiser').then((m) => m.mountKaiserFilter),
+  'gamma-explorer': () => import('./gamma').then((m) => m.mountGammaExplorer),
+  'weibull-life': () => import('./gamma').then((m) => m.mountWeibull),
+  'buckling': () => import('./buckling').then((m) => m.mountBuckling),
+  'membrane-modes': () => import('./membrane').then((m) => m.mountMembrane),
 };

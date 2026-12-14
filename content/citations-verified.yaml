@@ -111,3 +111,13 @@
 - { dlmf: "10.35.5", checked: 2026-12-14, note: "e^{+-z} = I_0 +- 2I_1 + 2I_2 +- ..." }
 - { dlmf: "10.40.1", checked: 2026-12-14, note: "I_nu ~ e^z/sqrt(2 pi z) sum (-1)^k a_k/z^k" }
 - { dlmf: "10.40.2", checked: 2026-12-14, note: "K_nu ~ sqrt(pi/(2z)) e^{-z} sum a_k/z^k" }
+- { dlmf: "5.2.1", checked: 2026-12-14, note: "Gamma(z) = int_0^inf e^{-t} t^{z-1} dt, Re z > 0" }
+- { dlmf: "5.4.1", checked: 2026-12-14, note: "Gamma(1) = 1, n! = Gamma(n+1)" }
+- { dlmf: "5.4.6", checked: 2026-12-14, note: "Gamma(1/2) = sqrt(pi)" }
+- { dlmf: "5.5.1", checked: 2026-12-14, note: "Gamma(z+1) = z Gamma(z)" }
+- { dlmf: "5.5.3", checked: 2026-12-14, note: "Gamma(z)Gamma(1-z) = pi / sin(pi z)" }
+- { dlmf: "5.5.5", checked: 2026-12-14, note: "duplication Gamma(2z) = pi^{-1/2} 2^{2z-1} Gamma(z) Gamma(z+1/2)" }
+- { dlmf: "5.7.3", checked: 2026-12-14, note: "ln Gamma(1+z) = -ln(1+z) + z(1-gamma) + sum (-1)^k (zeta(k)-1) z^k/k, |z|<2" }
+- { dlmf: "5.11.1", checked: 2026-12-14, note: "Stirling series for ln Gamma" }
+- { dlmf: "5.11.3", checked: 2026-12-14, note: "Stirling formula Gamma(z) ~ e^{-z} z^z (2pi/z)^{1/2} sum g_k/z^k" }
+- { dlmf: "5.12.1", checked: 2026-12-14, note: "B(a,b) = int_0^1 t^{a-1}(1-t)^{b-1} dt = Gamma(a)Gamma(b)/Gamma(a+b)" }

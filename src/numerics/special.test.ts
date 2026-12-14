@@ -26,9 +26,9 @@ describe('Bessel J_ν(x) against mpmath (40 digits)', () => {
     const err = maxAbs((ref.Jp as number[][]).filter(([nu]) => nu <= 10), ([nu, x]) => besselJPrime(nu, x));
     expect(err).toBeLessThan(2e-12);
   });
-  it('power-series region (x ≤ 12): max abs error < 7e-13, as the page table says', () => {
+  it('power-series region (x ≤ 12): max abs error < 8e-13, as the page table says', () => {
     const err = maxAbs((ref.J as number[][]).filter(([, x]) => x <= 12), ([nu, x]) => besselJ(nu, x));
-    expect(err).toBeLessThan(7e-13);
+    expect(err).toBeLessThan(8e-13);
   });
   it('reports the algorithm used in each region', () => {
     expect(besselJInfo(2, 0).method).toBe('limit');

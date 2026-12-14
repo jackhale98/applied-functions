@@ -57,7 +57,7 @@ test('domain page filters by geometry', async ({ page }) => {
 });
 
 test('every live page renders math and mounts its widgets', async ({ page }) => {
-  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies', 'beam-equation', 'hyperbolic-functions', 'straight-fin', 'modified-bessel', 'annular-fin', 'kaiser-window-filter']) {
+  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies', 'beam-equation', 'hyperbolic-functions', 'straight-fin', 'modified-bessel', 'annular-fin', 'kaiser-window-filter', 'gamma-function', 'weibull-life', 'column-buckling', 'membrane-vibration']) {
     await page.goto(`./#/t/${id}`);
     await expect(page.locator(`article[data-topic="${id}"] .katex`).first(), `${id} renders math`).toBeVisible(); // this page's article, not the previous one
     await expect(page.locator('.widget-loading')).toHaveCount(0);
@@ -294,9 +294,41 @@ test('header: the full name fits beside the icon buttons, and search opens as a 
 test('home: stats, new pages and problem areas link to live pages', async ({ page }) => {
   await page.goto('./#/');
   await expect(page.locator('.stats li').first()).toContainText('problems you can work');
-  await expect(page.locator('.tiles.recent a').first()).toHaveAttribute('href', /kaiser-window-filter/);
+  await expect(page.locator('.tiles.recent a').first()).toHaveAttribute('href', /membrane-vibration/);
   await page.locator('.areas2 a', { hasText: 'Straight fin' }).click();
   await expect(page.locator('.widget[data-widget="straight-fin"]')).toBeVisible();
+});
+
+test('gamma and Weibull: Γ(4.5) = 11.6317; β = 1.5 mean is 4.05 × B10', async ({ page }) => {
+  await page.goto('./#/t/gamma-function');
+  const g = page.locator('.widget[data-widget="gamma-explorer"]');
+  await expect(g.locator('.big')).toContainText('11.6317');
+  await g.locator('.quick button', { hasText: '171.7' }).click();
+  await expect(g.locator('.big')).toContainText('overflow');
+  await page.goto('./#/t/weibull-life');
+  const w = page.locator('.widget[data-widget="weibull-life"]');
+  await expect(w.locator('.key4 dd').nth(3)).toContainText('4.05');
+  await w.locator('.quick button', { hasText: 'Random' }).click();
+  await expect(w.locator('.key4 dd').nth(3)).toContainText('9.49');
+});
+
+test('column buckling: the 1 m rod buckles at 15.5 kN (Euler); 300 mm long it is in the Johnson range', async ({ page }) => {
+  await page.goto('./#/t/column-buckling');
+  const w = page.locator('.widget[data-widget="buckling"]');
+  await expect(w.locator('.key4 dd').first()).toContainText('15.5');
+  await expect(w.locator('.key4 dd').nth(3)).toContainText('Euler');
+  await w.locator('.quick button', { hasText: '300 mm' }).click();
+  await expect(w.locator('.key4 dd').first()).toContainText('69.6');
+  await expect(w.locator('.key4 dd').nth(3)).toContainText('Johnson');
+});
+
+test('membrane: the (1, 1) mode is 1.593 times the fundamental; choosing a row shows that mode', async ({ page }) => {
+  await page.goto('./#/t/membrane-vibration');
+  const w = page.locator('.widget[data-widget="membrane-modes"]');
+  await expect(w.locator('.key4 dd').nth(2)).toContainText('1.593');
+  await w.locator('tbody tr', { hasText: '(0, 2)' }).click();
+  await expect(w.locator('.key4 dd').nth(2)).toContainText('2.295');
+  await expect(page).toHaveURL(/mode=3/, { timeout: 2000 });
 });
 
 test('step design: dragging the pole updates the verdict', async ({ page, hasTouch }) => {
