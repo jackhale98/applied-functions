@@ -219,9 +219,10 @@ export function mountMap(root: HTMLElement, lib: Library, focus0: string | null,
     return { x0, y0, x1, y1 };
   }
   function target(ns: N[], maxK: number) {
-    const b = bounds(ns), padX = Math.min(110, W * 0.08), padTop = 40, padBot = card.hidden ? 50 : 130;
-    const kk = clampK(Math.min(maxK, (W - 2 * padX) / Math.max(1, b.x1 - b.x0), (H - padTop - padBot) / Math.max(1, b.y1 - b.y0)));
-    return { k: kk, tx: W / 2 - kk * (b.x0 + b.x1) / 2, ty: padTop + (H - padTop - padBot) / 2 - kk * (b.y0 + b.y1) / 2 };
+    // keep the nodes clear of the zoom buttons (top right) and of the card that appears at the bottom
+    const b = bounds(ns), padL = Math.min(110, Math.max(24, W * 0.08)), padR = Math.max(padL, (zoomBox.offsetWidth || 44) + 20), padTop = 40, padBot = card.hidden ? 50 : 140;
+    const kk = clampK(Math.min(maxK, (W - padL - padR) / Math.max(1, b.x1 - b.x0), (H - padTop - padBot) / Math.max(1, b.y1 - b.y0)));
+    return { k: kk, tx: padL + (W - padL - padR) / 2 - kk * (b.x0 + b.x1) / 2, ty: padTop + (H - padTop - padBot) / 2 - kk * (b.y0 + b.y1) / 2 };
   }
   function animateTo(t: { k: number; tx: number; ty: number }, ms = 380) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) ms = 0;

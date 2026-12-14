@@ -496,7 +496,9 @@ test('map: a tap chooses a node and shows its card; a second tap on it opens the
   const tap = async () => { const [x, y] = await at(); if (hasTouch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); };
   await tap();
   await expect(page.locator('.mapcard')).toContainText('Error function');
-  await page.waitForTimeout(500); // the camera animates to the neighbourhood
+  await page.waitForTimeout(900); // the camera animates to the neighbourhood (and stay clear of any double-tap window)
+  const [x, y] = await at();
+  expect(await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.tagName, [x, y])).toBe('CANVAS'); // not under the card or buttons
   await tap();
   await expect(page).toHaveURL(/#\/t\/error-function/);
 });
