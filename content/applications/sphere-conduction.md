@@ -43,7 +43,7 @@ The amounts $2(-1)^{n+1}$ come from expanding $u = r$ (θ = 1 at the start) in t
 
 $$\theta_\text{centre} \approx 2\,e^{-\pi^2\mathrm{Fo}} \quad\Rightarrow\quad t \approx \frac{R^2}{\pi^2\alpha}\,\ln\frac{2}{\theta_\text{centre}}, \qquad \bar\theta \approx \frac{6}{\pi^2}\,e^{-\pi^2\mathrm{Fo}}$$
 
-A 25 mm-radius carbon-steel ball at 600 °C, its surface held at 20 °C, has its centre down to 100 °C after about 14 s.
+A 25 mm-radius carbon-steel ball at 600 °C, its surface held at 20 °C, has its centre down to 100 °C after about 14 s. That is an idealised bound with room-temperature properties: a real water quench limited by h ≈ 5000 W/(m² K) takes about 25 s, and averaged over 600 → 20 °C steel's k is lower and its c<sub>p</sub> higher, which lengthens both.
 
 ## How many terms you need {#truncation}
 
@@ -53,7 +53,7 @@ A 25 mm-radius carbon-steel ball at 600 °C, its surface held at 20 °C, has its
 
 ## Shape matters {#geometries}
 
-<p class="takeaway">A sphere has 3/R of surface per unit volume, a long cylinder 2/R, a wall 1/L. Its centre reaches θ = 0.1 about 3.4 times sooner than the mid-plane of a wall whose half-thickness equals the radius.</p>
+<p class="takeaway">A sphere has 3/R of surface per unit volume, a long cylinder 2/R, a wall 1/L. Its centre reaches θ = 0.1 in about 1/3.4 of the time the mid-plane of a wall takes, for a half-thickness equal to the radius.</p>
 
 ::widget{name="geometry-compare"}
 

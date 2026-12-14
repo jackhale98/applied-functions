@@ -111,3 +111,16 @@ describe('Conduction: conditions and qualitative behaviour', () => {
     expect(temperature({ ...p, k: 90 }, 0, 10)).toBeCloseTo(temperature(p, 0, 20), 9); // α doubles → half the time
   });
 });
+
+describe('plane-wall truncation claims (audit)', () => {
+  const maxErr = (Fo: number, N: number) => { let m = 0; for (let i = 0; i <= 160; i++) { const x = i / 160; m = Math.max(m, Math.abs(theta('slab', x, Fo, N) - theta('slab', x, Fo, 2000))); } return m; };
+  it('at Fo = 0.002 about 15 terms are needed for 0.1 %; at Fo = 0.02 five terms are within 0.1 %', () => {
+    expect(maxErr(0.002, 10)).toBeGreaterThan(1e-2); expect(maxErr(0.002, 15)).toBeLessThan(1e-3);
+    expect(maxErr(0.02, 5)).toBeLessThan(1e-3); expect(maxErr(0.02, 3)).toBeGreaterThan(1e-2);
+  });
+  it('at Fo = 0 the partial-sum peak is 1.27 (1 term), 1.20 (2), then settles towards 1.1790 = 18 % of T_i − T_s (9 % of the doubled jump)', () => {
+    const peak = (N: number) => { let m = 0; for (let i = 0; i <= 20000; i++) m = Math.max(m, theta('slab', i / 20000, 0, N)); return m; };
+    expect(peak(1)).toBeCloseTo(1.273, 3); expect(peak(2)).toBeCloseTo(1.200, 3);
+    expect(peak(200)).toBeCloseTo(1.179, 3);
+  });
+});

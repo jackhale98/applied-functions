@@ -26,6 +26,10 @@ describe('Bessel J_ν(x) against mpmath (40 digits)', () => {
     const err = maxAbs((ref.Jp as number[][]).filter(([nu]) => nu <= 10), ([nu, x]) => besselJPrime(nu, x));
     expect(err).toBeLessThan(2e-12);
   });
+  it('power-series region (x ≤ 12): max abs error < 7e-13, as the page table says', () => {
+    const err = maxAbs((ref.J as number[][]).filter(([, x]) => x <= 12), ([nu, x]) => besselJ(nu, x));
+    expect(err).toBeLessThan(7e-13);
+  });
   it('reports the algorithm used in each region', () => {
     expect(besselJInfo(2, 0).method).toBe('limit');
     expect(besselJInfo(2, 5).method).toBe('power series');
@@ -84,6 +88,10 @@ describe('Zeros j_{ν,m}', () => {
       const a = besselJZeros(nu, 6), b = besselJZeros(nu + 1, 5);
       for (let m = 0; m < 5; m++) { expect(a[m]).toBeLessThan(b[m]); expect(b[m]).toBeLessThan(a[m + 1]); }
     }
+  });
+  it('McMahon starting values for J₀ zeros are within 0.1 % of the zero Newton then finds, for m = 1 … 200', () => {
+    const z = besselJ0Zeros(200);
+    for (let m = 1; m <= 200; m++) expect(Math.abs(mcmahonZero(0, m) / z[m - 1] - 1)).toBeLessThan(1e-3);
   });
   it('McMahon error shrinks as m grows (asymptotic in m)', () => {
     const z = besselJZeros(3, 20);

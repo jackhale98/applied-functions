@@ -18,13 +18,13 @@ verification: Free, step and impulse responses checked against RK4 integration; 
 
 ## The standard form {#definition}
 
-<p class="takeaway">Divide any linear second-order system by its leading coefficient and two numbers remain: ω<sub>n</sub> sets the time scale, ζ the character. Drag ζ above and watch all four views change together.</p>
+<p class="takeaway">Divide a linear second-order system with constant coefficients, and no derivatives of the input on the right-hand side, by its leading coefficient and two numbers remain (plus a gain): ω<sub>n</sub> sets the time scale, ζ the character. Drag ζ above and watch all four views change together.</p>
 
 $$\ddot y + 2\zeta\omega_n\dot y + \omega_n^2 y = \omega_n^2\,u(t)$$
 
 ## Poles decide the shape {#poles}
 
-<p class="takeaway">Try y = e<sup>st</sup>: s must solve the characteristic equation. Below ζ = 1 the two roots sit on a circle of radius ω<sub>n</sub>: their real part is the decay rate, their imaginary part the ringing frequency. At ζ = 1 they meet; above it they split along the real axis and one becomes slow.</p>
+<p class="takeaway">Try y = e<sup>st</sup>: s must solve the characteristic equation. Below ζ = 1 the two roots sit on a circle of radius ω<sub>n</sub>: their real part is minus the decay rate, their imaginary part the ringing frequency. At ζ = 1 they meet; above it they split along the real axis and one becomes slow.</p>
 
 $$s^2 + 2\zeta\omega_n s + \omega_n^2 = 0 \quad\Longrightarrow\quad s = -\zeta\omega_n \pm \omega_n\sqrt{\zeta^2 - 1}$$
 

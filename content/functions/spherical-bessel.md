@@ -5,7 +5,7 @@ short: Spherical Bessel j_n
 glyph: sinc
 type: function
 status: checked
-summary: "Radial solutions inside spheres: j₀ = sin x / x shapes every mode of a cooling ball. Elementary functions in disguise, but computing them for high order needs the recurrence run the right way."
+summary: "Radial solutions inside spheres: j₀ = sin x / x shapes every radially symmetric mode of a cooling ball. Elementary functions in disguise, but computing them for high order needs the recurrence run the right way."
 keywords: [spherical Bessel, j_n, y_n, sin x / x, sinc, half-integer order, sphere, spherical cavity, Miller algorithm, recurrence, partial waves, Rayleigh expansion]
 relations:
   - { type: special-case-of, target: bessel-j, note: half-integer order }
@@ -15,7 +15,7 @@ references:
   - { label: DLMF 10.49.3, url: "https://dlmf.nist.gov/10.49", kind: dlmf }
   - { label: DLMF 10.51.1, url: "https://dlmf.nist.gov/10.51", kind: dlmf }
   - { label: DLMF 10.60.12, url: "https://dlmf.nist.gov/10.60", kind: dlmf }
-verification: j_n and y_n checked against 50-digit mpmath values to 1e-14 relative for 0 ≤ n ≤ 100 and 1e-6 ≤ x ≤ 1000, through every method; against the library's own Bessel J at half-integer order; the recurrence, the differential equation, the derivative formula, the sum rule and the Wronskian; zeros to 1e-15. The instability of the upward recurrence is measured (src/numerics/spherical.test.ts). DLMF equation numbers confirmed against dlmf.nist.gov.
+verification: j_n and y_n checked against 50-digit mpmath values to 1e-14 relative at sample points with 0 ≤ n ≤ 100 and 1e-6 ≤ x ≤ 1000, through every method (near a zero only the absolute error stays that small); against the library's own Bessel J at half-integer order; the recurrence, the differential equation, the derivative formula, the sum rule and the Wronskian; zeros to 1e-15. The instability of the upward recurrence is measured (src/numerics/spherical.test.ts). DLMF equation numbers confirmed against dlmf.nist.gov.
 ---
 
 ::widget{name="sph-bessel-explorer"}
@@ -42,13 +42,13 @@ The derivative follows from the functions themselves, $\mathsf{j}_n' = \mathsf{j
 
 ## Which way to run the recurrence {#recurrence}
 
-<p class="takeaway">Neighbouring orders are linked by a three-term recurrence. Run upward, it is exact on paper but useless once n passes x: rounding errors grow like the second solution y<sub>n</sub> and swamp j<sub>n</sub>. Run downward, the same formula is stable.</p>
+<p class="takeaway">Neighbouring orders are linked by a three-term recurrence. Run upward, it is exact on paper, but once n passes x rounding errors start growing like the second solution y<sub>n</sub> and swamp j<sub>n</sub> some orders later. Run downward, the same formula is stable.</p>
 
 :::eq dlmf=10.51.1
 \mathsf{j}_{n-1}(x) + \mathsf{j}_{n+1}(x) = \frac{2n+1}{x}\,\mathsf{j}_n(x)
 :::
 
-Upward from $\mathsf{j}_0$ and $\mathsf{j}_1$ at $x = 5$, the recurrence gives $\mathsf{j}_{20}(5)$ wrong by a factor of thousands, and with the wrong sign. The right-hand plot in the explorer shows the two curves part company at $n \approx x$.
+Upward from $\mathsf{j}_0$ and $\mathsf{j}_1$ at $x = 5$, the recurrence gives $\mathsf{j}_{20}(5)$ wrong by a factor of thousands, and with the wrong sign. The right-hand plot in the explorer shows the error starting to grow at $n \approx x$; the curves visibly part some orders later (the error passes 1 % at $n = 17$ for $x = 5$, and at $n = 38$ for $x = 20$).
 
 <details class="maths"><summary>How it is computed here</summary>
 
@@ -62,7 +62,7 @@ Upward from $\mathsf{j}_0$ and $\mathsf{j}_1$ at $x = 5$, the recurrence gives $
 ## Used in {#uses}
 
 <ul class="keyline">
-<li><b>[[sphere-conduction|Cooling a sphere]]</b>j₀ is the shape of every mode</li>
+<li><b>[[sphere-conduction|Cooling a sphere]]</b>j₀ is the shape of every radially symmetric mode</li>
 <li><b>Acoustics</b>sound in a spherical cavity, radiation from a pulsating sphere</li>
 <li><b>Scattering</b>a plane wave written as a sum of spherical waves</li>
 <li><b>[[bessel-j|Bessel J]]</b>the same functions at half-integer order</li>

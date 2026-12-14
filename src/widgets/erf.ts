@@ -68,7 +68,7 @@ const SPEC: Record<string, CtlSpec> = {
 };
 const SHOW: Record<BC, string[]> = { temperature: ['Ts'], flux: ['q0'], convection: ['h', 'Tf'] };
 const PRESETS: Record<string, { label: string; bc: BC; mat: string; Ti: number; Ts: number; q0: number; h: number; Tf: number; t: number; xp: number }> = {
-  quench: { label: 'Quench steel', bc: 'temperature', mat: 'steel', Ti: 850, Ts: 60, q0: 1000, h: 5000, Tf: 60, t: 2, xp: 5 },
+  quench: { label: 'Quench steel in water', bc: 'convection', mat: 'steel', Ti: 850, Ts: 60, q0: 1000, h: 5000, Tf: 60, t: 2, xp: 5 }, // a real quench is limited by h; boiling is not modelled
   flux: { label: 'Heat-flux burst on steel', bc: 'flux', mat: 'steel', Ti: 20, Ts: 300, q0: 5000, h: 5000, Tf: 300, t: 0.05, xp: 0.5 },
   fire: { label: 'Concrete wall in a fire', bc: 'convection', mat: 'conc', Ti: 20, Ts: 800, q0: 50, h: 25, Tf: 800, t: 3600, xp: 50 },
 };

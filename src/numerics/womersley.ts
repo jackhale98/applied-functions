@@ -12,10 +12,13 @@
    profile is the skin-effect current profile with x = α, and the mean flow is
    1 − R_dc/Z. Checked against a finite-difference solve in womersley.test.ts.
    ========================================================================== */
-import { kelvin, wireImpedanceRatio } from './kelvin';
+import { kelvinScaled, wireImpedanceRatio } from './kelvin';
 
 export interface C { re: number; im: number }
-const cdiv = (a: C, b: C): C => { const d = b.re * b.re + b.im * b.im; return { re: (a.re * b.re + a.im * b.im) / d, im: (a.im * b.re - a.re * b.im) / d }; };
+const cdiv = (a: C, b: C): C => { // Smith's method: no |b|², no overflow
+  if (Math.abs(b.re) >= Math.abs(b.im)) { const r = b.im / b.re, d = b.re + b.im * r; return { re: (a.re + a.im * r) / d, im: (a.im - a.re * r) / d }; }
+  const r = b.re / b.im, d = b.re * r + b.im; return { re: (a.re * r + a.im) / d, im: (a.im * r - a.re) / d };
+};
 
 export const womersleyNumber = (R: number, f: number, nu: number) => R * Math.sqrt((2 * Math.PI * f) / nu);
 /** Stokes layer thickness √(2ν/ω): the viscous counterpart of the skin depth. */
@@ -24,8 +27,8 @@ export const stokesLayer = (f: number, nu: number) => Math.sqrt((2 * nu) / (2 * 
 /** U(s) / (A/(ωρ)): complex velocity amplitude relative to the frictionless plug amplitude A/(ωρ). */
 export function profile(alpha: number, s: number): C {
   if (alpha < 1e-3) return { re: (alpha * alpha * (1 - s * s)) / 4, im: 0 }; // Poiseuille limit, in phase with the drive
-  const ks = kelvin(alpha * s), ka = kelvin(alpha);
-  const q = cdiv({ re: ks.ber, im: ks.bei }, { re: ka.ber, im: ka.bei });
+  const ks = kelvinScaled(alpha * s), ka = kelvinScaled(alpha), f = Math.exp(((s - 1) * alpha) / Math.SQRT2); // scaled values: no overflow at large α
+  const q0 = cdiv({ re: ks.ber, im: ks.bei }, { re: ka.ber, im: ka.bei }), q = { re: q0.re * f, im: q0.im * f };
   // (1/i)(1 − q) = −i(1 − q)
   return { re: -q.im, im: -(1 - q.re) };
 }
@@ -45,4 +48,13 @@ export function flowVsPoiseuille(alpha: number): { ratio: number; lag: number } 
   if (alpha < 1e-3) return { ratio: 1, lag: 0 };
   const m = meanFlow(alpha);
   return { ratio: Math.hypot(m.re, m.im) / ((alpha * alpha) / 8), lag: -Math.atan2(m.im, m.re) };
+}
+
+/** Hydraulic impedance of the pipe per length, relative to Poiseuille's 8μ/(πR⁴): (iα²/8) ζ/(ζ − 1), ζ = Z/R_dc of the twin wire at x = α.
+ *  The real part is the oscillatory friction relative to steady friction; the imaginary part is the fluid's inertia. */
+export function hydraulicImpedance(alpha: number): C {
+  if (alpha < 1e-3) return { re: 1, im: alpha * alpha / 6 }; // low-α limit: 1 + i(4/3)(α²/8)
+  const z = wireImpedanceRatio(alpha), zeta = { re: z.r, im: z.xl };
+  const q = cdiv(zeta, { re: zeta.re - 1, im: zeta.im }), k = (alpha * alpha) / 8;
+  return { re: -k * q.im, im: k * q.re };
 }

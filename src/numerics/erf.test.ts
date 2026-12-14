@@ -175,3 +175,14 @@ describe('when is a wall "thick"? (cross-check with the plane-wall series)', () 
     expect(maxErr(0.2)).toBeGreaterThan(0.1);
   });
 });
+
+describe('erfc at non-round x (audit: x with exact squares hid an x² rounding error)', () => {
+  it('erfc to 2e-15 and erfcx to 1e-15 relative at 240 random x in [1, 26.5] (erfc subnormal beyond 26.7 is excluded)', () => {
+    let we = 0, wx = 0;
+    for (const [x, ec, ecx] of (ref as unknown as { erfc_random: number[][] }).erfc_random) {
+      const r = erfAll(x);
+      we = Math.max(we, Math.abs(r.erfc / ec - 1)); wx = Math.max(wx, Math.abs(r.erfcx / ecx - 1));
+    }
+    expect(we).toBeLessThan(2e-15); expect(wx).toBeLessThan(1e-15);
+  });
+});

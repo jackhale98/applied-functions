@@ -66,7 +66,7 @@ C(x) + iS(x) = \tfrac12(1 + i)\,\operatorname{erf}\zeta, \qquad \zeta = \tfrac12
 
 <details class="maths"><summary>Implementation notes</summary>
 
-- **Power series** [DLMF 7.6.4](dlmf:7.6.4) and [DLMF 7.6.6](dlmf:7.6.6), all terms from one recurrence in $(\pi x^2/2)^k/k!$. The terms alternate and their size peaks near $e^{\pi x^2/2}$, so digits cancel as $x$ grows: about 8 digits are lost by $x = 4$.
+- **Power series** [DLMF 7.6.4](dlmf:7.6.4) and [DLMF 7.6.6](dlmf:7.6.6), all terms from one recurrence in $(\pi x^2/2)^k/k!$. The terms alternate and grow before they shrink, so digits cancel as $x$ grows: at $x = 4$ the largest term is about $10^9$ times the result, and about 8 digits are lost.
 - **Continued fraction** [DLMF 7.9.2](dlmf:7.9.2) for $\sqrt{\pi}\,e^{\zeta^2}\operatorname{erfc}\zeta$ (valid for $\operatorname{Re}\zeta > 0$, which holds here), evaluated by the modified Lentz method. It gives $g + if$ directly by [DLMF 7.5.10](dlmf:7.5.10), with $\zeta$ from [DLMF 7.5.7](dlmf:7.5.7). Fewer than 70 terms at $x = 1.5$, fewer still as $x$ grows. Series and fraction agree best, below $10^{-15}$, for $1.5 \le x \le 1.7$, which is why the switch is at 1.5.
 - **Asymptotic series** [DLMF 7.12.4](dlmf:7.12.4) and [DLMF 7.12.5](dlmf:7.12.5) from $x = 5$, summed until the terms stop decreasing. Here $g$ is much smaller than $f$; from the fraction it comes out as a difference of nearly equal numbers and loses about $\log_{10}(\pi x^2)$ digits, while the series computes it directly.
 - **Phase.** $\sin(\pi x^2/2)$ needs $x^2$ modulo 4. The square is split exactly into two parts before reducing, so $C$ and $S$ stay accurate to $10^{-15}$ up to $x = 10^6$. Rounding $x^2$ first would already cost about four digits at $x \approx 10^5$.

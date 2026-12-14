@@ -25,13 +25,15 @@ verification: Roots checked against 60-digit bisection of the raw equation (mpma
 
 $$\omega_n = \lambda_n^2\sqrt{\frac{EI}{\rho A L^4}}, \qquad 1 + \cos\lambda\cosh\lambda = 0$$
 
+in rad/s; the frequency in hertz is $f_n = \omega_n/2\pi$.
+
 From the third mode on, $\lambda_n$ is within $10^{-3}$ of $(2n - 1)\pi/2$. The roots are found by [[root-finding]] in the form $\operatorname{sech}\lambda + \cos\lambda = 0$, one per bracket $((n-1)\pi, n\pi)$. The raw form's values near a high root are rounding noise, and it overflows past $\lambda \approx 710$.
 
 <details class="maths"><summary>Show where it comes from</summary>
 
 The [[beam-equation|Euler–Bernoulli beam equation]] $EI\,w'''' + \rho A\,\ddot w = 0$ with $w = \phi(x)\cos\omega t$ gives $\phi'''' = \beta^4\phi$, $\beta^4 = \rho A\omega^2/EI$. Its solutions are $\cos$, $\sin$, $\cosh$ and $\sinh$ of $\beta x$ ([[hyperbolic-functions]]). Zero deflection and slope at the clamp, and zero moment and shear at the free end, leave a nonzero solution only when $1 + \cos\lambda\cosh\lambda = 0$.
 
-The mode shape is $\phi = \cosh y - \cos y - \sigma(\sinh y - \sin y)$, $y = \lambda x/L$, $\sigma = (\cosh\lambda + \cos\lambda)/(\sinh\lambda + \sin\lambda)$. For high modes, $\cosh y - \sigma\sinh y$ is the small difference of two huge numbers: by the 14th mode this formula gives 0 at the tip instead of −2. The widget evaluates it as $\tfrac12[(1-\sigma)e^y + (1+\sigma)e^{-y}]$ with $1 - \sigma$ formed exactly from $e^{-\lambda}$-scaled pieces, which is accurate for any mode.
+The mode shape is $\phi = \cosh y - \cos y - \sigma(\sinh y - \sin y)$, $y = \lambda x/L$, $\sigma = (\cosh\lambda + \cos\lambda)/(\sinh\lambda + \sin\lambda)$. For high modes, $\cosh y - \sigma\sinh y$ is the small difference of two huge numbers: from the 13th mode on this formula gives exactly 0 at the tip instead of ±2, and by modes 5 and 6 only about 10 of its 16 digits are still correct. The widget evaluates it as $\tfrac12[(1-\sigma)e^y + (1+\sigma)e^{-y}]$ with $1 - \sigma$ formed exactly from $e^{-\lambda}$-scaled pieces, which is accurate for any mode.
 
 </details>
 
@@ -41,7 +43,7 @@ The mode shape is $\phi = \cosh y - \cos y - \sigma(\sinh y - \sin y)$, $y = \la
 
 $$\frac{1}{\cosh\lambda} + \cos\lambda + \mu\lambda\,(\cos\lambda\tanh\lambda - \sin\lambda) = 0, \quad \mu = \frac{M}{\rho A L}; \qquad f_1 \approx \frac{1}{2\pi}\sqrt{\frac{3EI/L^3}{M + \tfrac{33}{140}\rho A L}}$$
 
-A 1 m aluminium tube, 40 mm across with a 2 mm wall, weighs 0.64 kg and has its first mode at 38.1 Hz. With a 1 kg payload at the tip it drops to 14.0 Hz, and Rayleigh's estimate is within 0.1 %.
+A 1 m aluminium tube, 40 mm across with a 2 mm wall, weighs 0.64 kg and has its first mode at 38.1 Hz. With a 1 kg payload at the tip it drops to 14.0 Hz, and Rayleigh's estimate is within 0.03 %.
 
 ## Assumptions {#limits}
 

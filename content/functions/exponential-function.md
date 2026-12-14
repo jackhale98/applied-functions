@@ -8,7 +8,7 @@ summary: The function that is its own rate of change. Every decaying mode, charg
 keywords: [exp, e, time constant, decay, growth, half-life, Euler's formula, complex exponential]
 relations:
   - { type: related-identity, target: hyperbolic-functions }
-verification: Time-constant fractions and the link to second-order responses are checked in src/numerics/oscillator.test.ts. DLMF equation numbers confirmed against dlmf.nist.gov.
+verification: Time-constant fractions are checked in src/numerics/oscillator.test.ts. DLMF equation numbers confirmed against dlmf.nist.gov.
 references:
   - { label: DLMF 4.2.19, url: "https://dlmf.nist.gov/4.2", kind: dlmf }
   - { label: DLMF 4.14.3, url: "https://dlmf.nist.gov/4.14", kind: dlmf }

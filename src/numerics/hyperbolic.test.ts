@@ -49,3 +49,15 @@ describe('the pitfalls the page describes', () => {
     expect(sech(-3)).toBe(sech(3));
   });
 });
+
+describe('audit corrections', () => {
+  it('cosh² x and sinh² x overflow past x ≈ 355.58, where cosh² − sinh² becomes NaN', () => {
+    expect(pythagorasNaive(355.58)).toBe(0); expect(pythagorasNaive(355.59)).toBeNaN();
+  });
+  it('the e⁻ˣ form of sech stays nonzero until x ≈ 745 (subnormal, with fewer digits, from about 709.1); it agrees with 1/cosh to 9e-16 relative where both are nonzero', () => {
+    expect(sech(745)).toBeGreaterThan(0); expect(sech(745.2)).toBe(0);
+    expect(sech(709)).toBeGreaterThan(2.2250738585072014e-308); expect(sech(709.2)).toBeLessThan(2.2250738585072014e-308);
+    let worst = 0; for (let x = 0; x < 710; x += 0.37) worst = Math.max(worst, rel(sech(x), 1 / Math.cosh(x)));
+    expect(worst).toBeLessThan(9e-16);
+  });
+});

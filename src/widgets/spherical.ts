@@ -38,7 +38,7 @@ export const mountSphBesselExplorer: MountFn = (el, _p, ctx) => {
     <div class="cols2" style="margin-top:12px"><div class="ctl">${ctlHtml(NS, 'sb')}
       <div class="quick" role="group" aria-label="Common orders">${[0, 1, 2, 5, 10, 20].map((v) => `<button type="button" data-n="${v}">${v}</button>`).join('')}</div>
       ${ctlHtml(XS, 'sb')}
-      <p class="note">j<sub>0</sub> = sin x / x is the shape of every mode in a cooling sphere; its zeros nπ set the decay rates.</p></div>
+      <p class="note">j<sub>0</sub> = sin x / x is the shape of every radially symmetric mode in a cooling sphere; with the surface held at a fixed temperature its zeros nπ set the decay rates.</p></div>
       <div class="evalbox" style="margin-top:0">${digitsHtml()}<div class="big"></div><dl></dl></div></div>`;
   const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
   const save = () => P.set({ sn: n, sx: x, sy: showY ? 1 : null });
@@ -84,7 +84,7 @@ export const mountSphBesselExplorer: MountFn = (el, _p, ctx) => {
       + `<dt>Method</dt><dd>${METHOD_NOTE[r.method]}${r.method === 'downward (Miller)' ? ` · starts at n = ${r.terms}` : r.method === 'power series' ? ` · ${r.terms} terms` : ''}</dd>`
       + `<dt>Upward recurrence</dt><dd>${x > 0 && n >= 2 ? upwardNote(naive, r.value) : '—'}</dd>`
       + `<dt>First zeros of j<sub>${n}</sub></dt><dd>${zeros.map((z) => sig(z, Math.min(D, 10))).join(', ')}</dd>`
-      + `<dt>Accuracy</dt><dd>about 10<sup>−14</sup> relative (tested)</dd>`;
+      + `<dt>Accuracy</dt><dd>about 10<sup>−14</sup> relative at the tested points; near a zero, 10<sup>−14</sup> absolute</dd>`;
   }
   draw();
   const undig = bindDigits(q('.evalbox'), draw);

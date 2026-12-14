@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { free, freq, fromMechanical, fromRLC, impulse, metrics, poles, simulate, step, type Sys } from './oscillator';
+import { free, freq, fromMechanical, fromRLC, impulse, metrics, poles, settling, simulate, step, type Sys } from './oscillator';
 
 const ZETAS = [0, 0.05, 0.3, 0.7071, 1, 2.5];
 const sys = (zeta: number, wn = 3): Sys => ({ wn, zeta });
@@ -103,5 +103,17 @@ describe('poles and physics', () => {
   it('mechanical ↔ electrical analogy: m↔L, c↔R, k↔1/C give the same system', () => {
     const m = 2.5, c = 7, k = 4000, a = fromMechanical(m, c, k), b = fromRLC(c, m, 1 / k);
     expect(b.wn).toBeCloseTo(a.wn, 12); expect(b.zeta).toBeCloseTo(a.zeta, 12);
+  });
+});
+
+describe('exact settling time (audit)', () => {
+  it('matches an independent fine scan (step 2e-5/ωn) of the last exit from the ±2 % band; × ζωn it is 3.37, 4.04, 4.19, 4.23 at ζ = 0.3, 0.5, 0.7, 0.9, so 4/(ζωn) is not a guarantee', () => {
+    const want: Record<number, number> = { 0.3: 3.369, 0.5: 4.038, 0.7: 4.185, 0.9: 4.230 };
+    for (const z of [0.3, 0.5, 0.7, 0.9]) {
+      const s = { wn: 1, zeta: z }; let last = 0;
+      for (let i = 1; i <= 1e6; i++) { const t = i * 2e-5; if (Math.abs(step(s, t) - 1) > 0.02) last = t; }
+      expect(Math.abs(settling(s, 0.02) - last)).toBeLessThan(3e-5);
+      expect(settling(s, 0.02) * z).toBeCloseTo(want[z], 2);
+    }
   });
 });

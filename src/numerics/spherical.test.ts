@@ -99,7 +99,7 @@ describe('sphere conduction (content claims for sphere-conduction)', () => {
   it('at Fo = 0 the centre series does not converge: partial sums alternate 2, 0, 2, 0', () => {
     for (const N of [1, 2, 3, 50, 51]) expect(theta('sphere', 0, 0, N)).toBe(N % 2 ? 2 : 0);
   });
-  it('a 25 mm-radius steel ball quenched from 600 °C in a 20 °C bath held at its surface: centre at 100 °C after about 14 s', () => {
+  it('a 25 mm-radius steel ball with its surface held at 20 °C from 600 °C: centre at 100 °C after about 14 s', () => {
     const alpha = 45 / (7850 * 475), R = 0.025, th = (100 - 20) / (600 - 20);
     const t = (foForCentreTheta('sphere', th) * R * R) / alpha;
     expect(t).toBeGreaterThan(13.5); expect(t).toBeLessThan(14.5);
@@ -108,5 +108,13 @@ describe('sphere conduction (content claims for sphere-conduction)', () => {
   it('the centre of a sphere reaches θ = 0.1 about 3.4 times sooner than the mid-plane of a wall with half-thickness R', () => {
     const ratio = foForCentreTheta('slab', 0.1) / foForCentreTheta('sphere', 0.1);
     expect(ratio).toBeGreaterThan(3.3); expect(ratio).toBeLessThan(3.5);
+  });
+});
+
+describe('where upward recurrence visibly fails (audit)', () => {
+  it('error passes 1 % first at n = 17 for x = 5 and n = 38 for x = 20 (it starts growing near n = x)', async () => {
+    const { sphJUpwardNaive, sphJ } = await import('./spherical');
+    const first = (x: number) => { for (let n = 0; n < 100; n++) if (Math.abs(sphJUpwardNaive(n, x) / sphJ(n, x) - 1) > 0.01) return n; return -1; };
+    expect(first(5)).toBe(17); expect(first(20)).toBe(38);
   });
 });

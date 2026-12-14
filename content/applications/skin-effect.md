@@ -21,7 +21,7 @@ verification: AC/DC resistance and internal reactance checked against an indepen
 
 ## Why current moves outward {#why}
 
-<p class="takeaway">An alternating current induces eddy currents that oppose it in the middle of the wire and reinforce it near the surface. Below one skin depth δ the current has mostly gone, so the wire behaves as if it were a thin tube.</p>
+<p class="takeaway">An alternating current induces eddy currents that oppose it in the middle of the wire and reinforce it near the surface. One skin depth δ below the surface the current density has fallen to 1/e (37 %) of its surface value, so at high frequency the wire behaves much like a tube a little more than δ thick.</p>
 
 $$\delta = \frac{1}{\sqrt{\pi f \mu \sigma}}$$
 
@@ -44,8 +44,8 @@ The real part is the resistance ratio above; the imaginary part is the internal 
 ## Using it {#practice}
 
 <ul class="keyline">
-<li><b>Litz and strand size</b>the readout gives the largest strand with at most 5 % extra loss</li>
+<li><b>Litz and strand size</b>the readout gives the largest isolated strand with at most 5 % extra loss from its own skin effect (d ≤ 2.5δ). In a bundle the proximity effect of neighbouring strands usually matters more, so real litz strands are finer</li>
 <li><b>Inverter harmonics</b>check the ratio at PWM frequencies, not just the fundamental</li>
-<li><b>Copper at 50 Hz</b>δ ≈ 9 mm: only thick busbars notice</li>
+<li><b>Copper at 50 Hz</b>δ ≈ 9.3 mm. A solid round conductor 20 mm across has R/R<sub>dc</sub> = 1.03, 30 mm 1.12 and 40 mm 1.33, which is why large power cables and busbars are stranded or hollow</li>
 <li><b>Not included</b>proximity effect between neighbouring turns, often larger in windings</li>
 </ul>

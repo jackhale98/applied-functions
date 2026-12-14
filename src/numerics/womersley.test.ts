@@ -98,3 +98,32 @@ describe('Womersley flow', () => {
     for (const a of [1, 5, 20]) for (const wt of [0, 1, 2, 4]) expect(Math.abs(velocityAt(a, 1, wt))).toBeLessThan(1e-12);
   });
 });
+
+describe('hydraulic impedance and limits (audit)', () => {
+  it('Z_h/R_P = (iα²/8)ζ/(ζ − 1) equals Poiseuille flow ÷ actual mean flow, from direct integration of the profile', async () => {
+    const { hydraulicImpedance } = await import('./womersley');
+    for (const alpha of [0.5, 3, 10, 20]) {
+      const n = 40000; let re = 0, im = 0;
+      for (let i = 0; i < n; i++) { const s = (i + 0.5) / n, p = profile(alpha, s); re += (2 * s * p.re) / n; im += (2 * s * p.im) / n; }
+      const k = (alpha * alpha) / 8, d = re * re + im * im, zh = { re: (k * re) / d, im: (-k * im) / d }; // (α²/8)/mean
+      const h = hydraulicImpedance(alpha);
+      expect(Math.abs(h.re / zh.re - 1), `α=${alpha}`).toBeLessThan(1e-6); expect(Math.abs(h.im / zh.im - 1)).toBeLessThan(1e-6);
+    }
+  });
+  it('friction ratio Re(Z_h/R_P): 1.06, 2.18, 3.93 at α = 3, 10, 20, about half of R_ac/R_dc, approaching α/(4√2) + 3/8', async () => {
+    const { hydraulicImpedance } = await import('./womersley');
+    expect(hydraulicImpedance(3).re).toBeCloseTo(1.06, 2); expect(hydraulicImpedance(10).re).toBeCloseTo(2.18, 2); expect(hydraulicImpedance(20).re).toBeCloseTo(3.93, 2);
+    expect(wireImpedanceRatio(3).r).toBeCloseTo(1.32, 2); expect(wireImpedanceRatio(10).r).toBeCloseTo(3.80, 2); expect(wireImpedanceRatio(20).r).toBeCloseTo(7.33, 2);
+    for (const a of [100, 1000]) expect(Math.abs(hydraulicImpedance(a).re / (a / (4 * Math.SQRT2) + 3 / 8) - 1)).toBeLessThan(2e-3);
+  });
+  it('flow amplitude vs quasi-steady: 0.55 at α = 3, 0.24 at 5, 0.070 at 10; → 8/α² only for α ≫ 1', () => {
+    const r = (a: number) => (Math.hypot(meanFlow(a).re, meanFlow(a).im) * 8) / (a * a);
+    expect(r(3)).toBeCloseTo(0.548, 3); expect(r(5)).toBeCloseTo(0.242, 3); expect(r(10)).toBeCloseTo(0.0695, 4);
+    expect(Math.abs((r(400) * 400 * 400) / 8 - 1)).toBeLessThan(0.01); // within 1 % of 8/α² at α = 400
+  });
+  it('α = 1000: no overflow; the core is a plug 90° behind and the wall still has no slip', () => {
+    const c = profile(1000, 0.5), w = profile(1000, 1);
+    expect(c.re).toBeCloseTo(0, 12); expect(c.im).toBeCloseTo(-1, 12);
+    expect(Math.hypot(w.re, w.im)).toBeLessThan(1e-12);
+  });
+});

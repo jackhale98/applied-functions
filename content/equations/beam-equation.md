@@ -15,7 +15,7 @@ relations:
 references:
   - { label: DLMF 4.28.1, url: "https://dlmf.nist.gov/4.28", kind: dlmf }
   - { label: DLMF 4.28.2, url: "https://dlmf.nist.gov/4.28", kind: dlmf }
-verification: Eigenvalues for all six pairs of clamped, pinned and free ends checked against 60-digit bisection of the classical equations (mpmath) to 1e-14, against nπ exactly for pinned–pinned, against the cantilever solver for 60 modes, and against an independent finite-element model (60 Hermite elements) to 1e-6. Exactly one root per bracket around each asymptote (dense scan). Mode shapes satisfy the end conditions, are orthonormal, have n − 1 interior nodes, and free–free modes are orthogonal to the rigid-body motions. Ratios quoted below are tested in src/numerics/beamBC.test.ts.
+verification: Eigenvalues for all six pairs of clamped, pinned and free ends checked against 60-digit bisection of the classical equations (mpmath) to 1e-14, against nπ exactly for pinned–pinned, against the cantilever solver for 60 modes, and against an independent finite-element model (60 Hermite elements) to 1e-6. Exactly one root per bracket around each asymptote (dense scan). Mode shapes satisfy the end conditions, are orthonormal, have the node counts stated below, and free–free modes are orthogonal to the rigid-body motions. Ratios quoted below are tested in src/numerics/beamBC.test.ts.
 ---
 
 ::widget{name="beam-modes"}
@@ -63,7 +63,7 @@ $$\omega_n = \lambda_n^2\sqrt{\frac{EI}{\rho A L^4}}.$$
 
 The frequency equations of free–free and clamped–clamped are the same, and so are those of pinned–free and clamped–pinned, but the mode shapes differ. A free–free beam can also translate and rotate as a rigid body, and a pinned–free beam can swing about its pin. Those motions have zero frequency and are not counted in the table.
 
-Mode $n$ has $n - 1$ nodes between the supports. The higher modes are not multiples of the first: for pinned–pinned $f_2/f_1 = 4$ exactly, for clamped–clamped about 2.76. As $n$ grows, $\lambda_n$ approaches a simple asymptote, $(n - \tfrac12)\pi$ for a cantilever, $(n + \tfrac12)\pi$ for clamped–clamped and $(n + \tfrac14)\pi$ for clamped–pinned. The gap shrinks like $e^{-\lambda}$, and by mode 12 it is below $10^{-12}$.
+Elastic mode $n$ has $n - 1$ nodes between the supports, except where the beam can also move as a rigid body: pinned–free modes have $n$ and free–free modes $n + 1$. The higher modes are not multiples of the first: for pinned–pinned $f_2/f_1 = 4$ exactly, for clamped–clamped about 2.76. As $n$ grows, $\lambda_n$ approaches a simple asymptote, $(n - \tfrac12)\pi$ for a cantilever, $(n + \tfrac12)\pi$ for clamped–clamped and $(n + \tfrac14)\pi$ for clamped–pinned. The gap shrinks like $e^{-\lambda}$ ($e^{-2\lambda}$ for clamped–pinned), and by mode 12 it is below $10^{-12}$.
 
 ## How it is computed here {#computing}
 
@@ -79,7 +79,7 @@ each between −1 and 1. The large factor $e^{\lambda}$ moves into a coefficient
 
 - **Boundary matrix.** Each end gives two rows: the basis functions, or their derivatives, at $y = 0$ or $y = \lambda$. Every entry of the 4 × 4 matrix $M(\lambda)$ lies in $[-1, 1]$, tested up to mode 300.
 - **Frequency function.** $\det M(\lambda)$, expanded by cofactors. It changes sign at each eigenvalue and stays of order 1, so it is plotted directly in the explorer.
-- **Roots.** Scan from $\lambda = 0.5$ in steps of π/40 for sign changes, then polish each with the [[root-finding|Illinois method]] to $10^{-15}$. The scan starts above zero because $\det M \to 0$ as $\lambda \to 0$ for every set of supports. A dense scan in the tests confirms that each bracket of width π about an asymptote holds exactly one root.
+- **Roots.** Scan from $\lambda = 0.5$ in steps of π/40 for sign changes, then polish each with the [[root-finding|Illinois method]] to $10^{-15}$. The scan starts above zero because $\det M \to 0$ as $\lambda \to 0$ for every pair of supports except clamped–free (where it tends to 8), and no elastic eigenvalue lies below 1.8. A dense scan in the tests confirms that each bracket of width π about an asymptote holds exactly one root.
 - **Mode shapes.** The coefficients are the null vector of $M$, taken from the cofactors of whichever row gives the largest vector. The shape is normalised so that $\int_0^1\phi^2\,d\xi = 1$.
 
 </details>
@@ -88,7 +88,7 @@ each between −1 and 1. The large factor $e^{\lambda}$ moves into a coefficient
 
 <ul class="keyline">
 <li><b>Slender beam</b>shear deformation and rotary inertia are ignored, so the length should be many times the depth. For short, deep beams and high modes the frequencies come out too high (Timoshenko theory corrects this)</li>
-<li><b>Ideal supports</b>real clamps and bolted joints have some give, which lowers every frequency. A bolted beam can land anywhere between the clamped and pinned rows of the table</li>
+<li><b>Ideal supports</b>real clamps and bolted joints have some give, which lowers every frequency. Rotational give alone moves a fixed–fixed beam toward the pinned–pinned row; a cantilever with a flexible root drops below the clamped–free row, toward zero, and give in translation can take a beam below the pinned row</li>
 <li><b>Uniform section, small deflection</b>EI and ρA are constant, and slopes stay small</li>
 <li><b>No axial force</b>tension raises the frequencies; compression lowers them until the beam buckles</li>
 </ul>

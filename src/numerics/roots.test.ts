@@ -12,8 +12,8 @@ describe('root finders on the cantilever equation sech λ + cos λ = 0 (first ro
   });
   it('step counts (content): bisection about 48, Newton 6, secant 8, Illinois 8, safeguarded Newton 5', () => {
     const n = Object.fromEntries(METHODS.map((m) => [m, solve(m, cant).steps.length]));
-    expect(n.bisection).toBeGreaterThanOrEqual(46); expect(n.bisection).toBeLessThanOrEqual(50);
-    expect(n.newton).toBeLessThanOrEqual(7); expect(n.secant).toBeLessThanOrEqual(9); expect(n.illinois).toBeLessThanOrEqual(10); expect(n.safeguarded).toBeLessThanOrEqual(6);
+    // the counts the page quotes (step lists include the starting point(s) for Newton and the secant method)
+    expect(n.bisection).toBe(48); expect(n.newton).toBe(6); expect(n.secant).toBe(8); expect(n.illinois).toBe(8); expect(n.safeguarded).toBe(5);
   });
   it('orders of convergence: Newton 2 (digits double), secant about 1.6', () => {
     expect(convergenceOrder(solve('newton', cant).steps, root1)).toBeCloseTo(2, 1);

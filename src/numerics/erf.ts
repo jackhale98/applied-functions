@@ -15,6 +15,15 @@
    ========================================================================== */
 
 export const SQRTPI = Math.sqrt(Math.PI);
+
+/** e^{−x²} with x² split exactly (Veltkamp): x² = hi² + 2·hi·lo + lo², the first two products exact. Rounding x² first
+ *  would put a relative error of about x²·10⁻¹⁶ into the result (5 × 10⁻¹⁴ near x = 20). */
+export function expMinusSq(x: number): number {
+  const a = Math.abs(x);
+  if (a < 1) return Math.exp(-a * a);
+  const t = 134217729 * a, hi = t - (t - a), lo = a - hi;
+  return Math.exp(-hi * hi) * Math.exp(-(2 * hi * lo + lo * lo));
+}
 /** Below this x the series is used; above it, the continued fraction. Measured against mpmath on a 0.01 grid, the
  *  series gives erfc (as 1 − erf) to 2e-15 below 1 and gets worse above; the fraction is below 1e-15 from 1 up and
  *  needs over 150 terms below 0.8 (erf.test.ts). */
@@ -56,7 +65,7 @@ export function erfAll(x: number): ErfResult {
     const s = erfSeries(a); erf = s.erf; erfc = 1 - erf; erfcx = Math.exp(a * a) * erfc; method = 'power series'; terms = s.terms;
   } else {
     const { K, terms: n } = cfTail(a);
-    erfcx = (2 * a) / ((2 * a * a + 1 - K) * SQRTPI); erfc = erfcx * Math.exp(-a * a); erf = 1 - erfc; method = 'continued fraction'; terms = n;
+    erfcx = (2 * a) / ((2 * a * a + 1 - K) * SQRTPI); erfc = erfcx * expMinusSq(a); erf = 1 - erfc; method = 'continued fraction'; terms = n;
   }
   if (x < 0) return { erf: -erf, erfc: 2 - erfc, erfcx: 2 * Math.exp(a * a) - erfcx, method, terms };
   return { erf, erfc, erfcx, method, terms };
@@ -69,9 +78,9 @@ export const erfcx = (x: number) => erfAll(x).erfcx;
 export function ierfc(x: number): number {
   if (x === Infinity) return 0;
   if (x < 0) return ierfc(-x) - 2 * x; // ierfc(x) − ierfc(−x) = −2x, from d/dx ierfc = −erfc and erfc(−x) = 2 − erfc(x)
-  if (x <= X_SWITCH) return Math.exp(-x * x) / SQRTPI - x * erfc(x);
+  if (x <= X_SWITCH) return expMinusSq(x) / SQRTPI - x * erfc(x);
   const { K } = cfTail(x);
-  return (Math.exp(-x * x) / SQRTPI) * ((1 - K) / (2 * x * x + 1 - K));
+  return (expMinusSq(x) / SQRTPI) * ((1 - K) / (2 * x * x + 1 - K));
 }
 
 /** Inverse of erfc on (0, 2), by Newton's method on log erfc (well conditioned in the tail). */

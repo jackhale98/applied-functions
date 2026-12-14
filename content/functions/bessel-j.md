@@ -24,7 +24,7 @@ references:
   - { label: DLMF 10.17.3, url: "https://dlmf.nist.gov/10.17", kind: dlmf }
   - { label: DLMF 10.21.19, url: "https://dlmf.nist.gov/10.21", kind: dlmf }
   - { label: DLMF 10.22.37, url: "https://dlmf.nist.gov/10.22", kind: dlmf }
-verification: Values, derivatives and zeros checked against mpmath at 40 digits (max abs error 1.3e-12 for 0 ≤ ν ≤ 11, 0 ≤ x ≤ 5000). Recurrence, bound, small-x limit, interlacing and orthogonality checked numerically in src/numerics/special.test.ts. DLMF equation numbers confirmed against dlmf.nist.gov when written.
+verification: Values and zeros checked against mpmath at 40 digits (max abs error under 2e-12 for 0 ≤ ν ≤ 11, 0 ≤ x ≤ 5000; derivatives for ν ≤ 10). Recurrence, bound, small-x limit, interlacing and orthogonality checked numerically in src/numerics/special.test.ts. DLMF equation numbers confirmed against dlmf.nist.gov when written.
 ---
 ::widget{name="bessel-explorer"}
 
@@ -52,7 +52,7 @@ J_\nu(x) = \left(\tfrac12 x\right)^{\nu}\sum_{k=0}^{\infty}\frac{(-1)^k\left(\tf
 
 ## Zeros {#zeros}
 
-<p class="takeaway">The zeros set the allowed modes: cooling rates of a [[cylinder-conduction|bar]], pitches of a [[membrane-vibration|drum]], cut-offs of a waveguide. They end up spaced by π.</p>
+<p class="takeaway">The zeros set the allowed modes: cooling rates of a [[cylinder-conduction|bar]], pitches of a [[membrane-vibration|drum]], TM cut-offs of a round waveguide (TE modes use the zeros of J′). They end up spaced by π.</p>
 
 ::widget{name="bessel-zeros"}
 
@@ -80,11 +80,11 @@ Asymptotic in $m$: good for later zeros, poor for the first zeros of high orders
 
 | Range | Method | Max error vs mpmath |
 |---|---|---|
-| $0 < x \le 12$ | power series (10.2.2) | $6 \times 10^{-13}$ |
-| $x > 12$ | Hankel expansion (10.17.3), then recurrence (10.6.1) | $1.3 \times 10^{-12}$ |
-| zeros | bracketing and Newton | $7 \times 10^{-13}$ |
+| $0 < x \le 12$ | power series (10.2.2) | under $7 \times 10^{-13}$ |
+| $x > 12$ | Hankel expansion (10.17.3), then recurrence (10.6.1) | under $2 \times 10^{-12}$ |
+| zeros | bracketing and Newton | under $10^{-12}$ |
 
-Implemented for real $0 \le \nu \le 11$, $x \ge 0$. Source: `src/numerics/special.ts`.
+Implemented for real $0 \le \nu \le 11$, $x \ge 0$; derivatives, which need $J_{\nu+1}$, and the explorer go to $\nu = 10$. Source: `src/numerics/special.ts`.
 
 ## Related {#related-functions}
 

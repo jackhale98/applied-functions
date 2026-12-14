@@ -109,3 +109,33 @@ describe('mode shapes', () => {
     for (const lam of x) { const m = beamMode('free', 'free', lam); expect(Math.abs(integ(m))).toBeLessThan(1e-10); expect(Math.abs(integ((t) => t * m(t)))).toBeLessThan(1e-10); }
   });
 });
+
+describe('audit corrections', () => {
+  const nodes = (l: End, r: End, n: number) => {
+    const lam = beamRoots(l, r, n)[n - 1], m = beamMode(l, r, lam), o = 0.000377; let c = 0, prev = m(0.001 + o);
+    for (let k = 2; k <= 998; k++) { const v = m(k / 1000 + o); /* offset: no sample lands exactly on a symmetric node */ if (v * prev < 0) c++; prev = v; }
+    return c;
+  };
+  it('elastic mode n has n − 1 interior nodes with no rigid-body mode, n for pinned–free and n + 1 for free–free', () => {
+    for (let n = 1; n <= 4; n++) {
+      expect(nodes('clamped', 'pinned', n)).toBe(n - 1);
+      expect(nodes('pinned', 'free', n), `PF n=${n}`).toBe(n);
+      expect(nodes('free', 'free', n), `FF n=${n}`).toBe(n + 1);
+    }
+  });
+  it('as λ → 0, det M → 0 for every pair except clamped–free, where it tends to 8', () => {
+    for (const [l, r] of PAIRS) {
+      const v = freqFn(l, r)(1e-6);
+      if (l === 'clamped' && r === 'free') expect(Math.abs(v)).toBeCloseTo(8, 4); else expect(Math.abs(v)).toBeLessThan(1e-4);
+    }
+  });
+  it('the gap to the asymptote shrinks like e^{−λ} (2e^{−λ} for CF, CC) but like e^{−2λ} for clamped–pinned', () => {
+    const cp = beamRoots('clamped', 'pinned', 3), cc = beamRoots('clamped', 'clamped', 3);
+    for (let n = 1; n <= 3; n++) {
+      expect(Math.abs(cp[n - 1] - asymptote('clamped', 'pinned', n)) / Math.exp(-2 * cp[n - 1])).toBeGreaterThan(0.5);
+      expect(Math.abs(cp[n - 1] - asymptote('clamped', 'pinned', n)) / Math.exp(-2 * cp[n - 1])).toBeLessThan(2);
+      expect(Math.abs(cc[n - 1] - asymptote('clamped', 'clamped', n)) / (2 * Math.exp(-cc[n - 1]))).toBeGreaterThan(0.5);
+      expect(Math.abs(cc[n - 1] - asymptote('clamped', 'clamped', n)) / (2 * Math.exp(-cc[n - 1]))).toBeLessThan(2);
+    }
+  });
+});

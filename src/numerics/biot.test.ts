@@ -132,11 +132,12 @@ describe('lumped capacitance against the full solution (content claims)', () => 
       expect(Math.abs(short - want[g][k]), `${g} Bi=${Bic}`).toBeLessThan(0.006);
     });
   });
-  it('a 1 mm steel ball in still air (h = 25 W/m²K): Bi ≈ 1e-4 and τ = ρcD/(6h) ≈ 25 s', () => {
-    const k = 45, rho = 7850, c = 475, D = 1e-3, h = 25, R = D / 2;
+  it('a 1 mm steel ball in still air (h ≈ 60 W/m²K: conduction alone gives Nu = 2, h ≥ 2k_air/D ≈ 52): Bi ≈ 2e-4 and τ = ρcD/(6h) ≈ 10.4 s', () => {
+    const k = 45, rho = 7850, c = 475, D = 1e-3, h = 60, R = D / 2;
+    expect((2 * 0.026) / D).toBeCloseTo(52, 0);
     const Bi = (h * R) / k, tau = (rho * c * D) / (6 * h);
-    expect(biotVA('sphere', Bi)).toBeLessThan(1.1e-4);
-    expect(tau).toBeGreaterThan(24.5); expect(tau).toBeLessThan(25.5);
+    expect(biotVA('sphere', Bi)).toBeLessThan(2.3e-4);
+    expect(tau).toBeCloseTo(10.36, 2);
     // full solution's mean after one τ is e^{−1} to 1e-4
     const Fo = ((k / (rho * c)) * tau) / (R * R);
     expect(Math.abs(biotMean('sphere', Bi, Fo) - Math.exp(-1))).toBeLessThan(1e-4);
@@ -145,8 +146,8 @@ describe('lumped capacitance against the full solution (content claims)', () => 
     expect(biotVA('cylinder', (5000 * 0.025) / 45)).toBeCloseTo(1.39, 2);
     // after 5 s: surface has made ~60 % of its drop, centre ~5 %
     const Bi = (5000 * 0.025) / 45, Fo = ((45 / (7850 * 475)) * 5) / 0.025 ** 2;
-    expect(1 - biotTheta('cylinder', Bi, 1, Fo)).toBeCloseTo(0.6, 1);
-    expect(1 - biotTheta('cylinder', Bi, 0, Fo)).toBeCloseTo(0.05, 1);
+    expect(1 - biotTheta('cylinder', Bi, 1, Fo)).toBeCloseTo(0.587, 2);
+    expect(1 - biotTheta('cylinder', Bi, 0, Fo)).toBeCloseTo(0.046, 2);
   });
 });
 
@@ -157,5 +158,24 @@ describe('time to reach a centre temperature', () => {
       expect(a).toBeLessThan(b); expect(b).toBeLessThan(c);
       expect(biotTheta(g, 1, 0, c)).toBeCloseTo(0.2, 10);
     }
+  });
+});
+
+describe('how large Bi must be before a held surface temperature is a fair model (audit)', () => {
+  it('λ₁² is 17–18 % below the held-surface value at Bi = 10 (slab 0.827, cylinder 0.821) and about 2 % below at Bi = 100', () => {
+    const slab = (Bi: number) => biotModes('slab', Bi, 1).lam[0] ** 2 / (Math.PI / 2) ** 2;
+    const cyl = (Bi: number) => biotModes('cylinder', Bi, 1).lam[0] ** 2 / 2.404825557695773 ** 2;
+    expect(slab(10)).toBeCloseTo(0.827, 3); expect(cyl(10)).toBeCloseTo(0.821, 3);
+    expect(slab(100)).toBeGreaterThan(0.975); expect(slab(100)).toBeLessThan(0.985);
+    expect(cyl(100)).toBeGreaterThan(0.975); expect(cyl(100)).toBeLessThan(0.985);
+  });
+});
+
+describe('sphere example with a real h (audit)', () => {
+  it('25 mm-radius steel ball, 600 °C into 20 °C water with h = 5000: centre at 100 °C after about 25 s', () => {
+    const k = 45, a = k / (7850 * 475), R = 0.025, Bi = (5000 * R) / k, target = (100 - 20) / (600 - 20);
+    let lo = 0, hi = 200;
+    for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (biotTheta('sphere', Bi, 0, (a * m) / R ** 2) > target) lo = m; else hi = m; }
+    expect(lo).toBeGreaterThan(24); expect(lo).toBeLessThan(26);
   });
 });

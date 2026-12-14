@@ -10,7 +10,7 @@ keywords: [ber, bei, ker, kei, Bessel function of complex argument, Thomson func
 relations:
   - { type: special-case-of, target: bessel-j, note: "J₀ of argument x·e^(3πi/4)" }
   - { type: related-identity, target: modified-bessel }
-verification: ber, bei and their derivatives checked against mpmath (40 digits) to 1e-12 of |ber + i bei| for 0 ≤ x ≤ 60; series and asymptotic branches agree at the switch; leading series terms and the large-x growth rate checked (src/numerics/kelvin.test.ts). DLMF equation numbers confirmed against dlmf.nist.gov.
+verification: ber and bei checked against mpmath (40 digits) to 1e-12 of |ber + i bei| for 0 ≤ x ≤ 60, their derivatives to 1e-10 (the mpmath derivative is itself numerical); the scaled forms used for thick wires agree with the plain ones and stay finite to x = 1e5; series and asymptotic branches agree at the switch; leading series terms and the large-x growth rate checked (src/numerics/kelvin.test.ts). DLMF equation numbers confirmed against dlmf.nist.gov.
 references:
   - { label: DLMF 10.61.1, url: "https://dlmf.nist.gov/10.61", kind: dlmf }
   - { label: DLMF 10.65.2, url: "https://dlmf.nist.gov/10.65", kind: dlmf }
@@ -44,7 +44,7 @@ references:
 
 <details class="maths"><summary>Why the switch is at 26, not 18</summary>
 
-The series loses about $0.13x$ significant digits to cancellation. The asymptotic expansion also carries a small term proportional to $e^{-x/\sqrt2}$ whose coefficient is only approximate, so its relative error is about $e^{-\sqrt2 x}$: $9\times10^{-12}$ at $x = 18$, measured against mpmath, but $10^{-16}$ at $x = 26$. DLMF §10.67 makes the same point about its ker and kei terms. The tests caught the first choice.
+The series loses digits to cancellation: its largest term exceeds the result by about 1.5 digits at $x = 18$ and 2.5 at $x = 26$. The asymptotic expansion also carries a small term proportional to $e^{-x/\sqrt2}$ whose coefficient is only approximate, so its relative error is about $2e^{-\sqrt2 x}$: $1.7\times10^{-11}$ at $x = 18$, against mpmath, but about $2\times10^{-16}$ at $x = 26$. DLMF §10.67 makes the same point about its ker and kei terms. The tests caught the first choice.
 
 </details>
 
@@ -54,5 +54,5 @@ The series loses about $0.13x$ significant digits to cancellation. The asymptoti
 <li><b>[[skin-effect|Skin effect]]</b>AC resistance of round wire</li>
 <li><b>Eddy currents</b>in round cores and shafts</li>
 <li><b>Oscillating heat flow</b>periodic heating of a cylinder</li>
-<li><b>Related</b>ker, kei: the companions singular at x = 0, for tubes</li>
+<li><b>Related</b>ker and kei, the second pair of solutions (ker has a logarithmic singularity at x = 0; kei(0) = −π/4), needed for tubes</li>
 </ul>

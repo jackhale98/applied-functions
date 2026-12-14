@@ -9,7 +9,7 @@ keywords: [root finding, bisection, Newton's method, Newton–Raphson, secant me
 relations:
   - { type: solves, target: convective-cooling-biot, note: decay-rate equations }
   - { type: solves, target: cantilever-natural-frequencies, note: frequency equation }
-verification: Every method is run on the cantilever frequency equation and checked against a 60-digit reference; step counts, convergence orders, the wrong-root and no-bracket cases, and the raw-versus-scaled comparison are tested in src/numerics/roots.test.ts and beam.test.ts.
+verification: Every method is run on the cantilever frequency equation and checked against a 60-digit reference; exact step counts, convergence orders, the wrong-root and no-bracket cases, and the raw-versus-scaled comparison are tested in src/numerics/roots.test.ts and beam.test.ts.
 ---
 
 ::widget{name="root-race"}
@@ -19,7 +19,7 @@ verification: Every method is run on the cantilever frequency equation and check
 <p class="takeaway">Bisection is slow and certain. Newton is fast and reckless. The methods used throughout this library combine the two: keep a bracket that is known to hold the root, and take fast steps only while they stay inside it.</p>
 
 <ul class="keyline">
-<li><b>Bisection</b>halve a bracket [a, b] where f changes sign: one binary digit per step, about 48 steps for 15 digits from a bracket of width π</li>
+<li><b>Bisection</b>halve a bracket [a, b] where f changes sign: one binary digit per step: from a bracket of width π, 48 halvings leave an interval of 10⁻¹⁴ and about 50 reach full double precision</li>
 <li><b>Newton</b>x − f/f′: the number of correct digits roughly doubles each step near a simple root, but from a poor start it can land anywhere</li>
 <li><b>Secant</b>Newton with f′ replaced by the slope through the last two points: order about 1.6, no derivative needed</li>
 <li><b>Illinois</b>regula falsi that halves the stale end's value, so it never stalls; stays in the bracket</li>
@@ -32,13 +32,13 @@ $$x_{k+1} = x_k - \frac{f(x_k)}{f'(x_k)} \quad\text{(Newton)}, \qquad x_{k+1} = 
 
 Near a simple root the error $e_k$ shrinks like $e_{k+1} \propto e_k^{\,p}$, with $p = 2$ for Newton, $p = (1 + \sqrt5)/2 \approx 1.618$ for the secant method and $p = 1$, a halving per step, for bisection.
 
-On the cantilever equation from a bracket [0, π], bisection needs about 48 steps, Newton 6, the secant method and Illinois 8, and safeguarded Newton 5.
+On the cantilever equation from a bracket [0, π], stopping once a step is below 10⁻¹⁴, bisection takes 48 halvings, Illinois 8 points, and the secant method 8 points and Newton 6, counting their starting points. Started at 1, Newton never leaves the bracket, so safeguarded Newton takes exactly the same steps; it shows 5 because it stops on the size of its predicted step without evaluating f once more.
 
 ## Fast is not the same as right {#wrong-root}
 
 <p class="takeaway">Started at 0.2 instead of 1, Newton converges perfectly, to the cantilever's second mode (4.694) instead of the first. Started at 3 it finds −1.875, a root with no physical meaning. A bracket rules both out.</p>
 
-Every eigenvalue on this site is found inside a bracket that is known to contain exactly one root: the zeros of [[bessel-j|J₀]] and [[spherical-bessel|jₙ]], the decay rates on [[convective-cooling-biot]] and the frequencies on [[cantilever-natural-frequencies]]. If a bracket shows no sign change, the solvers report that rather than guess.
+The eigenvalues on this site are found inside brackets known to contain exactly one root: the zeros of [[spherical-bessel|jₙ]], the decay rates on [[convective-cooling-biot]] and the frequencies on [[cantilever-natural-frequencies]] and the [[beam-equation]]. The zeros of [[bessel-j|J₀]] are the exception: Newton's method starts from McMahon's asymptotic formula, which is already within 0.1 % of the right zero, and every zero used is checked against mpmath in the tests. In the race above, a bracket with no sign change is reported rather than guessed at.
 
 ## The form of the equation matters {#scaling}
 

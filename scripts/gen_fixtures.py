@@ -205,3 +205,31 @@ mp.mp.dps = 40
 with open("src/numerics/__fixtures__/reference.json", "w") as f_:
     json.dump(out, f_)
 print("beam bc:", {k: v[:2] for k, v in bc.items()}, "hyperbolic:", len(hy))
+
+# ---- erfc at non-round x (audit: round x have exact squares and hid an x² rounding error) ----
+import random
+rng = random.Random(20261214)
+mp.mp.dps = 50
+er = []
+for lo, hi in [(1, 3), (3, 6), (6, 10), (10, 26.5)]:
+    for _ in range(60):
+        x = rng.uniform(lo, hi)
+        X = mp.mpf(x)
+        er.append([x, float(mp.erfc(X)), float(mp.erfc(X) * mp.exp(X * X))])
+out["erfc_random"] = er
+
+# ---- Modified Bessel I_n, K_n (scaled), 50 digits ----
+mp.mp.dps = 50
+mb = []
+for n in [0, 1, 2, 3, 5, 10, 20, 50, 100]:
+    for x in [1e-6, 1e-3, 0.05, 0.3, 0.9, 1.0, 1.5, 2.0, 2.5, 4, 7, 10, 20, 35, 50, 100, 300, 700, 1000, 5000, 3e4]:
+        X = mp.mpf(x)
+        iS = mp.besseli(n, X) * mp.exp(-X)
+        kS = mp.besselk(n, X) * mp.exp(X)
+        f = lambda v: (None if abs(v) > mp.mpf('1.7e308') else float(v))
+        mb.append([n, x, f(iS), f(kS)])
+out["modbessel"] = mb
+mp.mp.dps = 40
+with open("src/numerics/__fixtures__/reference.json", "w") as f_:
+    json.dump(out, f_)
+print("modbessel:", len(mb))

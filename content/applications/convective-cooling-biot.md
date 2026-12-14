@@ -73,5 +73,6 @@ As Bi grows, each root slides to the right end of its bracket, which is the fixe
 <li><b>One h</b>the same coefficient over the whole surface and constant in time</li>
 <li><b>Constant properties</b>k, ρ, c<sub>p</sub> fixed</li>
 <li><b>Radial flow</b>a long cylinder, a wide wall, a whole sphere</li>
-<li><b>No radiation, no boiling</b>both make h depend on temperature</li>
+<li><b>No radiation, no boiling</b>both make h depend on temperature. In a real water quench boiling dominates the early cooling, so the water-quench preset is a rough constant-h estimate</li>
+<li><b>Uniform start, steady fluid</b>the body starts at one temperature and the fluid temperature and h stay constant</li>
 </ul>

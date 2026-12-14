@@ -37,7 +37,7 @@ export const mountEllipticExplorer: MountFn = (el, _p, ctx) => {
     q('.big').innerHTML = `K(${k}) = ${sig(r.K, digitsNow())}<br>E(${k}) = ${sig(r.E, digitsNow())}`;
     q('dl').innerHTML = `<dt>Parameter m = k²</dt><dd>${sig(k * k, digitsNow())}</dd><dt>Method</dt><dd>AGM, DLMF 19.8.5–19.8.6 · ${r.steps.length - 1} steps</dd><dt>Accuracy</dt><dd>about 10<sup>−14</sup> relative (tested)</dd>`;
     q('.agm').innerHTML = `<div class="scroll"><table class="wtable"><thead><tr><th>n</th><th>a<sub>n</sub></th><th>g<sub>n</sub></th><th style="text-align:left;width:40%">agreeing digits</th></tr></thead><tbody>${r.steps.map((s) => {
-      const d = s.c === 0 ? 16 : Math.min(16, Math.max(0, -Math.log10(Math.abs(s.c) / s.a)));
+      const gap = Math.abs(s.a - s.g) / s.a, d = gap === 0 ? 16 : Math.min(16, Math.max(0, -Math.log10(gap))); // digits in which this row's a and g agree
       return `<tr><td>${s.n}</td><td>${s.a.toFixed(15)}</td><td>${s.g.toFixed(15)}</td><td style="text-align:left"><span style="display:inline-block;height:10px;border-radius:2px;background:var(--blue);width:${(d / 16) * 78}%"></span> ${d >= 15.9 ? 'full' : d.toFixed(1)}</td></tr>`;
     }).join('')}</tbody></table></div>`;
   }
@@ -113,12 +113,12 @@ export const mountCoilField: MountFn = (el, _p, ctx) => {
       const ang = Math.atan2(dy, dx); g.beginPath(); g.moveTo(x + dx, y + dy); g.lineTo(x + dx - 4 * Math.cos(ang - 0.5), y + dy - 4 * Math.sin(ang - 0.5)); g.lineTo(x + dx - 4 * Math.cos(ang + 0.5), y + dy - 4 * Math.sin(ang + 0.5)); g.closePath(); g.fillStyle = css(COL.ink); g.fill();
     }
     g.globalAlpha = 1;
-    // coil cross-sections: current out of the page on the right (⊙), into it on the left (⊗)
+    // coil cross-sections, for I > 0 (B_z > 0 at the centre): current into the page on the right (⊗), out of it on the left (⊙)
     for (const z0 of zs()) for (const sgn of [1, -1]) {
       const [x, y] = toPx(sgn * (S.a / 1000), z0, w);
       g.fillStyle = css(COL.bg); g.strokeStyle = css(COL.ink); g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 6, 0, 2 * Math.PI); g.fill(); g.stroke();
       g.fillStyle = css(COL.ink);
-      if (sgn > 0) { g.beginPath(); g.arc(x, y, 1.8, 0, 2 * Math.PI); g.fill(); } else { g.beginPath(); g.moveTo(x - 3.5, y - 3.5); g.lineTo(x + 3.5, y + 3.5); g.moveTo(x + 3.5, y - 3.5); g.lineTo(x - 3.5, y + 3.5); g.stroke(); }
+      if (sgn < 0) { g.beginPath(); g.arc(x, y, 1.8, 0, 2 * Math.PI); g.fill(); } else { g.beginPath(); g.moveTo(x - 3.5, y - 3.5); g.lineTo(x + 3.5, y + 3.5); g.moveTo(x + 3.5, y - 3.5); g.lineTo(x - 3.5, y + 3.5); g.stroke(); }
     }
     // axis and sensor
     g.setLineDash([3, 4]); g.strokeStyle = css(COL.mute); g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, w); g.stroke(); g.setLineDash([]);
@@ -137,7 +137,8 @@ export const mountCoilField: MountFn = (el, _p, ctx) => {
 
   function update() {
     const a = S.a / 1000, f = field(S.sr / 1000, S.sz / 1000), c = field(0, 0), mag = Math.hypot(f.Bz, f.Br);
-    const k2 = Math.abs(S.sr) > 0 ? (4 * a * Math.abs(S.sr / 1000)) / ((a + Math.abs(S.sr / 1000)) ** 2 + (S.sz / 1000) ** 2) : 0;
+    const zNear = zs().reduce((b, z0) => (Math.abs(z0 - S.sz / 1000) < Math.abs(b - S.sz / 1000) ? z0 : b), zs()[0]);
+    const k2 = Math.abs(S.sr) > 0 ? (4 * a * Math.abs(S.sr / 1000)) / ((a + Math.abs(S.sr / 1000)) ** 2 + (S.sz / 1000 - zNear) ** 2) : 0;
     q('.key4').innerHTML = [
       ['|B| at sensor', fmtB(mag), '', true],
       ['B<sub>z</sub> at sensor', fmtB(f.Bz), ''],
@@ -232,7 +233,7 @@ export const mountPendulum: MountFn = (el, _p, ctx) => {
       ['Period (exact)', `${sig(T, 3)} s`, '', true],
       ['Small-angle formula', `${sig(T0, 3)} s`, ''],
       ['Error of the formula', sig((1 - T0 / T) * 100, 3), '%', true],
-      ['Phase lag after 4 swings', `${lag.toFixed(0)}°`, ''],
+      ['Phase lag after 4 periods', `${lag.toFixed(0)}° (${(lag / 360).toFixed(2)} cycles)`, ''],
     ].map(ro).join('');
     drawPen();
   }

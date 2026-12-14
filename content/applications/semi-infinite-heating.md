@@ -39,7 +39,7 @@ Steel's diffusivity is about 12 mm²/s, so after one second the change has reach
 
 ## Other surface conditions {#conditions}
 
-<p class="takeaway">A fixed heat flux gives a profile in ierfc, with a surface temperature rising as √t. A fluid with heat transfer coefficient h gives a mixture that moves from the first case to the second as h grows.</p>
+<p class="takeaway">A fixed heat flux gives a profile in ierfc, with a surface temperature rising as √t. A fluid with heat transfer coefficient h gives a mixture: at small h it looks like the fixed-flux case with q<sub>0</sub> = h(T<sub>f</sub> − T<sub>i</sub>), and as h grows, or as time passes, it approaches the fixed-temperature case.</p>
 
 $$T - T_i = \frac{2q_0\sqrt{\alpha t}}{k}\operatorname{ierfc}\eta, \qquad T_s - T_i = \frac{2q_0}{\sqrt{\pi}}\frac{\sqrt{t}}{\sqrt{k\rho c_p}}$$
 
@@ -57,7 +57,7 @@ The textbook form is $\operatorname{erfc}\eta - \exp(hx/k + h^2\alpha t/k^2)\ope
 
 $$T_c = \frac{e_1 T_1 + e_2 T_2}{e_1 + e_2}, \qquad e = \sqrt{k\rho c_p}$$
 
-Each body then sees a fixed surface temperature $T_c$, and the two surface heat fluxes balance at every instant.
+Each body then sees a fixed surface temperature $T_c$, and the two surface heat fluxes balance at every instant. This assumes perfect contact, with no contact resistance, and both bodies thick over the time considered.
 
 ## When is a wall thick enough? {#limits}
 

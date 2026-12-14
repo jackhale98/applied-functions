@@ -17,7 +17,7 @@ relations:
   - { type: uses, target: exponential-function }
   - { type: analogous-to, target: cylinder-conduction }
   - { type: analogous-to, target: sphere-conduction }
-verification: Series checked against 40-digit mpmath sums (agreement 1e-12) and an independent finite-volume Crank–Nicolson solver (agreement 5e-4, the solver's discretisation error). Initial, boundary, symmetry, energy and dimensional-scaling checks in src/numerics/conduction.test.ts.
+verification: Series checked against 40-digit mpmath sums (agreement 1e-12) and an independent finite-volume Crank–Nicolson solver (agreement 5e-4, the solver's discretisation error). Initial, boundary, symmetry and energy checks, and the truncation numbers quoted below, in src/numerics/conduction.test.ts.
 ---
 ::widget{name="conduction" geometry="slab"}
 
@@ -45,7 +45,7 @@ With $\theta = (T - T_s)/(T_i - T_s)$, $\xi = x/L$ and $\mathrm{Fo} = \alpha t/L
 
 ## How many terms you need {#truncation}
 
-<p class="takeaway">At t = 0 no finite sum can match the jump at the surface: it overshoots by about 18 % however many terms you add. A moment later the high terms have faded and a handful suffice.</p>
+<p class="takeaway">At t = 0 no finite sum can match the jump at the surface: past the first couple of terms it overshoots by about 18 % of T<sub>i</sub> − T<sub>s</sub> however many terms you add (the series sees a jump of twice that, so this is the usual 9 % Gibbs overshoot). Soon after, the high terms fade: at Fo = 0.002 about 15 terms are needed for 0.1 %, by Fo = 0.02 five are enough.</p>
 
 ::widget{name="truncation" geometry="slab"}
 
@@ -60,6 +60,6 @@ With $\theta = (T - T_s)/(T_i - T_s)$, $\xi = x/L$ and $\mathrm{Fo} = \alpha t/L
 <ul class="keyline">
 <li><b>One-dimensional</b>wide plate, edges ignored</li>
 <li><b>Constant properties</b>k, ρ, c<sub>p</sub> fixed</li>
-<li><b>Faces held at T<sub>s</sub></b>infinite Biot number; finite h: [[convective-cooling-biot|convective cooling]]</li>
+<li><b>Faces held at T<sub>s</sub></b>an infinite Biot number hL/k. At Bi = 10 the true decay rate is still 17 % slower and at Bi = 100 about 2 %, so use this only for Bi ≳ 50–100; otherwise see [[convective-cooling-biot|convective cooling]]</li>
 <li><b>No generation</b>uniform start, no phase change</li>
 </ul>

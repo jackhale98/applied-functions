@@ -17,14 +17,16 @@ verification: The worked plane-wall and cylinder results are the series checked 
 
 ## The idea {#intuition}
 
-<p class="takeaway">Find the shapes that keep their form while they fade or oscillate, then build the real starting state out of them. The geometry decides the shapes: above, four geometries and their first three modes.</p>
+<p class="takeaway">Find the shapes that keep their form while they fade or oscillate, then build the real starting state out of them. The geometry decides the shapes: above, four geometries and three modes of each.</p>
 
 ## The steps {#steps}
+
+For the heat equation in dimensionless form, $\theta_t = \theta_{xx}$ with $t$ the Fourier number:
 
 1. **Guess a product:** $\theta = X(x)\,G(t)$.
 2. **Split:** $G'/G = X''/X = -\lambda^2$.
 3. **Shapes:** solve for $X$ with the boundary conditions; only some $\lambda$ work.
-4. **Time:** $G = e^{-\lambda^2 t}$.
+4. **Time:** $G = e^{-\lambda^2 t}$ (in dimensional time, $e^{-\alpha\lambda^2 t}$ for a length scale of 1; for the wave equation $G'' = -c^2\lambda^2 G$ and the modes oscillate as cos and sin instead).
 5. **Add up:** $\theta = \sum c_n X_n G_n$.
 6. **Fit the start** using [[orthogonality]].
 
@@ -38,7 +40,7 @@ For $\theta_t = \theta_{\xi\xi}$ with $\theta_\xi(0) = 0$, $\theta(1) = 0$, $\th
 
 <ul class="keyline">
 <li><b>Linear</b>superposition must hold</li>
-<li><b>Homogeneous boundaries</b>subtract the steady state first</li>
+<li><b>Homogeneous boundaries</b>subtract the steady state first; this works when the boundary values and sources do not change with time</li>
 <li><b>Simple shapes</b>planes, circles, spheres, rectangles</li>
 <li><b>Otherwise</b>[[laplace-transform|Laplace transforms]] or [[finite-differences|numerical methods]]</li>
 </ul>

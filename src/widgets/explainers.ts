@@ -87,9 +87,10 @@ export const mountTruncation: MountFn = (el, props, ctx) => {
     r.value = String(N); (el.querySelector('.nv') as HTMLElement).textContent = String(N);
     FOS.forEach((f, i) => {
       const p = f === 0 ? partialAtZero(g, N) : profile(g, f, N);
+      let top = 1.3, bot = -0.3; for (const v of p) { if (Number.isFinite(v)) { top = Math.max(top, v + 0.1); bot = Math.min(bot, v - 0.1); } } // partial sums at Fo = 0 reach 2 at the centre
       let mx = 0; for (let j = 0; j < NR - 1; j++) mx = Math.max(mx, Math.abs(p[j] - exact[i][j]));
       (el.querySelector(`.e${i}`) as HTMLElement).innerHTML = `max error ${sig(mx, 2)}`;
-      charts[i].set({ xd: [0, 1], yd: [-0.3, 1.3], series: [{ pts: pts(RHO, exact[i]), cls: 'sk dash thin' }, { pts: pts(RHO, p), cls: 's1' }] });
+      charts[i].set({ xd: [0, 1], yd: [bot, top], series: [{ pts: pts(RHO, exact[i]), cls: 'sk dash thin' }, { pts: pts(RHO, p), cls: 's1' }] });
     });
   };
   r.addEventListener('input', () => { ctx.params.set({ trN: +r.value }); draw(); });

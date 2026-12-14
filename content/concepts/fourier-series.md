@@ -35,8 +35,8 @@ a_n = \frac{1}{\pi}\int_{-\pi}^{\pi} f(x)\cos nx\,dx, \qquad b_n = \frac{1}{\pi}
 
 <details class="maths"><summary>More: half-range series, energy, decay of coefficients</summary>
 
-- **Half-range series.** On $[0, L]$, boundary conditions choose cosines or sines. The [[plane-wall-conduction|plane wall]] needs odd cosine harmonics.
-- **Energy** (Parseval, [DLMF 1.8.5](dlmf:1.8.5)): the mean square of $f$ equals the sum of squared coefficients.
+- **Half-range series.** On $[0, L]$, boundary conditions choose cosines or sines. The [[plane-wall-conduction|plane wall]], insulated at the centre and held at the surface, needs $\cos\big((2n-1)\pi x/2L\big)$: quarter-wave cosines, the odd harmonics of a period-$4L$ extension.
+- **Energy** (Parseval, [DLMF 1.8.5](dlmf:1.8.5)): $\frac{1}{\pi}\int_{-\pi}^{\pi} f^2\,dx = \tfrac12 a_0^2 + \sum_{n\ge1}(a_n^2 + b_n^2)$, so the mean square of $f$ is $\tfrac14 a_0^2 + \tfrac12\sum(a_n^2 + b_n^2)$: each harmonic carries half its squared amplitude.
 - **Decay.** Coefficients fall like $1/n$ with a jump and $1/n^2$ with a corner. That is why the wall series is slow at $t = 0$ and fast once heat has smoothed the profile.
 
 </details>

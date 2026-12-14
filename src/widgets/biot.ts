@@ -25,7 +25,7 @@ const SPEC: Record<string, CtlSpec> = {
 };
 type Preset = { label: string; g: G; mat: string; L: number; h: number; Ti: number; Tf: number; t: number };
 const PRESETS: Record<string, Preset> = {
-  ball: { label: 'Steel ball in air', g: 'sphere', mat: 'steel', L: 0.5, h: 25, Ti: 200, Tf: 20, t: 25 },
+  ball: { label: 'Steel ball in air', g: 'sphere', mat: 'steel', L: 0.5, h: 60, Ti: 200, Tf: 20, t: 10 }, // a 1 mm ball: Nu ≥ 2 puts h above 2k_air/D ≈ 52
   plate: { label: 'Aluminium plate in air', g: 'slab', mat: 'al', L: 5, h: 25, Ti: 200, Tf: 20, t: 600 },
   bar: { label: 'Steel bar quenched in water', g: 'cylinder', mat: 'steel', L: 25, h: 5000, Ti: 850, Tf: 40, t: 30 },
   pellet: { label: 'Plastic pellet in water', g: 'sphere', mat: 'abs', L: 2, h: 500, Ti: 230, Tf: 20, t: 10 },
@@ -48,7 +48,7 @@ export const mountBiotCooling: MountFn = (el, props, ctx) => {
       <div class="c"><label for="bc-g"><span>Shape</span></label><select id="bc-g">${(Object.keys(GEO) as G[]).map((g) => `<option value="${g}">${GEO[g].name}</option>`).join('')}</select></div>
       <div class="c"><label for="bc-mat"><span>Material</span></label><select id="bc-mat">${MATERIALS.map((m) => `<option value="${m.id}">${m.name}</option>`).join('')}</select></div>
       ${Object.values(SPEC).map((s) => ctlHtml(s, 'bc')).join('')}
-      <p class="note">Typical h in W/(m² K): free convection in gases 2–25, in liquids 50–1000; forced convection in gases 25–250, in liquids 100–20 000. Size is the half-thickness of a wall or the radius of a cylinder or sphere.</p>
+      <p class="note">Typical h in W/(m² K): free convection in gases 2–25 (for parts a few centimetres and up; millimetre parts see more, since h ≥ 2k<sub>fluid</sub>/D for a sphere), in liquids 50–1000; forced convection in gases 25–250, in liquids 100–20 000. Size is the half-thickness of a wall or the radius of a cylinder or sphere.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
   const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
   const gSel = q<HTMLSelectElement>('#bc-g'), mSel = q<HTMLSelectElement>('#bc-mat');

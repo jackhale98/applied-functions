@@ -106,12 +106,17 @@ describe('payload and design numbers (content claims)', () => {
   it('a payload equal to the beam mass lowers the first frequency by 56 %', () => {
     expect(1 - (cantileverRoots(1, 1)[0] / cantileverRoots(1, 0)[0]) ** 2).toBeCloseTo(0.557, 3);
   });
-  it('an aluminium tube 1 m long, 40 mm × 2 mm wall (0.64 kg): first mode 38.1 Hz; with a 1 kg payload 14.0 Hz, Rayleigh within 0.1 %', () => {
+  it('an aluminium tube 1 m long, 40 mm × 2 mm wall (0.64 kg): first mode 38.1 Hz; with a 1 kg payload 14.0 Hz, Rayleigh within 0.03 %', () => {
     const c = { E: 69e9, rho: 2700, L: 1, section: { kind: 'tube', D: 0.04, t: 0.002 } as const, tipMass: 0 };
     const a = cantileverFrequencies(c), b = cantileverFrequencies({ ...c, tipMass: 1 });
     expect(a.beamMass).toBeCloseTo(0.645, 3);
     expect(a.f[0]).toBeCloseTo(38.1, 1); expect(b.f[0]).toBeCloseTo(14.0, 1);
-    expect(rel(b.rayleigh, b.f[0])).toBeLessThan(1e-3);
+    expect(rel(b.rayleigh, b.f[0])).toBeLessThan(3e-4);
+  });
+  it('the naive mode-shape formula: tip value exactly 0 (should be ±2) from mode 13, and only about 10 correct digits left at modes 5–6', () => {
+    const r = cantileverRoots(14);
+    expect(modeShapeNaive(r[12], 1)).toBe(0); expect(modeShapeNaive(r[13], 1)).toBe(0);
+    for (const i of [4, 5]) { const e = Math.abs(modeShapeNaive(r[i], 1) - modeShape(r[i], 1)); expect(e).toBeGreaterThan(1e-11); expect(e).toBeLessThan(1e-8); }
   });
   it('damping: ω√(1 − ζ²) is about 0.5 % below ω at ζ = 0.1 and less for lighter damping (content: assumptions)', () => {
     expect(1 - Math.sqrt(1 - 0.1 ** 2)).toBeCloseTo(0.005, 4);

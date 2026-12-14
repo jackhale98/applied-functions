@@ -7,14 +7,14 @@ import { beamFns as Bm, rootFns as Rt } from '../numerics';
 import type { MountFn } from '../app/params';
 import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, minus, sig } from './chart';
 
-interface Eq { label: string; f: (x: number) => number; a: number; b: number; x0: number; xr: [number, number]; note: string; tex: string }
+interface Eq { label: string; f: (x: number) => number; df: (x: number) => number; a: number; b: number; x0: number; xr: [number, number]; note: string; tex: string }
 const PI = Math.PI;
 const EQS: Record<string, Eq> = {
-  cant: { label: 'Cantilever, first mode', tex: 'sech λ + cos λ = 0', f: (x) => Bm.freqEq(x), a: 0, b: PI, x0: 1, xr: [-2.5, 9], note: 'The scaled cantilever equation. Try starting Newton at 0.2 or 3.' },
-  raw14: { label: 'Cantilever, 14th mode (raw form)', tex: '1 + cos λ cosh λ = 0', f: (x) => Bm.freqEqRaw(x), a: 13 * PI, b: 14 * PI, x0: 42.4, xr: [13 * PI, 14 * PI], note: 'Near the root cosh λ ≈ 10¹⁸, so the computed values are rounding noise in the thousands: |f| says nothing about how close you are. The sign still changes in the right place, so the root itself comes out right here. Past λ ≈ 710 cosh overflows and this form fails outright.' },
-  scaled14: { label: 'Cantilever, 14th mode (scaled)', tex: 'sech λ + cos λ = 0', f: (x) => Bm.freqEq(x), a: 13 * PI, b: 14 * PI, x0: 42.4, xr: [13 * PI, 14 * PI], note: 'The same root after dividing by cosh λ: the values near the root are now tiny, as they should be, and stay finite for any mode.' },
-  wall: { label: 'Convective wall, Bi = 1', tex: 'λ sin λ − cos λ = 0', f: (x) => x * Math.sin(x) - Math.cos(x), a: 0, b: PI / 2, x0: 1.4, xr: [0, PI], note: 'λ tan λ = Bi written without the pole of tan λ.' },
-  convex: { label: 'Convex: x¹⁰ = ½', tex: 'x¹⁰ − ½ = 0', f: (x) => x ** 10 - 0.5, a: 0, b: 1.5, x0: 1.2, xr: [0, 1.5], note: 'Plain regula falsi keeps one end fixed here and crawls; the Illinois fix halves that end’s value and recovers.' },
+  cant: { label: 'Cantilever, first mode', tex: 'sech λ + cos λ = 0', f: (x) => Bm.freqEq(x), df: (x) => -Math.tanh(x) / Math.cosh(x) - Math.sin(x), a: 0, b: PI, x0: 1, xr: [-2.5, 9], note: 'The scaled cantilever equation. Try starting Newton at 0.2 or 3.' },
+  raw14: { label: 'Cantilever, 14th mode (raw form)', tex: '1 + cos λ cosh λ = 0', f: (x) => Bm.freqEqRaw(x), df: (x) => -Math.sin(x) * Math.cosh(x) + Math.cos(x) * Math.sinh(x), a: 13 * PI, b: 14 * PI, x0: 42.4, xr: [13 * PI, 14 * PI], note: 'Near the root cosh λ ≈ 10¹⁸, so the computed values are rounding noise in the thousands: |f| says nothing about how close you are. The sign still changes in the right place, so the root itself comes out right here. Past λ ≈ 710 cosh overflows and this form fails outright.' },
+  scaled14: { label: 'Cantilever, 14th mode (scaled)', tex: 'sech λ + cos λ = 0', f: (x) => Bm.freqEq(x), df: (x) => -Math.tanh(x) / Math.cosh(x) - Math.sin(x), a: 13 * PI, b: 14 * PI, x0: 42.4, xr: [13 * PI, 14 * PI], note: 'The same root after dividing by cosh λ: the values near the root are now tiny, as they should be, and stay finite for any mode.' },
+  wall: { label: 'Convective wall, Bi = 1', tex: 'λ sin λ − cos λ = 0', f: (x) => x * Math.sin(x) - Math.cos(x), df: (x) => 2 * Math.sin(x) + x * Math.cos(x), a: 0, b: PI / 2, x0: 1.4, xr: [0, PI], note: 'λ tan λ = Bi written without the pole of tan λ.' },
+  convex: { label: 'Convex: x¹⁰ = ½', tex: 'x¹⁰ − ½ = 0', f: (x) => x ** 10 - 0.5, df: (x) => 10 * x ** 9, a: 0, b: 1.5, x0: 1.2, xr: [0, 1.5], note: 'Plain regula falsi keeps one end fixed here and crawls; the Illinois fix halves that end’s value and recovers.' },
 };
 const NAME: Record<Rt.Method, string> = { bisection: 'Bisection', newton: 'Newton', secant: 'Secant', illinois: 'Illinois', safeguarded: 'Safeguarded Newton' };
 const CLS: Record<Rt.Method, string> = { bisection: 'sm', newton: 's1', secant: 's2', illinois: 's3', safeguarded: 'sr' };
@@ -50,7 +50,7 @@ export const mountRootRace: MountFn = (el, _p, ctx) => {
   const cv = new Chart(q('.cv'), { h: 260, ylog: true });
   const fx = new Chart(q('.fx'), { h: 260 });
   function draw() {
-    const e = EQS[key], prob = { f: e.f, a: e.a, b: e.b, x0 };
+    const e = EQS[key], prob = { f: e.f, df: e.df, a: e.a, b: e.b, x0 };
     const res = Rt.METHODS.map((m) => Rt.solve(m, prob, 1e-14, 80)); // the tolerance the page's step counts quote
     // reference root: the scaled form's root for the raw 14th mode, else the safeguarded result from the bracket
     const root = key === 'raw14' ? Rt.solve('safeguarded', { ...prob, f: (x) => Bm.freqEq(x) }).x : Rt.solve('safeguarded', { ...prob, x0: 0.5 * (e.a + e.b) }).x;
@@ -64,7 +64,7 @@ export const mountRootRace: MountFn = (el, _p, ctx) => {
     fx.set({ xd: [x1, x2], yd: [-1.1 * lim, 1.1 * lim], xl: 'x', series: [{ pts: [[x1, 0], [x2, 0]], cls: 'sm thin' }, { pts: xs.map((x, i) => [x, Math.abs(ys[i]) > 3 * lim ? NaN : ys[i]] as [number, number]), cls: 's1' }],
       dots: r.steps.filter((s) => s.x >= x1 && s.x <= x2).slice(0, 30).map((s) => ({ x: s.x, y: Math.max(-1.05 * lim, Math.min(1.05 * lim, s.fx)), cls: 'dotr', r: 3 })),
       vlines: Number.isFinite(root) && root >= x1 && root <= x2 ? [{ x: root, cls: 'cross', label: 'root' }] : [] });
-    q('.res').innerHTML = `<thead><tr><th>Method</th><th>Steps</th><th>f evals</th><th>Result</th><th>Error</th></tr></thead><tbody>${res.map((t) => `<tr><td style="text-align:left;white-space:nowrap">${NAME[t.method]}</td><td>${t.steps.length}</td><td>${t.evals}</td><td>${Number.isFinite(t.x) ? minus(t.x.toPrecision(13)) : '—'}</td><td>${!Number.isFinite(t.x) ? (t.note ?? '') : !t.converged ? (t.note ?? 'not converged') : Math.abs(t.x - root) > 1e-6 * Math.max(1, Math.abs(root)) ? `a different root (off by ${sig(Math.abs(t.x - root), 2)})` : Math.abs(t.x - root) < 2e-15 * Math.max(1, Math.abs(root)) ? 'exact to rounding' : sig(Math.abs(t.x - root), 2)}</td></tr>`).join('')}</tbody>`;
+    q('.res').innerHTML = `<thead><tr><th>Method</th><th>Steps</th><th>Evaluations of f or f′</th><th>Result</th><th>Error</th></tr></thead><tbody>${res.map((t) => `<tr><td style="text-align:left;white-space:nowrap">${NAME[t.method]}</td><td>${t.steps.length}</td><td>${t.evals}</td><td>${Number.isFinite(t.x) ? minus(t.x.toPrecision(13)) : '—'}</td><td>${!Number.isFinite(t.x) ? (t.note ?? '') : !t.converged ? (t.note ?? 'not converged') : Math.abs(t.x - root) > 1e-6 * Math.max(1, Math.abs(root)) ? `a different root (off by ${sig(Math.abs(t.x - root), 2)})` : Math.abs(t.x - root) < 2e-15 * Math.max(1, Math.abs(root)) ? 'exact to rounding' : sig(Math.abs(t.x - root), 2)}</td></tr>`).join('')}</tbody>`;
     q('.eqnote').innerHTML = `<b>${e.tex}</b>, bracket [${sig(e.a, 4)}, ${sig(e.b, 4)}]. ${e.note}`;
   }
   draw();

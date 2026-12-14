@@ -29,7 +29,7 @@ function poleData(s: Sys, extra: { zetas?: boolean } = {}): ChartData {
   ];
   const p = osc.poles(s);
   return {
-    xd: [-3.2, 0.6], yd: [-1.4, 1.4], xl: 'Re s / ωn (decay rate)', yl: 'Im s / ωn (oscillation)',
+    xd: [-3.2, 0.6], yd: [-1.4, 1.4], xl: 'Re s / ωn (−decay rate)', yl: 'Im s / ωn (oscillation)',
     series: [{ pts: circle, cls: 'sm dash thin' }, ...locus, { pts: [[0, -1.4], [0, 1.4]], cls: 'sm' }],
     dots: p.map((q) => ({ x: q.re / s.wn, y: q.im / s.wn, cls: 'dotr', r: 6 })),
   };

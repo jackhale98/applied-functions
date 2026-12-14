@@ -15,7 +15,7 @@ relations:
   - { type: uses, target: exponential-function }
   - { type: analogous-to, target: rlc-transient }
   - { type: analogous-to, target: mass-spring-damper }
-verification: The two-state model is integrated with RK4 and checked against the closed-form second-order speed response (1e-6 relative), steady states with and without load, an energy balance (input = copper loss + friction + load work + stored energy, to 1e-4), stall values and the start-up current peak (src/numerics/motor.test.ts).
+verification: The two-state model is integrated with RK4 and checked against the closed-form second-order speed response (1e-6 relative), steady states with and without load, an energy balance (input = copper loss + friction + load work + stored energy, to 1e-4), stall values, and the start-up current peak of the default motor (10.0 A at 1.33 ms, against V/R = 12 A) (src/numerics/motor.test.ts).
 ---
 
 ::widget{name="dc-motor"}
@@ -36,7 +36,7 @@ Its natural frequency and damping ratio follow from the [[second-order-ode|secon
 
 ## The torque–speed line {#torque-speed}
 
-<p class="takeaway">In steady state, torque falls linearly from the stall torque KV/R at zero speed to zero at the no-load speed. Adding load slides the operating point down the line: slower, more current. The blue path in the plot is the motor finding that line during start-up.</p>
+<p class="takeaway">In steady state, motor torque falls linearly from the stall torque KV/R at zero speed to zero at V/K, the ideal no-load speed; with friction b the actual no-load speed, KV/(Rb + K²), is slightly lower. Adding load slides the operating point down the line: slower, more current. The blue path in the plot is the motor finding that line during start-up.</p>
 
 <details class="maths"><summary>Steady-state formulas</summary>
 

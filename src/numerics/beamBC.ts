@@ -57,7 +57,7 @@ export function beamRoots(left: End, right: End, count: number): Float64Array {
   const key = `${left}|${right}|${count}`;
   const hit = rootCache.get(key); if (hit) return hit;
   const f = freqFn(left, right), out = new Float64Array(count), h = Math.PI / 40;
-  // start above 0: at λ → 0 the two exponentials coincide and det M → 0 for every set of ends
+  // start above 0: as λ → 0 the two exponentials coincide and det M → 0 for every pair except clamped–free (→ 8); no elastic root lies below 1.8
   let a = 0.5, fa = f(a), n = 0;
   while (n < count) {
     const b = a + h, fb = f(b);

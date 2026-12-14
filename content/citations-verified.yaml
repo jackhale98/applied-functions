@@ -88,3 +88,6 @@
 - { dlmf: "4.35.1", checked: 2026-12-14, note: "sinh(u +- v) = sinh u cosh v +- cosh u sinh v" }
 - { dlmf: "4.35.2", checked: 2026-12-14, note: "cosh(u +- v) = cosh u cosh v +- sinh u sinh v" }
 - { dlmf: "4.35.11", checked: 2026-12-14, note: "cosh^2 z - sinh^2 z = 1" }
+- { dlmf: "4.28.5", checked: 2026-12-14, note: "csch z = 1/sinh z" }
+- { dlmf: "4.28.7", checked: 2026-12-14, note: "coth z = 1/tanh z" }
+- { dlmf: "4.34.11", checked: 2026-12-14, note: "w = A cosh(az) + B sinh(az), general solution of 4.34.7" }

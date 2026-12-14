@@ -16,6 +16,7 @@ references:
   - { label: DLMF 4.28.4, url: "https://dlmf.nist.gov/4.28", kind: dlmf }
   - { label: DLMF 4.33.1, url: "https://dlmf.nist.gov/4.33", kind: dlmf }
   - { label: DLMF 4.34.7, url: "https://dlmf.nist.gov/4.34", kind: dlmf }
+  - { label: DLMF 4.34.11, url: "https://dlmf.nist.gov/4.34", kind: dlmf }
   - { label: DLMF 4.35.11, url: "https://dlmf.nist.gov/4.35", kind: dlmf }
 verification: The built-in sinh, cosh and tanh are checked against 60-digit mpmath values from 1e-10 to 710 (4e-16 relative). Every number in the pitfalls section (the cancellation, the overflow points and the sech form) is measured in src/numerics/hyperbolic.test.ts. DLMF equation numbers confirmed against dlmf.nist.gov.
 ---
@@ -38,14 +39,18 @@ verification: The built-in sinh, cosh and tanh are checked against 60-digit mpma
 \tanh x = \frac{\sinh x}{\cosh x}
 :::
 
-cosh is even and never below 1; sinh and tanh are odd. The reciprocals are sech, csch and coth ([DLMF 4.28.6](dlmf:4.28.6)). The identity $\cosh^2 x - \sinh^2 x = 1$ ([DLMF 4.35.11](dlmf:4.35.11)) puts the point $(\cosh t, \sinh t)$ on the hyperbola $x^2 - y^2 = 1$, which is where the name comes from. Each is the derivative of the other, $\frac{d}{dx}\sinh x = \cosh x$ ([DLMF 4.34.1](dlmf:4.34.1)), and $\frac{d}{dx}\tanh x = \operatorname{sech}^2 x$ ([DLMF 4.34.3](dlmf:4.34.3)).
+cosh is even and never below 1; sinh and tanh are odd. The reciprocals are csch, sech and coth ([DLMF 4.28.5](dlmf:4.28.5)–[4.28.7](dlmf:4.28.7)). The identity $\cosh^2 x - \sinh^2 x = 1$ ([DLMF 4.35.11](dlmf:4.35.11)) puts the point $(\cosh t, \sinh t)$ on the hyperbola $x^2 - y^2 = 1$, which is where the name comes from. Each is the derivative of the other, $\frac{d}{dx}\sinh x = \cosh x$ ([DLMF 4.34.1](dlmf:4.34.1)), and $\frac{d}{dx}\tanh x = \operatorname{sech}^2 x$ ([DLMF 4.34.3](dlmf:4.34.3)).
 
 ## Where they come from in engineering {#odes}
 
-<p class="takeaway">Whenever something grows or decays along a length instead of oscillating, the solution is cosh and sinh. The equation y″ = a²y has exactly these two as its solutions.</p>
+<p class="takeaway">Whenever something grows or decays along a length instead of oscillating, the solution is cosh and sinh. The equation y″ = a²y has the general solution A cosh ax + B sinh ax.</p>
 
 :::eq dlmf=4.34.7
-\frac{d^2 w}{dz^2} - a^2 w = 0, \qquad w = A\cosh az + B\sinh az
+\frac{d^2 w}{dz^2} - a^2 w = 0
+:::
+
+:::eq dlmf=4.34.11
+w = A\cosh az + B\sinh az
 :::
 
 <ul class="keyline">
@@ -61,8 +66,8 @@ cosh is even and never below 1; sinh and tanh are odd. The reciprocals are sech,
 
 <ul class="keyline">
 <li><b>Small x</b>(eˣ − e<sup>−x</sup>)/2 subtracts two numbers close to 1. At x = 10<sup>−10</sup> it is wrong in the eighth digit (relative error 8 × 10<sup>−8</sup>). The library sinh is correct to rounding; near zero the series x + x³/3! + … (DLMF 4.33.1) is the safe form</li>
-<li><b>Large x, differences</b>cosh x − sinh x is exactly e<sup>−x</sup> (DLMF 4.28.3). Computed directly it has a relative error of 3 × 10<sup>−8</sup> at x = 10 and 10<sup>−4</sup> at x = 15, first comes out as exactly 0 at x ≈ 18.7, and is always 0 past x = 22. cosh² x − sinh² x is off by 3 × 10<sup>−8</sup> at x = 10 and gives 0, not 1, at x = 20</li>
-<li><b>Overflow</b>cosh and sinh overflow past x ≈ 710.48, and their squares past 355; cosh² x − sinh² x is NaN from x = 356. 1/cosh x then gives 0. Written as 2e<sup>−|x|</sup>/(1 + e<sup>−2|x|</sup>), sech stays finite and agrees with 1/cosh x to rounding below that point. tanh is fine everywhere</li>
+<li><b>Large x, differences</b>cosh x − sinh x is exactly e<sup>−x</sup> (DLMF 4.28.3). Computed directly it has a relative error of 3 × 10<sup>−8</sup> at x = 10 and 10<sup>−4</sup> at x = 15, first comes out as exactly 0 at x ≈ 18.7, and is always 0 past x = 22 in the usual fdlibm-style libraries (including browsers), which switch both functions to ½e<sup>x</sup> there. cosh² x − sinh² x is off by 3 × 10<sup>−8</sup> at x = 10 and gives 0, not 1, at x = 20</li>
+<li><b>Overflow</b>cosh and sinh overflow past x ≈ 710.48, and their squares past x ≈ 355.6, where cosh² x − sinh² x becomes NaN. Past 710.48 1/cosh x gives 0. Written as 2e<sup>−|x|</sup>/(1 + e<sup>−2|x|</sup>), sech stays nonzero until x ≈ 745 (with fewer digits past 709, where it is subnormal) and agrees with 1/cosh x to within 9 × 10<sup>−16</sup> where both are nonzero. tanh is fine everywhere</li>
 <li><b>The fix in practice</b>write cosh βx and sinh βx with e<sup>−βx</sup> and e<sup>β(x−L)</sup>, which never exceed 1 on 0 ≤ x ≤ L. The [[beam-equation|beam solver]] does this for every pair of supports</li>
 </ul>
 

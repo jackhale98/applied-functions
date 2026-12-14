@@ -110,7 +110,7 @@ test('clothoid turn: no transition means a step; a longer transition lowers the 
   await expect(page).toHaveURL(/Ls=2/, { timeout: 2000 });
   await expect(w.locator('#ct-Ls-r')).toHaveAttribute('max', '3.142'); // R·Δ = 2·π/2
   await w.locator('.quick button', { hasText: 'Car on a bend' }).click();
-  await expect(w.locator('#ct-R-n')).toHaveValue('60');
+  await expect(w.locator('#ct-R-n')).toHaveValue('200');
 });
 
 test('Fresnel explorer: values, method switch and the link to clothoid paths', async ({ page }) => {
@@ -185,7 +185,7 @@ test('convective cooling: the quench preset has Bi ≈ 2.78; the lumped page ope
   await page.goto('./#/t/lumped-capacitance');
   const l = page.locator('.widget[data-widget="biot-cooling"]');
   await expect(l.locator('.key4 dd').first()).toContainText('10'); // Bi on V/A ≈ 9.3 × 10⁻⁵
-  await expect(l.locator('.key4 dd').nth(1)).toContainText('24.9 s'); // τ = ρcD/(6h) = 24.86 s
+  await expect(l.locator('.key4 dd').nth(1)).toContainText('10.4 s'); // τ = ρcD/(6h) = 10.36 s with h = 60
 });
 
 test('root race: Newton from 0.2 lands on the second mode; the raw 14th-mode equation still brackets correctly', async ({ page }) => {

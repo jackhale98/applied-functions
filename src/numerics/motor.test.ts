@@ -56,3 +56,12 @@ describe('step-response specifications', () => {
     for (const os of [0.01, 0.05, 0.2, 0.5]) expect(metrics({ wn: 1, zeta: zetaForOvershoot(os) }).overshoot).toBeCloseTo(os, 12);
   });
 });
+
+describe('start-up current (audit)', () => {
+  it('default motor at 12 V: the current peaks at about 10.0 A after 1.33 ms, short of V/R = 12 A because back-EMF builds first', () => {
+    const r = simulateMotor(M, () => 12, () => 0, 0.02, 200000);
+    let mx = 0, at = 0; r.current.forEach((c, i) => { if (c > mx) { mx = c; at = r.t[i]; } });
+    expect(mx).toBeCloseTo(10.02, 2); expect(at * 1000).toBeCloseTo(1.33, 2);
+    expect(mx).toBeLessThan(stallCurrent(M, 12));
+  });
+});

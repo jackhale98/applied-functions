@@ -71,3 +71,28 @@ describe('skin effect in a round wire', () => {
     expect(wireImpedanceRatio(x).r).toBeCloseTo(1.05, 9);
   });
 });
+
+describe('scaled Kelvin functions (audit: thick wires overflowed)', () => {
+  it('kelvinScaled = e^{−x/√2} × kelvin wherever kelvin is finite, both branches', async () => {
+    const { kelvinScaled } = await import('./kelvin');
+    for (const x of [0, 0.5, 5, 20, 26, 27, 60, 200, 500, 900]) {
+      const a = kelvin(x), b = kelvinScaled(x), e = Math.exp(-x / Math.SQRT2), m = Math.hypot(a.ber, a.bei) * e, md = Math.hypot(a.dber, a.dbei) * e;
+      expect(Math.abs(b.ber - a.ber * e) / Math.max(m, 1e-300), `ber ${x}`).toBeLessThan(1e-13);
+      expect(Math.abs(b.dbei - a.dbei * e) / Math.max(md, 1e-300), `bei' ${x}`).toBeLessThan(1e-13);
+    }
+  });
+  it('impedance and current density stay finite for thick wires: x = 1000 and 1e5 follow a/(2δ) + 1/4 and e^{−(1−ρ)x/√2}', () => {
+    for (const x of [600, 1000, 1e5]) {
+      const z = wireImpedanceRatio(x);
+      expect(Number.isFinite(z.r) && Number.isFinite(z.xl)).toBe(true);
+      expect(Math.abs(z.r - (x / (2 * Math.SQRT2) + 0.25)) / z.r, `x=${x}`).toBeLessThan(1e-3);
+      const j = currentDensity(x, 0.99);
+      expect(Math.abs(j.mag / Math.exp((-0.01 * x) / Math.SQRT2) - 1), `x=${x}`).toBeLessThan(0.02);
+    }
+  });
+  it('solid copper (σ = 5.8e7) at 50 Hz: R/R_dc = 1.03, 1.12, 1.33 for 20, 30, 40 mm diameter (the readout used to show "—" for thick wires)', () => {
+    expect(wireImpedanceRatio(xParam(0.010, 50, 5.8e7)).r).toBeCloseTo(1.03, 2);
+    expect(wireImpedanceRatio(xParam(0.015, 50, 5.8e7)).r).toBeCloseTo(1.12, 2);
+    expect(wireImpedanceRatio(xParam(0.020, 50, 5.8e7)).r).toBeCloseTo(1.33, 2);
+  });
+});

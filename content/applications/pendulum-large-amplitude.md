@@ -14,7 +14,7 @@ relations:
   - { type: uses, target: elliptic-integrals }
   - { type: generalization-of, target: mass-spring-damper, note: nonlinear restoring force }
   - { type: uses, target: ode-integration }
-verification: Period from K checked against RK4 integration of the full equation at 10°, 90° and 170° (1e-6); small-angle limit, the series 1 + θ0²/16 + 11θ0⁴/3072, and the 1 % and 18 % statements checked in src/numerics/elliptic.test.ts.
+verification: Period from K checked against RK4 integration of the full equation at 10°, 90° and 170° (1e-6); small-angle limit, the series 1 + θ0²/16 + 11θ0⁴/3072, and the 1 %, 15 % and 18 % statements checked in src/numerics/elliptic.test.ts.
 ---
 
 ::widget{name="pendulum"}
@@ -27,7 +27,7 @@ $$T = 4\sqrt{\frac{L}{g}}\,K\!\Big(\sin\frac{\theta_0}{2}\Big), \qquad T_0 = 2\p
 
 <details class="maths"><summary>Small-angle expansion</summary>
 
-$T/T_0 \approx 1 + \theta_0^2/16 + 11\theta_0^4/3072$. The simple formula is about 1 % short at 23° and 18 % short at 90°; near 180° the period grows without bound, as $K(k)$ does when $k \to 1$.
+$T/T_0 \approx 1 + \theta_0^2/16 + 11\theta_0^4/3072$. The simple formula is about 1 % short at 23° and 15 % short at 90°, where the true period is 18 % longer than $T_0$; near 180° the period grows without bound, as $K(k)$ does when $k \to 1$.
 
 </details>
 
@@ -38,4 +38,12 @@ $T/T_0 \approx 1 + \theta_0^2/16 + 11\theta_0^4/3072$. The simple formula is abo
 <li><b>Robot links</b>a passive joint swinging under gravity</li>
 <li><b>Clocks and sensors</b>amplitude changes the rate</li>
 <li><b>Same idea</b>any oscillator whose restoring force is not proportional to displacement</li>
+</ul>
+
+## Assumptions {#limits}
+
+<ul class="keyline">
+<li><b>Point mass on a rigid, massless rod</b>a rope or cable goes slack above 90°, where the tension mg cos θ<sub>0</sub> at release is negative, so the large-angle results need a rigid link</li>
+<li><b>Real bodies</b>a swinging link or load is a compound pendulum: use the equivalent length L = I<sub>pivot</sub>/(m d), with d the distance from the pivot to the centre of mass</li>
+<li><b>No damping, released from rest</b>friction slowly lowers the amplitude and with it the period</li>
 </ul>

@@ -7,7 +7,7 @@ describe('complete elliptic integrals K, E (AGM) against mpmath', () => {
     for (const [k, K, E] of ref.elliptic as number[][]) {
       const r = ellipticKE(k);
       expect(Math.abs(r.K / K - 1), `K(${k})`).toBeLessThan(1e-14);
-      expect(Math.abs(r.E / E - 1), `E(${k})`).toBeLessThan(1e-13);
+      expect(Math.abs(r.E / E - 1), `E(${k})`).toBeLessThan(1e-14);
     }
   });
   it('K(0) = E(0) = π/2', () => {
@@ -66,6 +66,14 @@ describe('current-loop field', () => {
     const single = (loopField(a, I, 0, h).Bz - 2 * loopField(a, I, 0, 0).Bz + loopField(a, I, 0, -h).Bz) / (h * h);
     expect(Math.abs(d2)).toBeLessThan(1e-3 * Math.abs(single));
   });
+  it('Helmholtz pair on the axis: deviation from the centre value −0.011 %, −0.18 %, −0.84 % at z = 0.1a, 0.2a, 0.3a (falls as z⁴)', () => {
+    const a = 0.1, zs = [-a / 2, a / 2], B0 = coilField(a, 1, zs, 0, 0).Bz, d = (z: number) => 100 * (coilField(a, 1, zs, 0, z * a).Bz / B0 - 1);
+    expect(d(0.1)).toBeCloseTo(-0.011, 3); expect(d(0.2)).toBeCloseTo(-0.18, 2); expect(d(0.3)).toBeCloseTo(-0.84, 2);
+  });
+  it('spacing: closer than a radius gives a hump at the centre, farther gives a dip (B(0.1a)/B(0) − 1 = −0.81 % at 0.6a, +0.64 % at 1.4a)', () => {
+    const a = 0.1, r = (s: number) => 100 * (coilField(a, 1, [-s * a / 2, s * a / 2], 0, 0.1 * a).Bz / coilField(a, 1, [-s * a / 2, s * a / 2], 0, 0).Bz - 1);
+    expect(r(0.6)).toBeCloseTo(-0.81, 2); expect(r(1.4)).toBeCloseTo(0.64, 2);
+  });
   it('divergence-free: ∂B_z/∂z + (1/ρ)∂(ρB_ρ)/∂ρ = 0', () => {
     const a = 0.03, I = 1, rho = 0.02, z = 0.01, h = 1e-6;
     const dBz = (loopField(a, I, rho, z + h).Bz - loopField(a, I, rho, z - h).Bz) / (2 * h);
@@ -96,6 +104,10 @@ describe('pendulum', () => {
   it('the small-angle formula is about 1 % short at 23° (content claim)', () => {
     const r = pendulumPeriod(23 * Math.PI / 180, 1, 9.81) / smallAnglePeriod(1, 9.81);
     expect((1 - 1 / r) * 100).toBeCloseTo(1, 1);
+  });
+  it('at 90° the small-angle formula is 15 % short (1 − T0/T = 0.153) because the true period is 18 % longer', () => {
+    const r = pendulumPeriod(Math.PI / 2, 1, 9.81) / smallAnglePeriod(1, 9.81);
+    expect(1 - 1 / r).toBeCloseTo(0.153, 3);
   });
   it('at 90° amplitude the period is about 18 % longer than the small-angle value', () => {
     const r = pendulumPeriod(Math.PI / 2, 1, 9.81) / smallAnglePeriod(1, 9.81);

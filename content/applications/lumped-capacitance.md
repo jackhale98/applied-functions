@@ -25,7 +25,7 @@ verification: Compared with the full convective series (src/numerics/biot.ts) fo
 
 $$\rho c_p V\,\frac{dT}{dt} = -hA\,(T - T_\infty) \quad\Rightarrow\quad \frac{T - T_\infty}{T_i - T_\infty} = e^{-t/\tau}, \qquad \tau = \frac{\rho c_p V}{hA}$$
 
-The volume-to-area ratio $V/A$ is $L$ for a wall of half-thickness $L$, $R/2$ for a long cylinder and $R/3$ for a sphere. A 1 mm steel ball in still air ($h = 25$ W/(m² K)) has $\tau = \rho c_p D/(6h) \approx 25$ s, and the full solution agrees with $e^{-1}$ after one time constant to $10^{-4}$.
+The volume-to-area ratio $V/A$ is $L$ for a wall of half-thickness $L$, $R/2$ for a long cylinder and $R/3$ for a sphere. A 1 mm steel ball in still air has $h \approx 60$ W/(m² K): small bodies see a higher $h$ than the textbook 2–25 for free convection, because conduction through the air alone gives a Nusselt number of 2, $h \ge 2k_{air}/D \approx 52$. Its $\tau = \rho c_p D/(6h) \approx 10$ s, and the full solution agrees with $e^{-1}$ after one time constant to $10^{-4}$.
 
 The same equation describes a capacitor charging through a resistor: see [[rc-circuit-transient]].
 
@@ -38,11 +38,11 @@ The same equation describes a capacitor charging through a resistor: see [[rc-ci
 <tbody>
 <tr><td>Largest error in the mean (of T<sub>i</sub> − T<sub>∞</sub>)</td><td colspan="3">under 2.2 %</td></tr>
 <tr><td>Largest centre–surface difference (of T<sub>i</sub> − T<sub>∞</sub>)</td><td>5 %</td><td>9 %</td><td>12 %</td></tr>
-<tr><td>Time to cool 95 % of the way: lumped is short by</td><td>3 %</td><td>5 %</td><td>6 %</td></tr>
+<tr><td>Time for the mean to cool 95 % of the way: lumped is short by</td><td>3 %</td><td>5 %</td><td>6 %</td></tr>
 <tr><td>… and at Bi = 0.3</td><td>9 %</td><td>13 %</td><td>16 %</td></tr>
 </tbody></table></div>
 
-The reason is the decay rate. The true slowest mode decays at $\lambda_1^2\,\alpha/L^2$, a little slower than the lumped $1/\tau$, so the relative error grows the longer you wait. The instrument above shows the error for your own inputs.
+The reason is the decay rate. The true slowest mode decays at $\lambda_1^2\,\alpha/L^2$ ($L$ the half-thickness, or $R$ for a cylinder or sphere), a little slower than the lumped $1/\tau$, so the relative error grows the longer you wait. The instrument above shows the error for your own inputs.
 
 ## When it fails {#fails}
 

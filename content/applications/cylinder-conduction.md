@@ -20,7 +20,7 @@ relations:
 references:
   - { label: DLMF 10.22.37, url: "https://dlmf.nist.gov/10.22", kind: dlmf }
   - { label: DLMF 10.6.3, url: "https://dlmf.nist.gov/10.6", kind: dlmf }
-verification: Series checked against 40-digit mpmath sums (1e-12) and an independent finite-volume solver (5e-4). Zeros of J₀ to m = 2000 checked against mpmath (1e-14 relative).
+verification: Series checked against 40-digit mpmath sums (1e-12) and an independent finite-volume solver (5e-4). Zeros of J₀ spot-checked against mpmath up to m = 2000 (1e-14 relative).
 ---
 ::widget{name="conduction" geometry="cylinder"}
 
@@ -53,6 +53,6 @@ Mean temperature and surface gradient have their own series: $\bar\theta = \sum 
 <ul class="keyline">
 <li><b>Long bar</b>radial heat flow only, ends ignored</li>
 <li><b>Constant properties</b>a simplification for steel over hundreds of degrees</li>
-<li><b>Surface held at T<sub>s</sub></b>finite h: [[convective-cooling-biot|convective cooling]]</li>
+<li><b>Surface held at T<sub>s</sub></b>an infinite Biot number hR/k. At Bi = 10 the true decay rate is still 18 % slower and at Bi = 100 about 2 %, so use this only for Bi ≳ 50–100; otherwise see [[convective-cooling-biot|convective cooling]]</li>
 <li><b>No generation</b>uniform start, no phase change</li>
 </ul>

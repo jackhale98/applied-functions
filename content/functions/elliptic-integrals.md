@@ -7,20 +7,19 @@ type: function
 status: checked
 summary: Integrals that appear whenever something follows a circle or an ellipse exactly rather than approximately. Fields of coils, swings of a pendulum, contact under bearings.
 keywords: [elliptic integral, K(k), E(k), modulus, parameter m, arithmetic-geometric mean, AGM, Legendre form, ellipse perimeter]
-relations:
-  - { type: numerical-approximation-of, target: gauss-quadrature, note: the AGM replaces quadrature here }
+relations: []
 references:
   - { label: DLMF 19.2.8, url: "https://dlmf.nist.gov/19.2", kind: dlmf }
   - { label: DLMF 19.8.5, url: "https://dlmf.nist.gov/19.8", kind: dlmf }
   - { label: DLMF 19.8.6, url: "https://dlmf.nist.gov/19.8", kind: dlmf }
-verification: K and E checked against mpmath (40 digits) to 1e-14 relative for 0 ≤ k ≤ 1 − 1e-12, and against direct quadrature of the defining integrals; quadratic convergence of the AGM checked (src/numerics/elliptic.test.ts). DLMF equation numbers confirmed against dlmf.nist.gov.
+verification: K and E checked against mpmath (40 digits) to 1e-14 relative at sample points from 0 to 1 − 1e-12, and against direct quadrature of the defining integrals; quadratic convergence of the AGM checked (src/numerics/elliptic.test.ts). DLMF equation numbers confirmed against dlmf.nist.gov.
 ---
 
 ::widget{name="elliptic-explorer"}
 
 ## What they are {#definition}
 
-<p class="takeaway">Average 1/√(1 − k² sin²θ) or √(1 − k² sin²θ) over a quarter turn. At k = 0 both are π/2; as k → 1, K grows without bound (logarithmically) while E falls to 1.</p>
+<p class="takeaway">Integrate 1/√(1 − k² sin²θ) or √(1 − k² sin²θ) over a quarter turn. At k = 0 both are π/2; as k → 1, K grows without bound (logarithmically) while E falls to 1.</p>
 
 :::eq dlmf=19.2.8
 K(k) = \int_0^{\pi/2}\frac{d\theta}{\sqrt{1 - k^2\sin^2\theta}}, \qquad E(k) = \int_0^{\pi/2}\sqrt{1 - k^2\sin^2\theta}\,d\theta

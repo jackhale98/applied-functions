@@ -25,7 +25,7 @@ const done = (x0: number, x1: number, tol: number) => Math.abs(x1 - x0) <= tol *
 export function solve(method: Method, p: Problem, tol = 1e-14, maxIter = 100): RootResult {
   let evals = 0;
   const f = (x: number) => { evals++; return p.f(x); };
-  const df = (x: number) => { evals++; return p.df ? p.df(x) : (p.f(x * (1 + 1e-7) + 1e-7) - p.f(x * (1 - 1e-7) - 1e-7)) / (2 * (x * 1e-7 + 1e-7)); };
+  const df = (x: number) => { evals += p.df ? 1 : 2; return p.df ? p.df(x) : (p.f(x * (1 + 1e-7) + 1e-7) - p.f(x * (1 - 1e-7) - 1e-7)) / (2 * (x * 1e-7 + 1e-7)); };
   const steps: Step[] = [];
   const out = (x: number, converged: boolean, note?: string): RootResult => ({ method, x, converged, steps, evals, note });
 

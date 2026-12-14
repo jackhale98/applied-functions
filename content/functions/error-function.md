@@ -16,7 +16,7 @@ references:
   - { label: DLMF 7.9.2, url: "https://dlmf.nist.gov/7.9", kind: dlmf }
   - { label: DLMF 7.12.1, url: "https://dlmf.nist.gov/7.12", kind: dlmf }
   - { label: DLMF 7.18.2, url: "https://dlmf.nist.gov/7.18", kind: dlmf }
-verification: erf, erfc and e^{x²}erfc x checked against 60-digit mpmath values for −6 ≤ x ≤ 1000 (erfc to 2e-15 relative, ierfc to 6e-15); against quadrature of the definition; symmetries, limits and derivatives; the two methods agree where they meet; the asymptotic error is below the first neglected term with its sign; the inverse round-trips to 1e-300 (src/numerics/erf.test.ts). DLMF equation numbers confirmed against dlmf.nist.gov.
+verification: erf, erfc and e^{x²}erfc x checked against 60-digit mpmath values for −6 ≤ x ≤ 1000 (erfc to 2e-15 relative, ierfc to 6e-15); against quadrature of the definition; symmetries, limits and derivatives; the two methods agree where they meet; the asymptotic error is below the first neglected term with its sign; the inverse round-trips to 1e-13 relative for erfc values down to 1e-300; erfc at 240 random non-round x in [1, 26.5] to 2e-15 (src/numerics/erf.test.ts). DLMF equation numbers confirmed against dlmf.nist.gov.
 ---
 
 ::widget{name="erf-explorer"}
@@ -41,7 +41,7 @@ erf is odd and tends to 1 as $x \to \infty$ ([DLMF 7.2.4](dlmf:7.2.4)). For a no
 
 $$\frac{T - T_i}{T_s - T_i} = \operatorname{erfc}\frac{x}{2\sqrt{\alpha t}}$$
 
-This one formula covers quenching, a hand on a cold surface, carburising steel and a dopant diffusing into silicon. See [[semi-infinite-heating]].
+This one formula covers a hand on a cold surface, carburising steel and a dopant diffusing into silicon. For quenching it is the limit of an infinitely large h, the fastest possible cooling; a real quench is limited by h, which the convection case handles. See [[semi-infinite-heating]].
 
 ## The tail {#tail}
 
@@ -72,7 +72,7 @@ This is the $n = 1$ case of [DLMF 7.18.2](dlmf:7.18.2), written out with the rec
 <details class="maths"><summary>Implementation notes</summary>
 
 - **Power series** above, chosen because every term is positive, so nothing cancels inside the sum. erfc is then $1 - \operatorname{erf}$, which loses digits as erf approaches 1.
-- **Continued fraction** [DLMF 7.9.2](dlmf:7.9.2) for $\sqrt{\pi}\,e^{x^2}\operatorname{erfc} x$, from $x = 1$, by the modified Lentz method. Fewer than 100 terms at $x = 1$, fewer as $x$ grows, but over 150 below $x = 0.8$. It gives $e^{x^2}\operatorname{erfc} x$ directly, so there is no underflow.
+- **Continued fraction** [DLMF 7.9.2](dlmf:7.9.2) for $\sqrt{\pi}\,e^{x^2}\operatorname{erfc} x$, from $x = 1$, by the modified Lentz method. About 100 terms near $x = 1$, fewer as $x$ grows, but over 150 below about $x = 0.75$. It gives $e^{x^2}\operatorname{erfc} x$ directly, so there is no underflow.
 - **The switch at 1** comes from measuring both methods against mpmath on a fine grid: the series' erfc is within $2\times10^{-15}$ below 1 and gets worse above it, while the fraction is within $10^{-15}$ from 1 up.
 - **ierfc** from the same fraction: written as $\sqrt{\pi}\,e^{x^2}\operatorname{ierfc} x = (1 - K)/(2x^2 + 1 - K)$, where $K$ is the fraction's tail, it avoids the cancellation in $e^{-x^2}/\sqrt\pi - x\operatorname{erfc} x$.
 

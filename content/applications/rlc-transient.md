@@ -29,11 +29,11 @@ The dots in the schematic move with the charge that has flowed, $q = Cv_C$. The 
 
 ## Ringing and how to stop it {#ringing}
 
-<p class="takeaway">Low resistance means light damping: a switched voltage overshoots and rings at about the natural frequency. Raising R to 2√(L/C) makes it critically damped. This is the job of snubbers in motor drives and damping resistors in LC filters.</p>
+<p class="takeaway">Low resistance means light damping: a switched voltage overshoots and rings at about the natural frequency. Raising R to 2√(L/C) makes it critically damped. This is the job of snubbers in motor drives and of the damping resistor in an LC filter, usually placed in a parallel R–C branch so it does not carry the load current.</p>
 
 ## Resonance {#resonance}
 
-<p class="takeaway">Choose “AC voltage” and sweep the frequency: the capacitor voltage peaks near the natural frequency, by up to Q = 1/(2ζ) times the input for light damping. See the [[second-order-ode]] page for every damping ratio at once.</p>
+<p class="takeaway">Choose “AC voltage” and sweep the frequency: the capacitor voltage peaks near the natural frequency, by about Q = 1/(2ζ) times the input for light damping (exactly Q at the natural frequency, a little more at the peak). See the [[second-order-ode]] page for every damping ratio at once.</p>
 
 ## Assumptions {#limits}
 

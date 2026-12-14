@@ -55,6 +55,6 @@ A general segment, with any starting curvature and any rate of change, has a clo
 <ul class="keyline">
 <li><b>Path planners</b>clothoid pieces join lines and arcs with continuous curvature (G2 continuity)</li>
 <li><b>Roads and railways</b>the same transitions between straights and bends</li>
-<li><b>Price</b>the turn gets longer by L<sub>s</sub> and the arc moves inward by about L<sub>s</sub>²/(24R): check clearance to walls and racking</li>
+<li><b>Price</b>the curve itself is L<sub>s</sub> longer than the plain arc but starts about L<sub>s</sub>/2 earlier on each straight, so the drive between the same two points barely changes (it is slightly shorter). The arc is pulled in by p ≈ L<sub>s</sub>²/(24R), and at mid-turn the path sits p/cos(Δ/2) further toward the centre of the turn (1.41p for 90°): check clearance to walls and racking</li>
 <li><b>Not included</b>wheel slip, speed changes through the turn, and how fast a real steering actuator can move</li>
 </ul>

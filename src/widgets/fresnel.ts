@@ -103,7 +103,7 @@ const TSPEC: CtlSpec[] = [
 ];
 const PRESETS: Record<string, { d: number; R: number; Ls: number; v: number; W: number; label: string }> = {
   agv: { label: 'Warehouse AGV', d: 90, R: 1.5, Ls: 1.2, v: 1.5, W: 0.6 },
-  car: { label: 'Car on a bend', d: 60, R: 60, Ls: 35, v: 20, W: 2.7 },
+  car: { label: 'Car on a bend', d: 60, R: 200, Ls: 60, v: 20, W: 2.7 }, // 0.2 g, 0.67 m/s³: typical road-design values
   rover: { label: 'Small rover', d: 120, R: 0.5, Ls: 0.4, v: 0.4, W: 0.25 },
 };
 export const mountClothoidTurn: MountFn = (el, _p, ctx) => {
