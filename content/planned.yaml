@@ -5,16 +5,6 @@
 # "Bessel function" article (CC BY-SA 4.0); wording here is original.
 
 # ---------------- Thermal ----------------
-- id: sphere-conduction
-  glyph: sinc
-  title: Transient conduction in a sphere
-  type: application
-  domains: [thermal]
-  group: Transient conduction
-  summary: Ball or pellet with a sudden surface temperature; the series uses sin(λr)/(λr), the spherical Bessel function j₀.
-  keywords: [ball bearing, pellet, quench, sphere cooling]
-  facets: { equation: [diffusion], geometry: [sphere] }
-  relations: [{ type: uses, target: heat-equation }, { type: uses, target: spherical-bessel }, { type: analogous-to, target: cylinder-conduction }]
 - id: convective-cooling-biot
   glyph: cos
   title: Cooling with surface convection (finite Biot number)
@@ -263,7 +253,6 @@
 - { id: gamma-function, glyph: gamma, title: Gamma function Γ, short: Gamma function, type: function, summary: "Extension of the factorial to real and complex arguments; normalises the Bessel power series." }
 - { id: bessel-y, glyph: envelope, title: Bessel function of the second kind Y_ν, short: Bessel Y_ν, type: function, summary: "Second solution of Bessel's equation, singular at the origin; needed for hollow cylinders and annuli." }
 - { id: modified-bessel, glyph: modified-bessel, title: Modified Bessel functions I_ν and K_ν, short: "Modified Bessel I_ν, K_ν", type: function, summary: "Non-oscillating solutions of the modified Bessel equation; fins, plates and filters." }
-- { id: spherical-bessel, glyph: sinc, title: Spherical Bessel functions j_n, short: Spherical Bessel j_n, type: function, summary: "Half-integer-order Bessel functions; radial solutions in spheres." }
 - { id: orthogonality, glyph: orthogonal, title: Orthogonal functions, type: concept, summary: "Functions whose weighted product integrates to zero; the reason expansion coefficients decouple." }
 - { id: eigenfunction-expansion, glyph: modes, title: Eigenfunction expansions (Sturm–Liouville), short: Eigenfunction expansions, type: concept, summary: "Expanding a function in the eigenfunctions of a boundary-value problem; Fourier and Fourier–Bessel series are special cases." }
 - { id: asymptotic-expansions, glyph: envelope, title: Asymptotic expansions, type: concept, summary: "Series that approximate a function well in a limit even though they may diverge." }

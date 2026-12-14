@@ -106,3 +106,29 @@ mp.mp.dps = 40
 with open("src/numerics/__fixtures__/reference.json", "w") as f_:
     json.dump(out, f_)
 print("erf fixtures:", len(ef))
+
+# ---- Spherical Bessel functions (appended): j_n(x) = sqrt(pi/(2x)) J_{n+1/2}(x), y_n likewise ----
+mp.mp.dps = 50
+sb = []
+for n in [0, 1, 2, 3, 5, 10, 20, 50, 100]:
+    for x in [1e-6, 1e-3, 0.1, 0.5, 1, 2, 3.3, 5, 9.9, 10, 10.1, 20, 49, 50, 51, 100, 333.3, 1000]:
+        X = mp.mpf(x); f = mp.sqrt(mp.pi / (2 * X))
+        jn = f * mp.besselj(n + mp.mpf(1)/2, X); yn = f * mp.bessely(n + mp.mpf(1)/2, X)
+        yf = float(yn)
+        sb.append([n, x, float(jn), yf if abs(yf) < 1e308 else None])  # y_n overflows a double for large n, tiny x
+out["sphbessel"] = sb
+# first five positive zeros of j_1, j_2, j_5 (j_1 zeros solve tan x = x)
+zs = {}
+for n in [1, 2, 5]:
+    f = lambda x: mp.besselj(n + mp.mpf(1)/2, x)
+    roots = []; x = mp.mpf(n) + 0.5; step = mp.mpf('0.05'); fx = f(x)
+    while len(roots) < 5:
+        x2 = x + step; f2 = f(x2)
+        if fx * f2 < 0: roots.append(float(mp.findroot(f, (x, x2), solver='bisect' if False else 'anderson')))
+        x, fx = x2, f2
+    zs[str(n)] = roots
+out["sphbessel_zeros"] = zs
+mp.mp.dps = 40
+with open("src/numerics/__fixtures__/reference.json", "w") as f_:
+    json.dump(out, f_)
+print("spherical bessel fixtures:", len(sb), {k: v[:2] for k, v in zs.items()})

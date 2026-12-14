@@ -10,3 +10,4 @@ export * as ellip from './elliptic';
 export * as womersley from './womersley';
 export * as fresnelFns from './fresnel';
 export * as erfFns from './erf';
+export * as sphFns from './spherical';

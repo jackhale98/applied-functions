@@ -56,7 +56,7 @@ test('domain page filters by geometry', async ({ page }) => {
 });
 
 test('every live page renders math and mounts its widgets', async ({ page }) => {
-  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating']) {
+  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction']) {
     await page.goto(`./#/t/${id}`);
     await expect(page.locator('article .katex').first()).toBeVisible();
     await expect(page.locator('.widget-loading')).toHaveCount(0);
@@ -157,6 +157,19 @@ test('thick-body heating: switching the surface condition swaps controls and upd
   await expect(page).toHaveURL(/bc=convection/, { timeout: 2000 });
   await w.locator('.quick button', { hasText: 'Concrete wall in a fire' }).click();
   await expect(w.locator('#si-mat')).toHaveValue('conc');
+});
+
+test('spherical Bessel explorer: method follows n and x, and the upward-recurrence readout shows the instability', async ({ page }) => {
+  await page.goto('./#/t/spherical-bessel?sn=20&sx=5');
+  const w = page.locator('.widget[data-widget="sph-bessel-explorer"]');
+  await expect(w.locator('dl')).toContainText('downward recurrence');
+  await expect(w.locator('dl')).toContainText('off by a factor of');
+  await expect(w.locator('.big')).toContainText('5.42773'); // j_20(5) = 5.427727e-12, 6 digits
+  await w.locator('.quick button', { hasText: /^2$/ }).click();
+  await expect(page).toHaveURL(/sn=2/, { timeout: 2000 });
+  const x = w.locator('#sb-x-n'); await x.fill('10'); await x.dispatchEvent('change');
+  await expect(w.locator('dl')).toContainText('upward recurrence');
+  await expect(w.locator('dl')).toContainText('agrees');
 });
 
 test('step design: dragging the pole updates the verdict', async ({ page, hasTouch }) => {

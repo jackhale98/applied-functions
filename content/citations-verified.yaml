@@ -65,3 +65,12 @@
 - { dlmf: "7.18.2", checked: 2026-12-14, note: "i^n erfc z = int_z^inf i^{n-1} erfc t dt" }
 - { dlmf: "7.18.3", checked: 2026-12-14, note: "d/dz i^n erfc z = -i^{n-1} erfc z" }
 - { dlmf: "7.18.7", checked: 2026-12-14, note: "recurrence i^n erfc z = -(z/n) i^{n-1} erfc z + (1/(2n)) i^{n-2} erfc z" }
+- { dlmf: "10.47.1", checked: 2026-12-14, note: "z^2 w'' + 2z w' + (z^2 - n(n+1)) w = 0" }
+- { dlmf: "10.47.3", checked: 2026-12-14, note: "j_n(z) = sqrt(pi/(2z)) J_{n+1/2}(z)" }
+- { dlmf: "10.49.3", checked: 2026-12-14, note: "j_0 = sin z/z, j_1 = sin z/z^2 - cos z/z, j_2" }
+- { dlmf: "10.49.5", checked: 2026-12-14, note: "y_0 = -cos z/z, y_1 = -cos z/z^2 - sin z/z, y_2" }
+- { dlmf: "10.51.1", checked: 2026-12-14, note: "f_{n-1} + f_{n+1} = ((2n+1)/z) f_n" }
+- { dlmf: "10.51.2", checked: 2026-12-14, note: "f_n' = f_{n-1} - ((n+1)/z) f_n" }
+- { dlmf: "10.53.1", checked: 2026-12-14, note: "j_n(z) = z^n sum (-z^2/2)^k / (k! (2n+2k+1)!!)" }
+- { dlmf: "10.60.7", checked: 2026-12-14, note: "e^{iz cos a} = sum (2n+1) i^n j_n(z) P_n(cos a)" }
+- { dlmf: "10.60.12", checked: 2026-12-14, note: "sum (2n+1) j_n(z)^2 = 1" }

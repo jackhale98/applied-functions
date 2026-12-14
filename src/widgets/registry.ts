@@ -29,4 +29,5 @@ export const WIDGETS: Record<WidgetName, () => Promise<MountFn>> = {
   'clothoid-turn': () => import('./fresnel').then((m) => m.mountClothoidTurn),
   'erf-explorer': () => import('./erf').then((m) => m.mountErfExplorer),
   'semi-infinite': () => import('./erf').then((m) => m.mountSemiInfinite),
+  'sph-bessel-explorer': () => import('./spherical').then((m) => m.mountSphBesselExplorer),
 };

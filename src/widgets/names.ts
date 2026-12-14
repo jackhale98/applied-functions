@@ -26,5 +26,6 @@ export const WIDGET_NAMES = [
   'clothoid-turn',
   'erf-explorer',
   'semi-infinite',
+  'sph-bessel-explorer',
 ] as const;
 export type WidgetName = (typeof WIDGET_NAMES)[number];
