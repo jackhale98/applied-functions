@@ -194,6 +194,7 @@ test('phone: plots stay pinned while scrolling through the controls', async ({ p
   await page.goto('./#/t/cylinder-conduction');
   await page.evaluate(() => localStorage.setItem('af-pin-plots', '1')); // the reader has chosen to pin
   await page.reload();
+  await expect(page.locator('.widget-loading')).toHaveCount(0); // let the reload finish: navigating mid-load aborts its fetches
   // Regression (reported on iPhone): the dock must appear as soon as the plot leaves the screen
   // while the first controls are visible, not only after scrolling past the controls.
   await page.goto('./#/t/cylinder-conduction');

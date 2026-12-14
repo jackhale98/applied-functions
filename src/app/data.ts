@@ -31,9 +31,9 @@ const pages = new Map<string, Promise<TopicPage>>();
 export function loadTopic(id: string): Promise<TopicPage> {
   if (!pages.has(id)) {
     pages.set(id, fetch(new URL(`topics/${id}.json`, BASE)).then((r) => {
-      if (!r.ok) { pages.delete(id); throw new Error(`HTTP ${r.status}`); }
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return r.json();
-    }));
+    }).catch((e) => { pages.delete(id); throw e; })); // forget failures (offline, aborted) so a later visit retries
   }
   return pages.get(id)!;
 }
