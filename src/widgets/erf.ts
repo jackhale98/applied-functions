@@ -7,6 +7,7 @@ import { erfFns as E } from '../numerics';
 import type { MountFn } from '../app/params';
 import { Chart, bindCtl, ctlHtml, type CtlSpec, fT, fTime, legend, sig } from './chart';
 import { MATERIALS } from './materials';
+import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
 const ro = ([k, v, u, key]: (string | boolean)[]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}${u ? `<small>${u}</small>` : ''}</dd></div>`;
 const fmtLen = (m: number) => { const a = Math.abs(m); return a < 1e-3 ? `${sig(m * 1e6, 3)} µm` : a < 1 ? `${sig(m * 1000, 3)} mm` : `${sig(m, 3)} m`; };
@@ -23,7 +24,7 @@ export const mountErfExplorer: MountFn = (el, _p, ctx) => {
     <div class="cols2" style="margin-top:12px"><div class="ctl">${ctlHtml(XS, 'ef')}
       <div class="quick" role="group" aria-label="Examples">${[0.5, 1, 2, 3, 5].map((v) => `<button type="button" data-x="${v}">${v}</button>`).join('')}</div>
       <p class="note">erf(x) is the chance that a normally distributed value lies within x√2 standard deviations of its mean.</p></div>
-      <div class="evalbox" style="margin-top:0"><div class="big"></div><dl></dl></div></div>`;
+      <div class="evalbox" style="margin-top:0">${digitsHtml()}<div class="big"></div><dl></dl></div></div>`;
   const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
   const setX = (v: number) => { x = Math.min(XS.max, Math.max(XS.min, +v.toFixed(4))); P.set({ ex: x }); sync(); draw(); };
   const sync = bindCtl(el, XS, 'ef', () => x, (v) => { x = v; P.set({ ex: x }); draw(); });
@@ -42,15 +43,16 @@ export const mountErfExplorer: MountFn = (el, _p, ctx) => {
       dots: x >= -3 && x <= 3 ? [{ x, y: r.erf, cls: 'dotr' }, { x, y: r.erfc, cls: 'dotr' }] : [], vlines: x >= -3 && x <= 3 ? [{ x, cls: 'cross' }] : [] });
     lg.set({ xd: [0, 6], yd: [1e-16, 2], xl: 'x', series: [{ pts: xg.filter((v) => v >= 0.4).map((v) => [v, Math.exp(-v * v) / (v * Math.sqrt(Math.PI))] as [number, number]), cls: 'sm dash' }, { pts: xg.map((v) => [v, E.erfc(v)] as [number, number]), cls: 's2' }],
       dots: x >= 0 ? [{ x, y: r.erfc, cls: 'dotr' }] : [], vlines: x >= 0 ? [{ x, cls: 'cross' }] : [] });
-    q('.big').innerHTML = `erf(${x}) = ${sig(r.erf, 15)}<br>erfc(${x}) = ${sig(r.erfc, 15)}`;
-    q('dl').innerHTML = `<dt>e<sup>x²</sup> erfc x</dt><dd>${sig(r.erfcx, 12)}</dd>`
-      + `<dt>ierfc x = ∫<sub>x</sub><sup>∞</sup> erfc</dt><dd>${sig(E.ierfc(x), 12)}</dd>`
+    q('.big').innerHTML = `erf(${x}) = ${sig(r.erf, digitsNow())}<br>erfc(${x}) = ${sig(r.erfc, digitsNow())}`;
+    q('dl').innerHTML = `<dt>e<sup>x²</sup> erfc x</dt><dd>${sig(r.erfcx, digitsNow())}</dd>`
+      + `<dt>ierfc x = ∫<sub>x</sub><sup>∞</sup> erfc</dt><dd>${sig(E.ierfc(x), digitsNow())}</dd>`
       + `<dt>Within ${sig(Math.SQRT2 * Math.abs(x), 3)} σ of the mean</dt><dd>${sig(100 * Math.abs(r.erf), 6)} %</dd>`
       + `<dt>Method</dt><dd>${r.method === 'power series' ? 'power series, DLMF 7.6.2' : 'continued fraction, DLMF 7.9.2'} · ${r.terms} terms</dd>`
       + `<dt>Accuracy</dt><dd>erfc to 2 × 10<sup>−15</sup> relative (tested)</dd>`;
   }
   draw();
-  return () => { lin.destroy(); lg.destroy(); };
+  const undig = bindDigits(q('.evalbox'), draw);
+  return () => { undig(); lin.destroy(); lg.destroy(); };
 };
 
 /* ---------------- Semi-infinite heating instrument ---------------- */

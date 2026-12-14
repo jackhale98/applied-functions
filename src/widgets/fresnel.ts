@@ -7,6 +7,7 @@ import { fresnelFns as F } from '../numerics';
 import type { MountFn } from '../app/params';
 import { Chart, bindCtl, css, ctlHtml, type CtlSpec, legend, onTheme, readColours, sig, sizeCanvas } from './chart';
 import { observeResize } from '../app/resize';
+import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
 const ro = ([k, v, u, key]: (string | boolean)[]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}${u ? `<small>${u}</small>` : ''}</dd></div>`;
 const DEG = Math.PI / 180;
@@ -25,7 +26,7 @@ export const mountFresnelExplorer: MountFn = (el, _p, ctx) => {
       </div>
     <div class="cols2" style="margin-top:12px"><div class="ctl">${ctlHtml(XSPEC, 'fr')}
       <div class="quick" role="group" aria-label="Examples">${[['0.5', 0.5], ['1', 1], ['√2', Math.SQRT2], ['3', 3], ['6', 6]].map(([n, v]) => `<button type="button" data-x="${v}">${n}</button>`).join('')}</div></div>
-      <div class="evalbox" style="margin-top:0"><div class="big"></div><dl></dl></div></div>`;
+      <div class="evalbox" style="margin-top:0">${digitsHtml()}<div class="big"></div><dl></dl></div></div>`;
   const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
   const setX = (v: number) => { x = Math.min(XSPEC.max, Math.max(0, +v.toFixed(4))); P.set({ fx: x }); sync(); draw(); };
   const sync = bindCtl(el, XSPEC, 'fr', () => x, (v) => { x = v; P.set({ fx: x }); draw(); });
@@ -78,9 +79,9 @@ export const mountFresnelExplorer: MountFn = (el, _p, ctx) => {
     const r = F.fresnel(x);
     cs.set({ xd: [0, 8], yd: [-0.05, 0.9], xl: 'x', series: [{ pts: [[0, 0.5], [8, 0.5]], cls: 'sm dash thin' }, { pts: xs.map((v, i) => [v, tab[i].C] as [number, number]), cls: 's1' }, { pts: xs.map((v, i) => [v, tab[i].S] as [number, number]), cls: 's2' }],
       dots: [{ x, y: r.C, cls: 'dotr' }, { x, y: r.S, cls: 'dotr' }], vlines: [{ x, cls: 'cross' }] });
-    q('.big').innerHTML = `C(${x}) = ${sig(r.C, 15)}<br>S(${x}) = ${sig(r.S, 15)}`;
+    q('.big').innerHTML = `C(${x}) = ${sig(r.C, digitsNow())}<br>S(${x}) = ${sig(r.S, digitsNow())}`;
     const dist = Math.hypot(r.f, r.g);
-    q('dl').innerHTML = `<dt>Auxiliary f, g</dt><dd>${sig(r.f, 10)}, ${sig(r.g, 10)}</dd>`
+    q('dl').innerHTML = `<dt>Auxiliary f, g</dt><dd>${sig(r.f, digitsNow())}, ${sig(r.g, digitsNow())}</dd>`
       + `<dt>Distance to (½, ½)</dt><dd>${sig(dist, 6)}${x > 0.5 ? ` · 1/(πx) = ${sig(1 / (Math.PI * x), 6)}` : ''}</dd>`
       + `<dt>Heading, curvature</dt><dd>${sig(((90 * x * x) % 360 + 360) % 360, 4)}°, ${sig(Math.PI * x, 4)}</dd>`
       + `<dt>Method</dt><dd>${r.method === 'power series' ? 'power series, DLMF 7.6.4, 7.6.6' : r.method === 'continued fraction' ? 'continued fraction for erfc, DLMF 7.9.2 with 7.5.10' : 'asymptotic series, DLMF 7.12.4–7.12.5'} · ${r.terms} terms</dd>`
@@ -88,7 +89,8 @@ export const mountFresnelExplorer: MountFn = (el, _p, ctx) => {
     drawSpiral();
   }
   draw();
-  return () => { roS.disconnect(); off(); cs.destroy(); };
+  const undig = bindDigits(q('.evalbox'), draw);
+  return () => { undig(); roS.disconnect(); off(); cs.destroy(); };
 };
 
 /* ---------------- Clothoid turn designer ---------------- */

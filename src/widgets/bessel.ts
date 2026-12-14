@@ -2,6 +2,7 @@
 import { besselJ, besselJInfo, besselJPrime, besselJZeros, gamma, gaussLegendre01, mcmahonZero } from '../numerics';
 import type { MountFn } from '../app/params';
 import { Chart, legend, minus, sig } from './chart';
+import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
 const NU_MAX = 10;
 const clampNu = (v: number) => Math.min(NU_MAX, Math.max(0, v));
@@ -22,7 +23,7 @@ export const mountExplorer: MountFn = (el, _props, ctx) => {
       <div class="c"><label for="bj-nu"><span>Order ν</span><span class="num"><input type="number" id="bj-nu" min="0" max="${NU_MAX}" step="any"></span></label><input type="range" class="nur" min="0" max="${NU_MAX}" step="0.01" aria-label="Order nu"></div>
       <div class="quick" role="group" aria-label="Common orders">${[0, 0.5, 1, 2, 2.5, 5, 10].map((v) => `<button type="button" data-nu="${v}">${v === 0.5 ? '½' : v}</button>`).join('')}</div>
       <div class="c"><label for="bj-xmax"><span>Plot range 0 ≤ x ≤</span><span class="num"><input type="number" id="bj-xmax" min="5" max="60" step="1"></span></label><input type="range" class="xmr" min="5" max="60" step="1" aria-label="Plot range"></div>
-      <div class="evalbox"><div class="c" style="padding-top:0"><label for="bj-x"><span>Evaluate at x</span><span class="num"><input type="number" id="bj-x" min="0" max="1000" step="any"></span></label></div>
+      <div class="evalbox">${digitsHtml()}<div class="c" style="padding-top:0"><label for="bj-x"><span>Evaluate at x</span><span class="num"><input type="number" id="bj-x" min="0" max="1000" step="any"></span></label></div>
         <div class="big"></div><dl></dl><p class="note rec"></p></div>
     </div></div>`;
   const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
@@ -84,14 +85,15 @@ export const mountExplorer: MountFn = (el, _props, ctx) => {
     });
     q('.lg').innerHTML = legend(([['s1', 'J<sub>ν</sub>']] as [string, string][]).concat(S.small ? [['sr dash', 'small-x']] : [], S.large ? [['sm dash', 'large-x']] : [], S.nb ? [['s3', 'J<sub>ν±1</sub>']] : []));
     const info = besselJInfo(nu, S.x), d = besselJPrime(nu, S.x);
-    q('.big').innerHTML = `J<sub>${nu}</sub>(${S.x}) = ${sig(info.value, 13)}`;
-    q('dl').innerHTML = `<dt>J′<sub>ν</sub>(x)</dt><dd>${Number.isFinite(d) ? sig(d, 13) : '∞ (0 &lt; ν &lt; 1 at x = 0)'}</dd><dt>Method</dt><dd>${info.method}</dd><dt>Detail</dt><dd>${info.detail}</dd><dt>Accuracy</dt><dd>about 10<sup>−12</sup> absolute (tested)</dd>`;
+    q('.big').innerHTML = `J<sub>${nu}</sub>(${S.x}) = ${sig(info.value, digitsNow())}`;
+    q('dl').innerHTML = `<dt>J′<sub>ν</sub>(x)</dt><dd>${Number.isFinite(d) ? sig(d, digitsNow()) : '∞ (0 &lt; ν &lt; 1 at x = 0)'}</dd><dt>Method</dt><dd>${info.method}</dd><dt>Detail</dt><dd>${info.detail}</dd><dt>Accuracy</dt><dd>about 10<sup>−12</sup> absolute (tested)</dd>`;
     q('.rec').innerHTML = nu >= 1 && S.x > 0
       ? `Recurrence check (10.6.1): J<sub>ν−1</sub> + J<sub>ν+1</sub> − (2ν/x)J<sub>ν</sub> = ${sig(besselJ(nu - 1, S.x) + besselJ(nu + 1, S.x) - ((2 * nu) / S.x) * besselJ(nu, S.x), 2)}`
       : 'Recurrence check needs ν ≥ 1 and x &gt; 0.';
   }
   draw();
-  return () => { unsub(); chart.destroy(); };
+  const undig = bindDigits(q('.evalbox'), () => draw());
+  return () => { unsub(); undig(); chart.destroy(); };
 };
 
 export const mountZeros: MountFn = (el, _props, ctx) => {

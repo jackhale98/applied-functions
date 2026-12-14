@@ -6,6 +6,7 @@ import { kelvinFns as K } from '../numerics';
 import type { MountFn } from '../app/params';
 import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, minus, onTheme, rampAt, readColours, sig, sizeCanvas } from './chart';
 import { observeResize } from '../app/resize';
+import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
 const ro = ([k, v, u, key]: (string | boolean)[]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}${u ? `<small>${u}</small>` : ''}</dd></div>`;
 const fmtHz = (f: number) => (f >= 1e6 ? `${sig(f / 1e6, 3)} MHz` : f >= 1e3 ? `${sig(f / 1e3, 3)} kHz` : `${sig(f, 3)} Hz`);
@@ -21,7 +22,7 @@ export const mountKelvinExplorer: MountFn = (el, _p, ctx) => {
       <label class="toggle"><input type="checkbox" class="dv"><span>Show derivatives ber′, bei′</span></label></figure>
     <figure class="fig"><figcaption><span><b>ber x + i bei x</b> in the complex plane</span><span class="lgd"><span>radius on a log scale</span></span></figcaption><svg class="chart b" role="img" aria-label="Complex-plane spiral"></svg></figure></div>
     <div class="cols2" style="margin-top:6px"><div class="ctl">${ctlHtml({ key: 'x', label: 'Evaluate at x', unit: '', min: 0, max: 60 }, 'ke')}${ctlHtml({ key: 'xm', label: 'Plot range up to', unit: '', min: 2, max: 20 }, 'ke')}</div>
-    <div class="evalbox"><div class="big"></div><dl></dl></div></div>`;
+    <div class="evalbox">${digitsHtml()}<div class="big"></div><dl></dl></div></div>`;
   const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
   const A = new Chart(q('.a'), { h: 260, pick: (v) => { x = +v.toFixed(3); save(); draw(); }, hover: (v) => { const k = K.kelvin(v); return { x: v, pts: [{ y: k.ber, cls: 'dot1' }, { y: k.bei, cls: 'dot1' }], rows: [`x = ${v.toFixed(3)}`, `<i>ber</i> ${sig(k.ber, 5)}`, `<i>bei</i> ${sig(k.bei, 5)}`] }; } }, q('.a').nextElementSibling as HTMLElement);
   const B = new Chart(q('.b'), { h: 260 });
@@ -44,11 +45,12 @@ export const mountKelvinExplorer: MountFn = (el, _p, ctx) => {
     const sp = ks.map(lp), m = Math.max(...sp.map(([a, b]) => Math.max(Math.abs(a), Math.abs(b)))) * 1.1;
     B.set({ xd: [-m, m], yd: [-m, m], xl: 'real part', yl: 'imaginary part', series: [{ pts: sp, cls: 's1' }], dots: x <= xmax ? [{ x: lp(kx)[0], y: lp(kx)[1], cls: 'dotr' }] : [] });
     const k = K.kelvin(x);
-    q('.big').innerHTML = `ber(${x}) = ${sig(k.ber, 12)}<br>bei(${x}) = ${sig(k.bei, 12)}`;
-    q('dl').innerHTML = `<dt>ber′(x)</dt><dd>${sig(k.dber, 12)}</dd><dt>bei′(x)</dt><dd>${sig(k.dbei, 12)}</dd><dt>Method</dt><dd>${x <= K.KELVIN_SERIES_MAX ? 'power series (DLMF 10.65.2 via 10.2.2)' : 'Hankel expansion (DLMF 10.17.3, complex)'}</dd><dt>Accuracy</dt><dd>about 10<sup>−12</sup> of |ber + i bei| (tested)</dd>`;
+    q('.big').innerHTML = `ber(${x}) = ${sig(k.ber, digitsNow())}<br>bei(${x}) = ${sig(k.bei, digitsNow())}`;
+    q('dl').innerHTML = `<dt>ber′(x)</dt><dd>${sig(k.dber, digitsNow())}</dd><dt>bei′(x)</dt><dd>${sig(k.dbei, digitsNow())}</dd><dt>Method</dt><dd>${x <= K.KELVIN_SERIES_MAX ? 'power series (DLMF 10.65.2 via 10.2.2)' : 'Hankel expansion (DLMF 10.17.3, complex)'}</dd><dt>Accuracy</dt><dd>about 10<sup>−12</sup> of |ber + i bei| (tested)</dd>`;
   }
   draw();
-  return () => { A.destroy(); B.destroy(); };
+  const undig = bindDigits(q('.evalbox'), draw);
+  return () => { undig(); A.destroy(); B.destroy(); };
 };
 
 /* ---------------- Skin effect instrument ---------------- */

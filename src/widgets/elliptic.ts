@@ -7,6 +7,7 @@ import { ellip } from '../numerics';
 import type { MountFn } from '../app/params';
 import { Chart, bindCtl, css, ctlHtml, type CtlSpec, legend, onTheme, rampAt, readColours, sig, sizeCanvas } from './chart';
 import { observeResize } from '../app/resize';
+import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
 const ro = ([k, v, u, key]: (string | boolean)[]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}${u ? `<small>${u}</small>` : ''}</dd></div>`;
 const fmtB = (T: number) => { const a = Math.abs(T); return a >= 1 ? `${sig(T, 3)} T` : a >= 1e-3 ? `${sig(T * 1e3, 3)} mT` : `${sig(T * 1e6, 3)} µT`; };
@@ -19,7 +20,7 @@ export const mountEllipticExplorer: MountFn = (el, _p, ctx) => {
   const spec: CtlSpec = { key: 'k', label: 'Modulus k', unit: '', min: 0, max: 0.999999 };
   el.innerHTML = `<div class="cols2">
       <figure class="fig" data-dock="primary"><figcaption><span><b>K(k) and E(k)</b></span>${legend([['s1', 'K, first kind'], ['s2', 'E, second kind']])}</figcaption><div style="position:relative"><svg class="chart a" role="img" aria-label="K and E against k"></svg><div class="tip"></div></div></figure>
-      <div class="ctl">${ctlHtml(spec, 'el')}<div class="evalbox"><div class="big"></div><dl></dl></div></div></div>
+      <div class="ctl">${ctlHtml(spec, 'el')}<div class="evalbox">${digitsHtml()}<div class="big"></div><dl></dl></div></div></div>
     <figure class="fig" style="margin-top:16px"><figcaption><span><b>Arithmetic–geometric mean</b> a and g close in: correct digits per step</span></figcaption><div class="agm"></div></figure>`;
   const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
   const A = new Chart(q('.a'), {
@@ -33,15 +34,16 @@ export const mountEllipticExplorer: MountFn = (el, _p, ctx) => {
     const r = ellip.ellipticKE(k);
     A.set({ xd: [0, 1], yd: [0.8, 4.6], xl: 'k', series: [{ pts: ks.map((x, i) => [x, KE[i].K] as [number, number]), cls: 's1' }, { pts: ks.map((x, i) => [x, KE[i].E] as [number, number]), cls: 's2' }, { pts: [[0, Math.PI / 2], [1, Math.PI / 2]], cls: 'sm dash thin' }],
       dots: [{ x: k, y: Math.min(4.6, r.K), cls: 'dotr' }, { x: k, y: r.E, cls: 'dotr' }], vlines: [{ x: k, cls: 'cross' }] });
-    q('.big').innerHTML = `K(${k}) = ${sig(r.K, 15)}<br>E(${k}) = ${sig(r.E, 15)}`;
-    q('dl').innerHTML = `<dt>Parameter m = k²</dt><dd>${sig(k * k, 8)}</dd><dt>Method</dt><dd>AGM, DLMF 19.8.5–19.8.6 · ${r.steps.length - 1} steps</dd><dt>Accuracy</dt><dd>about 10<sup>−14</sup> relative (tested)</dd>`;
+    q('.big').innerHTML = `K(${k}) = ${sig(r.K, digitsNow())}<br>E(${k}) = ${sig(r.E, digitsNow())}`;
+    q('dl').innerHTML = `<dt>Parameter m = k²</dt><dd>${sig(k * k, digitsNow())}</dd><dt>Method</dt><dd>AGM, DLMF 19.8.5–19.8.6 · ${r.steps.length - 1} steps</dd><dt>Accuracy</dt><dd>about 10<sup>−14</sup> relative (tested)</dd>`;
     q('.agm').innerHTML = `<div class="scroll"><table class="wtable"><thead><tr><th>n</th><th>a<sub>n</sub></th><th>g<sub>n</sub></th><th style="text-align:left;width:40%">agreeing digits</th></tr></thead><tbody>${r.steps.map((s) => {
       const d = s.c === 0 ? 16 : Math.min(16, Math.max(0, -Math.log10(Math.abs(s.c) / s.a)));
       return `<tr><td>${s.n}</td><td>${s.a.toFixed(15)}</td><td>${s.g.toFixed(15)}</td><td style="text-align:left"><span style="display:inline-block;height:10px;border-radius:2px;background:var(--blue);width:${(d / 16) * 78}%"></span> ${d >= 15.9 ? 'full' : d.toFixed(1)}</td></tr>`;
     }).join('')}</tbody></table></div>`;
   }
   draw();
-  return () => A.destroy();
+  const undig = bindDigits(q('.evalbox'), draw);
+  return () => { undig(); A.destroy(); };
 };
 
 /* ---------------- Coil field ---------------- */

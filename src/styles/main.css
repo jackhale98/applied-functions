@@ -250,6 +250,10 @@ select { width: 100%; min-height: 44px; font-size: 16px; padding: 0 8px; border:
 .evalbox dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; margin: 6px 0 0; font-size: 14px; }
 .evalbox dt { color: var(--mute); }
 .evalbox dd { margin: 0; }
+.digits { display: flex; align-items: center; gap: 4px; margin: 0 0 4px; font-size: 13px; color: var(--mute); }
+.digits span { margin-right: 4px; }
+.digits button { min-height: 32px; min-width: 36px; padding: 0 6px; border: 1px solid var(--rule); border-radius: 4px; background: var(--bg); color: var(--ink); cursor: pointer; font: inherit; }
+.digits button[aria-pressed='true'] { border-color: var(--blue); color: var(--blue); font-weight: 600; }
 .wtable { border-collapse: collapse; width: 100%; font-size: 15px; }
 .wtable th, .wtable td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
 .wtable th { font-weight: 500; color: var(--mute); font-size: 14px; }

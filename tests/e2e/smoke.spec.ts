@@ -116,7 +116,8 @@ test('clothoid turn: no transition means a step; a longer transition lowers the 
 test('Fresnel explorer: values, method switch and the link to clothoid paths', async ({ page }) => {
   await page.goto('./#/t/fresnel-integrals?fx=1');
   const w = page.locator('.widget[data-widget="fresnel-explorer"]');
-  await expect(w.locator('.big')).toContainText('0.779893400376823'); // C(1)
+  await expect(w.locator('.big')).toContainText('C(1) = 0.779893'); // C(1), default 6 digits
+  await expect(w.locator('.big')).not.toContainText('0.7798934');
   await expect(w.locator('dl')).toContainText('power series');
   await w.locator('.quick button', { hasText: '3' }).click();
   await expect(w.locator('dl')).toContainText('continued fraction');
@@ -130,12 +131,18 @@ test('Fresnel explorer: values, method switch and the link to clothoid paths', a
 test('error-function explorer: values, method switch, URL state', async ({ page }) => {
   await page.goto('./#/t/error-function?ex=0.5');
   const w = page.locator('.widget[data-widget="erf-explorer"]');
-  await expect(w.locator('.big')).toContainText('0.520499877813047'); // erf(0.5)
+  await expect(w.locator('.big')).toContainText('erf(0.5) = 0.520500'); // 6 digits by default, trailing zeros kept
+  await w.locator('.digits button', { hasText: '15' }).click();
+  await expect(w.locator('.digits button', { hasText: '15' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(w.locator('.big')).toContainText('0.520499877813047'); // erf(0.5) in full
   await expect(w.locator('dl')).toContainText('power series');
   await w.locator('.quick button', { hasText: '3' }).click();
   await expect(w.locator('dl')).toContainText('continued fraction');
   await expect(w.locator('.big')).toContainText('2.20904969985854'); // erfc(3) = 2.209…e-5
   await expect(page).toHaveURL(/ex=3/, { timeout: 2000 });
+  // the digits choice is remembered on other explorers
+  await page.goto('./#/t/fresnel-integrals?fx=1');
+  await expect(page.locator('.widget[data-widget="fresnel-explorer"] .big')).toContainText('0.779893400376823');
 });
 
 test('thick-body heating: switching the surface condition swaps controls and updates the readouts', async ({ page }) => {
