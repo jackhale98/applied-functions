@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
-  page.on('pageerror', (e) => { throw e; });
+  // WebKit reports an aborted service-worker fetch during reload as a page error; it is not an app error.
+  page.on('pageerror', (e) => { if (/sw\.js due to access control/.test(e.message)) return; throw e; });
 });
 
 test('home → search → application → function reference → back keeps state', async ({ page }) => {
