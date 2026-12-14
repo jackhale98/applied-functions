@@ -152,13 +152,16 @@ test('thick-body heating: switching the surface condition swaps controls and upd
   await expect(w.locator('#si-mat')).toHaveValue('conc');
 });
 
-test('step design: dragging the pole updates the verdict', async ({ page }) => {
+test('step design: dragging the pole updates the verdict', async ({ page, hasTouch }) => {
   await page.goto('./#/t/step-response');
   const w = page.locator('.widget[data-widget="step-design"]');
   const before = await w.locator('.verdict dd').first().textContent();
-  const box = (await w.locator('svg.splane').boundingBox())!;
-  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.45);
-  await page.mouse.down(); await page.mouse.up();
+  const plane = w.locator('svg.splane');
+  await plane.scrollIntoViewIfNeeded(); // WebKit drops input aimed at points outside the viewport
+  const box = (await plane.boundingBox())!;
+  const x = box.x + box.width * 0.2, y = box.y + box.height * 0.45;
+  if (hasTouch) await page.touchscreen.tap(x, y); // phones: a finger, as a reader would use it
+  else { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.up(); }
   await expect(w.locator('.verdict dd').first()).not.toHaveText(before!);
 });
 

@@ -5,6 +5,7 @@
 import { motor as Mo, osc } from '../numerics';
 import type { MountFn } from '../app/params';
 import { Chart, bindCtl, css, ctlHtml, type CtlSpec, legend, minus, onTheme, readColours, sig, sizeCanvas } from './chart';
+import { observeResize } from '../app/resize';
 
 const tick = (tmax: number) => (tmax < 1 ? { d: 1e-3, u: 'ms' } : { d: 1, u: 's' });
 const fmtT = (t: number) => (!Number.isFinite(t) ? '—' : t < 1 ? `${sig(t * 1e3, 3)} ms` : `${sig(t, 3)} s`);
@@ -75,7 +76,7 @@ export const mountMotor: MountFn = (el, _p, ctx) => {
     g.fillStyle = css(COL.ink); g.font = '600 14px "IBM Plex Sans", sans-serif'; g.fillText(`${sig(R.i[i], 3)} A`, bx, by0 - 4 < 12 ? 12 : by0 - 4);
     g.fillStyle = css(COL.mute); g.font = '12px "IBM Plex Sans", sans-serif'; g.fillText('current', bx, by1 + 14);
   }
-  const roC = new ResizeObserver(drawDial); roC.observe(dial);
+  const roC = observeResize(dial, drawDial);
   const offTheme = onTheme(() => { COL = readColours(); drawDial(); });
 
   /* playback */
@@ -186,7 +187,7 @@ export const mountStepDesign: MountFn = (el, _p, ctx) => {
   svg.addEventListener('pointermove', (e) => { if (drag) move(e); });
   svg.addEventListener('pointerup', () => { drag = false; save(); });
   function move(e: PointerEvent) { const d = toData(e); S.sg = Math.min(-0.02, d.x); S.wd = Math.max(0, Math.abs(d.y)); draw(); }
-  const roS = new ResizeObserver(drawPlane); roS.observe(svg);
+  const roS = observeResize(svg, drawPlane);
   function draw() {
     const wn = Math.hypot(S.sg, S.wd), sys = { wn, zeta: -S.sg / wn }, m = osc.metrics(sys);
     drawPlane();

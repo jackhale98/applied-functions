@@ -6,6 +6,7 @@
 import { fresnelFns as F } from '../numerics';
 import type { MountFn } from '../app/params';
 import { Chart, bindCtl, css, ctlHtml, type CtlSpec, legend, onTheme, readColours, sig, sizeCanvas } from './chart';
+import { observeResize } from '../app/resize';
 
 const ro = ([k, v, u, key]: (string | boolean)[]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}${u ? `<small>${u}</small>` : ''}</dd></div>`;
 const DEG = Math.PI / 180;
@@ -71,7 +72,7 @@ export const mountFresnelExplorer: MountFn = (el, _p, ctx) => {
   sp.addEventListener('pointerdown', (e) => { drag = true; try { sp.setPointerCapture(e.pointerId); } catch { /* */ } pickAt(e); });
   sp.addEventListener('pointermove', (e) => { if (drag) pickAt(e); });
   sp.addEventListener('pointerup', () => { drag = false; });
-  const roS = new ResizeObserver(drawSpiral); roS.observe(sp);
+  const roS = observeResize(sp, drawSpiral);
   const off = onTheme(() => { COL = readColours(); drawSpiral(); });
   function draw() {
     const r = F.fresnel(x);
@@ -194,7 +195,7 @@ export const mountClothoidTurn: MountFn = (el, _p, ctx) => {
       g.font = '12px "IBM Plex Sans", sans-serif'; g.fillText('R', (X(cx) + X(mid.x)) / 2 + 4, (Y(cy) + Y(mid.y)) / 2);
     }
   }
-  const roP = new ResizeObserver(drawPlan); roP.observe(plan);
+  const roP = observeResize(plan, drawPlan);
   const off = onTheme(() => { COL = readColours(); drawPlan(); });
 
   function update() {

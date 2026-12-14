@@ -1,4 +1,5 @@
 /* Lightweight SVG line chart and shared formatting/colour helpers for widgets. */
+import { observeResize, type ResizeHandle } from '../app/resize';
 
 export const $ = <T extends HTMLElement = HTMLElement>(root: ParentNode, sel: string) => root.querySelector(sel) as T;
 export const minus = (s: string | number) => String(s).replace(/-/g, '−');
@@ -97,10 +98,10 @@ let uid = 0;
 export class Chart {
   svg: SVGSVGElement; tip: HTMLElement | null; data: ChartData | null = null;
   private sc: { sx: (x: number) => number; sy: (y: number) => number; m: { l: number; r: number; t: number; b: number }; W: number; H: number; x0: number; x1: number } | null = null;
-  private hov: SVGGElement | null = null; private drag = false; private ro: ResizeObserver; private id = `c${++uid}`;
+  private hov: SVGGElement | null = null; private drag = false; private ro: ResizeHandle; private id = `c${++uid}`;
   constructor(svg: SVGSVGElement, private cfg: ChartCfg = {}, tip?: HTMLElement | null) {
     this.svg = svg; this.tip = tip ?? null;
-    this.ro = new ResizeObserver(() => this.draw()); this.ro.observe(svg);
+    this.ro = observeResize(svg, () => this.draw());
     svg.addEventListener('pointermove', (e) => { if (this.drag) this.pickAt(e); this.hover(e); });
     svg.addEventListener('pointerdown', (e) => {
       if (cfg.pick) { this.drag = true; try { svg.setPointerCapture(e.pointerId); } catch { /* ignore */ } this.pickAt(e); }

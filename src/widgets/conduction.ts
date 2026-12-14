@@ -9,6 +9,7 @@ import { MATERIALS } from './materials';
 import {
   Chart, type Colours, bindCtl, css, ctlHtml, type CtlSpec, fT, fTime, legend, minus, niceTicks, onTheme, rampAt, readColours, sig, sizeCanvas, timeUnit,
 } from './chart';
+import { observeResize } from '../app/resize';
 
 type G = C.Geometry;
 export const NR = 161;
@@ -115,7 +116,7 @@ export function heroFigure(cv: HTMLCanvasElement): () => void {
       ctx.fillText(['Wall', 'Cylinder', 'Sphere'][i], x + size / 2, y + size + 20 * dpr);
     });
   };
-  const ro = new ResizeObserver(draw); ro.observe(cv);
+  const ro = observeResize(cv, draw);
   const off = onTheme(draw);
   return () => { ro.disconnect(); off(); };
 }
@@ -310,7 +311,7 @@ export const mount: MountFn = (el, props, ctx) => {
   });
   heat.addEventListener('pointerleave', () => (heat.nextElementSibling as HTMLElement).classList.remove('on'));
   heat.addEventListener('pointerdown', (e) => { const p = heatAt(e); if (p && R) { stop(); setT(p.fx * R.tmax); } });
-  const ro = new ResizeObserver(() => { drawXs(); drawHeat(); }); ro.observe(xs); ro.observe(heat);
+  const ro = observeResize([xs, heat], () => { drawXs(); drawHeat(); });
   const offTheme = onTheme(() => { COL = readColours(); drawXs(); drawHeat(); });
 
   /* update */

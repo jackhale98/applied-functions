@@ -5,6 +5,7 @@
 import { kelvinFns as K } from '../numerics';
 import type { MountFn } from '../app/params';
 import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, minus, onTheme, rampAt, readColours, sig, sizeCanvas } from './chart';
+import { observeResize } from '../app/resize';
 
 const ro = ([k, v, u, key]: (string | boolean)[]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}${u ? `<small>${u}</small>` : ''}</dd></div>`;
 const fmtHz = (f: number) => (f >= 1e6 ? `${sig(f / 1e6, 3)} MHz` : f >= 1e3 ? `${sig(f / 1e3, 3)} kHz` : `${sig(f, 3)} Hz`);
@@ -107,7 +108,7 @@ export const mountSkin: MountFn = (el, _p, ctx) => {
     tip.innerHTML = `r = ${fmtLen(r * cur.a)}<br>|J|/|J<sub>a</sub>| = ${c.mag.toFixed(3)}`; tip.style.left = `${e.clientX - b.left}px`; tip.style.top = `${e.clientY - b.top}px`; tip.classList.add('on');
   });
   xs.addEventListener('pointerleave', () => (xs.nextElementSibling as HTMLElement).classList.remove('on'));
-  const roX = new ResizeObserver(drawXs); roX.observe(xs);
+  const roX = observeResize(xs, drawXs);
   const off = onTheme(() => { COL = readColours(); drawXs(); });
 
   function update() {

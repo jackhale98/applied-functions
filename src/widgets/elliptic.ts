@@ -6,6 +6,7 @@
 import { ellip } from '../numerics';
 import type { MountFn } from '../app/params';
 import { Chart, bindCtl, css, ctlHtml, type CtlSpec, legend, onTheme, rampAt, readColours, sig, sizeCanvas } from './chart';
+import { observeResize } from '../app/resize';
 
 const ro = ([k, v, u, key]: (string | boolean)[]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}${u ? `<small>${u}</small>` : ''}</dd></div>`;
 const fmtB = (T: number) => { const a = Math.abs(T); return a >= 1 ? `${sig(T, 3)} T` : a >= 1e-3 ? `${sig(T * 1e3, 3)} mT` : `${sig(T * 1e6, 3)} µT`; };
@@ -129,7 +130,7 @@ export const mountCoilField: MountFn = (el, _p, ctx) => {
   map.addEventListener('pointermove', (e) => { if (drag) move(e); });
   map.addEventListener('pointerup', () => { drag = false; save(); });
   function move(e: PointerEvent) { const p = fromEvent(e); S.sr = +p.rho.toFixed(2); S.sz = +p.z.toFixed(2); drawMap(); update(); }
-  const roM = new ResizeObserver(() => { if (base) drawMap(); else recompute(); }); roM.observe(map);
+  const roM = observeResize(map, () => { if (base) drawMap(); else recompute(); });
   const off = onTheme(() => { COL = readColours(); recompute(); });
 
   function update() {
@@ -214,7 +215,7 @@ export const mountPendulum: MountFn = (el, _p, ctx) => {
     raf = requestAnimationFrame(step);
   });
   icon(false);
-  const roP = new ResizeObserver(drawPen); roP.observe(pen);
+  const roP = observeResize(pen, drawPen);
   const off = onTheme(() => { COL = readColours(); drawPen(); });
   const degs = Array.from({ length: 179 }, (_, i) => i + 1);
   const ratio = degs.map((d) => ellip.pendulumPeriod(d * DEG, 1, 1) / ellip.smallAnglePeriod(1, 1));

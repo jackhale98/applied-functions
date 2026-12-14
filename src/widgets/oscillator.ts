@@ -10,6 +10,7 @@
 import { osc } from '../numerics';
 import type { MountFn } from '../app/params';
 import { Chart, type ChartData, bindCtl, css, ctlHtml, type CtlSpec, legend, minus, onTheme, readColours, sig, sizeCanvas } from './chart';
+import { observeResize } from '../app/resize';
 
 type Sys = osc.Sys;
 const pts = (n: number, f: (i: number) => [number, number]) => Array.from({ length: n }, (_, i) => f(i));
@@ -197,7 +198,7 @@ export const mountOscillator: MountFn = (el, props, ctx) => {
       }
     }
   }
-  const ro = new ResizeObserver(drawSchematic); ro.observe(sch);
+  const ro = observeResize(sch, drawSchematic);
   const offTheme = onTheme(() => { COL = readColours(); drawSchematic(); });
 
   /* playback */
