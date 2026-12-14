@@ -79,18 +79,23 @@ export function enableDock(w: HTMLElement): () => void {
     for (const el of items) {
       const want = list.includes(el);
       if (want && !homes.has(el)) {
-        const ph = document.createElement('div');
+        // The placeholder takes the figure's full box, margins included, so nothing below it moves.
+        const cs = getComputedStyle(el), ph = document.createElement('div');
         ph.className = 'dock-ph';
-        ph.style.height = `${el.offsetHeight}px`;
+        ph.style.height = `${el.getBoundingClientRect().height}px`;
+        ph.style.margin = cs.margin;
         el.replaceWith(ph);
         homes.set(el, ph);
       } else if (!want && homes.has(el)) {
         homes.get(el)!.replaceWith(el);
         homes.delete(el);
+        redraw(el); // back at full size now, not a frame later, so the page does not shrink and grow again
       }
     }
-    for (const el of list) body.appendChild(el); // order: chosen first
+    for (const el of list) { body.appendChild(el); redraw(el); } // order: chosen first
   }
+  /** Charts size themselves on the next animation frame after a resize; ask them to do it now. */
+  const redraw = (el: HTMLElement) => el.querySelectorAll('svg.chart').forEach((s) => s.dispatchEvent(new Event('af:redraw')));
   function refresh() {
     clearTimeout(outTimer);
     if (active) {

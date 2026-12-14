@@ -102,6 +102,7 @@ export class Chart {
   constructor(svg: SVGSVGElement, private cfg: ChartCfg = {}, tip?: HTMLElement | null) {
     this.svg = svg; this.tip = tip ?? null;
     this.ro = observeResize(svg, () => this.draw());
+    svg.addEventListener('af:redraw', () => this.draw()); // the pinned-plot dock moves figures and needs their new size at once
     svg.addEventListener('pointermove', (e) => { if (this.drag) this.pickAt(e); this.hover(e); });
     svg.addEventListener('pointerdown', (e) => {
       if (cfg.pick) { this.drag = true; try { svg.setPointerCapture(e.pointerId); } catch { /* ignore */ } this.pickAt(e); }

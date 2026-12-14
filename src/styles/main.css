@@ -141,6 +141,9 @@ article .eq .tex { overflow-x: auto; overflow-y: hidden; padding: 2px 0; positio
 /* KaTeX's hidden MathML copy is absolutely positioned; anchor it to its own formula so WebKit does not count it
    towards the page's scroll width when a formula is wider than a phone */
 article .katex { position: relative; }
+/* Safari still lays the hidden MathML of an inline formula out at full width; clip the article sideways (clip, unlike
+   hidden, keeps position: sticky working) so it cannot widen the page */
+main article { overflow-x: clip; }
 article .katex-display { overflow-x: auto; overflow-y: hidden; position: relative; }
 article .eq .eqref { display: block; text-align: right; font-size: calc(13px * var(--fs)); color: var(--mute); }
 article .katex-display { margin: 0.4em 0; }
@@ -226,7 +229,7 @@ a[data-dlmf] { font-family: var(--sans); font-size: 0.88em; }
 .pair, .cols2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 28px; align-items: start; }
 .pair { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
 @media (max-width: 700px) { .pair, .cols2 { grid-template-columns: minmax(0, 1fr); } }
-.fig { position: relative; margin: 0; }
+.fig { position: relative; margin: 0; display: flow-root; } /* flow-root keeps the caption's margin inside the box, so the pinned-plot placeholder can copy its exact size */
 .fig figcaption { font-size: calc(14px * var(--fs)); color: var(--mute); margin: 2px 0 6px; display: flex; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; }
 .fig figcaption b { color: var(--ink); font-weight: 500; }
 .fig svg[id], .fig svg.chart { display: block; width: 100%; overflow: visible; touch-action: pan-y; }

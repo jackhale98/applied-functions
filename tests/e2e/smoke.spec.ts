@@ -372,6 +372,28 @@ test('phone: nothing floats until the reader pins the plot', async ({ page, isMo
   await expect(page.locator('.dock-ph')).toHaveCount(0);
 });
 
+test('phone: pinning and unpinning a plot does not move the rest of the page', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'dock is for narrow screens');
+  await page.goto('./#/t/cantilever-natural-frequencies');
+  await page.evaluate(() => localStorage.setItem('af-pin-plots', '1'));
+  await page.reload();
+  await expect(page.locator('.widget-loading')).toHaveCount(0);
+  await page.waitForTimeout(300);
+  const ctl = page.locator('.widget .ctl');
+  const docTop = () => ctl.evaluate((c) => c.getBoundingClientRect().top + window.scrollY); // position on the page, independent of scrolling
+  const h = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const top0 = await docTop(), h0 = await h();
+  await ctl.evaluate((c) => window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY + 80));
+  await expect(page.locator('.dock')).toBeVisible();
+  await page.waitForTimeout(400);
+  expect(Math.abs((await docTop()) - top0)).toBeLessThanOrEqual(1); // the placeholder keeps the full height, margins included
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.locator('.dock')).toBeHidden();
+  await page.waitForTimeout(500); // the figure has gone home
+  expect(Math.abs((await docTop()) - top0)).toBeLessThanOrEqual(1);
+  expect(Math.abs((await h()) - h0)).toBeLessThanOrEqual(1); // and is back at full size, not the dock's compact height
+});
+
 test('phone: plots stay pinned while scrolling through the controls', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'dock is for narrow screens');
   await page.goto('./#/t/cylinder-conduction');
