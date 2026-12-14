@@ -23,25 +23,33 @@ export function topicItem(lib: Library, t: IndexEntry, showArea = false): string
 }
 
 /* ---------------- home ---------------- */
+/** Most recently added pages, newest first (kept by hand when pages ship). */
+const RECENT = ['kaiser-window-filter', 'annular-fin', 'modified-bessel', 'straight-fin', 'beam-equation', 'hyperbolic-functions', 'cantilever-natural-frequencies', 'root-finding'];
+const REPO = 'https://github.com/jackhale98/applied-functions';
+
 export function homeView(lib: Library): string {
-  const apps = lib.index.topics.filter((t) => t.type === 'application');
+  const topics = lib.index.topics, live = topics.filter((t) => t.live);
+  const apps = topics.filter((t) => t.type === 'application');
+  const liveApps = live.filter((t) => t.type === 'application'), liveLib = live.filter((t) => t.type !== 'application');
+  const chapters = lib.index.coverage.filter((c) => c.live).length;
+  const card = (t: IndexEntry) => `<li><a href="${topicHref(t.id)}">${glyphSvg(t.glyph, 240, 80)}<b>${fmt(t.short ?? t.title)}</b><span>${esc(TYPE_LABEL[t.type])}</span></a></li>`;
   const areas = lib.index.taxonomy.domains.map((d) => {
-    const inD = apps.filter((t) => t.domains.includes(d.id));
-    const groups = d.groups.map((g) => {
-      const n = inD.filter((t) => t.group === g), live = n.filter((t) => t.live).length;
-      return `<span>${esc(g)} <span class="mute">${live ? `<b style="color:var(--blue)">${live} live</b> · ` : ''}${n.length - live} planned</span></span>`;
-    }).join('');
-    return `<li><div><h3><a href="#/d/${d.id}">${esc(d.title)}</a></h3><p class="sum">${esc(d.summary)}</p></div><div class="gs">${groups}</div></li>`;
+    const inD = apps.filter((t) => t.domains[0] === d.id), on = inD.filter((t) => t.live), planned = inD.length - on.length;
+    const also = liveApps.filter((t) => t.domains.includes(d.id) && t.domains[0] !== d.id);
+    const links = [...on, ...also].map((t) => `<li><a href="${topicHref(t.id)}">${fmt(t.short ?? t.title)}</a></li>`).join('');
+    return `<li class="area"><h3><a href="#/d/${d.id}">${esc(d.title)}</a></h3><p class="sum">${esc(d.summary)}</p>
+      ${links ? `<ul class="alinks">${links}</ul>` : '<p class="mute small">Nothing live yet.</p>'}
+      <a class="more" href="#/d/${d.id}">${planned ? `${planned} more planned · ` : ''}all of ${esc(d.title.toLowerCase())} →</a></li>`;
   }).join('');
-  const live = lib.index.topics.filter((t) => t.live);
-  const tries = ['quenching a steel bar', 'motor winding heating', 'skin effect', 'blood flow', 'Bessel zeros', 'robot path planning'];
+  const recent = RECENT.map((id) => lib.byId.get(id)).filter((t): t is IndexEntry => !!t && t.live);
+  const tries = ['quenching a steel bar', 'heat sink fin', 'beam vibration', 'digital filter design', 'skin effect', 'blood flow', 'robot path planning'];
   return `<section class="hero">
     <div>
       <h1>What are you trying to work out?</h1>
-      <p>Start from an engineering problem. Each one shows the model, lets you change it, and links to the functions and methods behind the answer.</p>
+      <p>Start from an engineering problem. Each page shows the model, lets you change it, and links to the functions and methods behind the answer.</p>
       <div class="bigsearch" role="search">
         <svg class="searchico" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="1.6"/></svg>
-        <input id="q2" type="search" placeholder="Describe the problem, e.g. cooling a shaft" autocomplete="off" aria-label="Describe your problem" aria-controls="qres2" aria-expanded="false">
+        <input id="q2" type="search" placeholder="e.g. cooling a shaft" autocomplete="off" aria-label="Describe your problem" aria-controls="qres2" aria-expanded="false">
         <div class="qres" id="qres2" role="listbox"></div>
       </div>
       <div class="tries" aria-label="Example searches">${tries.map((t) => `<button type="button" data-try="${esc(t)}">${esc(t)}</button>`).join('')}</div>
@@ -49,11 +57,31 @@ export function homeView(lib: Library): string {
     <figure class="heroFig"><canvas id="heroCanvas" aria-label="Wall, cylinder and sphere cross-sections coloured by temperature during cooling"></canvas>
       <figcaption>One equation, three shapes: a wall, a cylinder and a sphere at the same Fourier number. The functions differ: cosines, Bessel J<sub>0</sub>, and sin x/x.</figcaption></figure>
   </section>
-  <h2>Problem areas</h2>
-  <ul class="areas">${areas}</ul>
+  <ul class="stats" aria-label="What is here">
+    <li><b>${liveApps.length}</b><span>problems you can work</span></li>
+    <li><b>${liveLib.length}</b><span>functions, equations and methods</span></li>
+    <li><a href="#/coverage"><b>${chapters}</b><span>of 36 DLMF chapters covered, every equation number checked</span></a></li>
+    <li><b>${apps.length - liveApps.length + topics.filter((t) => t.type !== 'application' && !t.live).length}</b><span>more topics planned</span></li>
+  </ul>
+  <h2>New</h2>
+  <ul class="tiles recent">${recent.map(card).join('')}</ul>
+  <h2>Start from a problem</h2>
+  <ul class="areas2">${areas}</ul>
   <a class="mapcta" href="#/map"><span><b>Map of connections</b><span class="mute">See which functions link problems across fields, including fields outside engineering.</span></span><span aria-hidden="true">→</span></a>
-  <h2>Pages you can use now</h2>
-  <ul class="tiles">${live.map((t) => `<li><a href="${topicHref(t.id)}">${glyphSvg(t.glyph, 240, 96)}<b>${fmt(t.short ?? t.title)}</b><span>${esc(TYPE_LABEL[t.type])}</span></a></li>`).join('')}</ul>`;
+  <h2>The mathematics</h2>
+  <p class="mute" style="margin:0 0 6px">Each function page explains what it is, where it comes from in engineering, and how it is computed here, with an explorer.</p>
+  <ul class="tiles small">${liveLib.map(card).join('')}</ul>
+  <p style="margin-top:10px"><a href="#/library">The whole library, with what is planned →</a></p>
+  <section class="checked">
+    <h2>How the numbers are checked</h2>
+    <ul class="keyline">
+      <li><b>Reference values</b>the special functions are compared with mpmath at 40–60 significant digits, across their whole range, not just friendly points</li>
+      <li><b>A second method</b>each application is checked against an independent calculation: finite differences or elements, direct integration, or the governing equation itself</li>
+      <li><b>Quoted numbers</b>worked examples and stated limits are pinned by tests that fail if they stop being true</li>
+      <li><b>Independent review</b>each page is read by a reviewer that re-derives the formulas, recomputes the numbers in its own code and checks every DLMF equation number on dlmf.nist.gov</li>
+    </ul>
+    <p class="small mute">Code, tests and content: <a href="${REPO}">github.com/jackhale98/applied-functions</a>.</p>
+  </section>`;
 }
 
 /* ---------------- domain ---------------- */

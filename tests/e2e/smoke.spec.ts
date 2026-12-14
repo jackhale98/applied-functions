@@ -271,6 +271,33 @@ test('Kaiser filter: the vibration preset needs 74 taps and lands just short; th
   await expect(page).toHaveURL(/mg=1/, { timeout: 2000 });
 });
 
+test('header: the full name fits beside the icon buttons, and search opens as a popup', async ({ page }) => {
+  await page.goto('./#/');
+  const brand = (await page.locator('.brand').boundingBox())!, btn = (await page.locator('#searchBtn').boundingBox())!;
+  expect(brand.x + brand.width).toBeLessThanOrEqual(btn.x);
+  await expect(page.locator('.brand')).toContainText('Applied Functions');
+  await page.locator('#searchBtn').click();
+  await expect(page.locator('#searchPop')).toBeVisible();
+  await expect(page.locator('#q')).toBeFocused();
+  await page.locator('#q').fill('annular');
+  await expect(page.locator('#qres a').first()).toContainText('Annular fin');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#searchPop')).toBeHidden();
+  await page.locator('#searchBtn').click();
+  await page.locator('#q').fill('kaiser');
+  await page.locator('#qres a', { hasText: 'Kaiser' }).first().click();
+  await expect(page).toHaveURL(/kaiser-window-filter/);
+  await expect(page.locator('#searchPop')).toBeHidden();
+});
+
+test('home: stats, new pages and problem areas link to live pages', async ({ page }) => {
+  await page.goto('./#/');
+  await expect(page.locator('.stats li').first()).toContainText('problems you can work');
+  await expect(page.locator('.tiles.recent a').first()).toHaveAttribute('href', /kaiser-window-filter/);
+  await page.locator('.areas2 a', { hasText: 'Straight fin' }).click();
+  await expect(page.locator('.widget[data-widget="straight-fin"]')).toBeVisible();
+});
+
 test('step design: dragging the pole updates the verdict', async ({ page, hasTouch }) => {
   await page.goto('./#/t/step-response');
   const w = page.locator('.widget[data-widget="step-design"]');

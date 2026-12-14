@@ -232,7 +232,8 @@ export async function boot() {
   search = buildSearch(lib);
   chapterSearch = buildChapterSearch(lib);
   router = new Router(render);
-  attachSearch($('q') as HTMLInputElement, $('qres'), search, lib, navigate);
+  const closeSearch = initSearchPopup();
+  attachSearch($('q') as HTMLInputElement, $('qres'), search, lib, (h) => { closeSearch(); navigate(h); });
   // Intercept in-app links so navigation records where the user came from.
   document.addEventListener('click', (e) => {
     const a = (e.target as HTMLElement).closest('a[href^="#/"]') as HTMLAnchorElement | null;
@@ -241,4 +242,30 @@ export async function boot() {
     navigate(a.getAttribute('href')!);
   });
   router.start();
+}
+
+/** Header search: an icon button that opens a dialog with the search box. "/" or Ctrl/⌘-K opens it; Esc, the close
+ *  button, a tap outside the panel or choosing a result closes it. */
+function initSearchPopup(): () => void {
+  const pop = $('searchPop'), btn = $('searchBtn'), input = $('q') as HTMLInputElement;
+  const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+  const open = () => {
+    if (!pop.hidden) return;
+    pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); document.documentElement.classList.add('noscroll');
+    input.focus(); input.select();
+    if (input.value.trim()) input.dispatchEvent(new Event('input'));
+  };
+  const close = () => {
+    if (pop.hidden) return;
+    pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.documentElement.classList.remove('noscroll');
+  };
+  btn.addEventListener('click', open);
+  $('searchClose').addEventListener('click', () => { close(); btn.focus(); });
+  pop.addEventListener('pointerdown', (e) => { if (e.target === pop) close(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !pop.hidden) { e.preventDefault(); close(); btn.focus(); }
+    else if (pop.hidden && ((e.key === '/' && !typing(e.target)) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k'))) { e.preventDefault(); open(); }
+  });
+  window.addEventListener('hashchange', close);
+  return close;
 }
