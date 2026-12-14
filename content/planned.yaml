@@ -5,26 +5,6 @@
 # "Bessel function" article (CC BY-SA 4.0); wording here is original.
 
 # ---------------- Thermal ----------------
-- id: convective-cooling-biot
-  glyph: cos
-  title: Cooling with surface convection (finite Biot number)
-  type: application
-  domains: [thermal]
-  group: Transient conduction
-  summary: Surface exchanges heat through a coefficient h; decay rates are roots of transcendental equations such as λ tan λ = Bi.
-  keywords: [Biot number, convection, Heisler chart, quench, air cooling]
-  facets: { equation: [diffusion], geometry: [slab, cylinder, sphere] }
-  relations: [{ type: generalization-of, target: plane-wall-conduction }, { type: uses, target: root-finding }]
-- id: lumped-capacitance
-  glyph: exp-decay
-  title: Lumped-capacitance cooling
-  type: application
-  domains: [thermal]
-  group: Transient conduction
-  summary: When internal conduction is fast compared with surface exchange (small Biot number), temperature decays exponentially with one time constant.
-  keywords: [time constant, thermocouple response, small Biot number, Newton cooling]
-  facets: { equation: [ode1], geometry: [lumped] }
-  relations: [{ type: uses, target: exponential-function }, { type: special-case-of, target: convective-cooling-biot }]
 - id: steady-pipe-wall
   glyph: log
   title: Steady conduction through a pipe wall

@@ -56,7 +56,7 @@ test('domain page filters by geometry', async ({ page }) => {
 });
 
 test('every live page renders math and mounts its widgets', async ({ page }) => {
-  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction']) {
+  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance']) {
     await page.goto(`./#/t/${id}`);
     await expect(page.locator('article .katex').first()).toBeVisible();
     await expect(page.locator('.widget-loading')).toHaveCount(0);
@@ -170,6 +170,22 @@ test('spherical Bessel explorer: method follows n and x, and the upward-recurren
   const x = w.locator('#sb-x-n'); await x.fill('10'); await x.dispatchEvent('change');
   await expect(w.locator('dl')).toContainText('upward recurrence');
   await expect(w.locator('dl')).toContainText('agrees');
+});
+
+test('convective cooling: the quench preset has Bi ≈ 2.78; the lumped page opens on a small Bi; the root explorer follows Bi', async ({ page }) => {
+  await page.goto('./#/t/convective-cooling-biot');
+  const w = page.locator('.widget[data-widget="biot-cooling"]');
+  await expect(w.locator('.key4 dd').first()).toHaveText('2.78'); // 5000 × 0.025 / 45
+  await w.locator('#bc-g').selectOption('sphere');
+  await expect(page).toHaveURL(/g=sphere/, { timeout: 2000 });
+  const r = page.locator('.widget[data-widget="biot-roots"]');
+  await expect(r.locator('.tb tbody tr').first()).toContainText('0.860334'); // wall, Bi = 1
+  const bi = r.locator('#br-bi-n'); await bi.fill('100'); await bi.dispatchEvent('change');
+  await expect(r.locator('.tb tbody tr').first()).toContainText('1.555245'); // approaches π/2 as Bi grows
+  await page.goto('./#/t/lumped-capacitance');
+  const l = page.locator('.widget[data-widget="biot-cooling"]');
+  await expect(l.locator('.key4 dd').first()).toContainText('10'); // Bi on V/A ≈ 9.3 × 10⁻⁵
+  await expect(l.locator('.key4 dd').nth(1)).toContainText('24.9 s'); // τ = ρcD/(6h) = 24.86 s
 });
 
 test('step design: dragging the pole updates the verdict', async ({ page, hasTouch }) => {

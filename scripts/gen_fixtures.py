@@ -132,3 +132,30 @@ mp.mp.dps = 40
 with open("src/numerics/__fixtures__/reference.json", "w") as f_:
     json.dump(out, f_)
 print("spherical bessel fixtures:", len(sb), {k: v[:2] for k, v in zs.items()})
+
+# ---- Convective-surface eigenvalues (appended): first 3 roots for each geometry and Bi ----
+mp.mp.dps = 40
+bev = []
+for g in ["slab", "cylinder", "sphere"]:
+    for Bi in [0.01, 0.1, 1, 10, 100]:
+        B = mp.mpf(Bi)
+        if g == "slab": f = lambda l: l * mp.sin(l) - B * mp.cos(l); br = lambda n: ((n - 1) * mp.pi, (n - mp.mpf(1)/2) * mp.pi)
+        elif g == "sphere": f = lambda l: (1 - B) * mp.sin(l) - l * mp.cos(l); br = lambda n: ((n - 1) * mp.pi, n * mp.pi)
+        else:
+            f = lambda l: l * mp.besselj(1, l) - B * mp.besselj(0, l)
+            br = lambda n: (mp.besseljzero(1, n - 1) if n > 1 else mp.mpf(0), mp.besseljzero(0, n))
+        roots = []
+        for n in (1, 2, 3):
+            lo, hi = br(n)
+            lo = lo + mp.mpf('1e-30') if lo == 0 else lo
+            flo = f(lo)
+            for _ in range(160):  # plain bisection at 40 digits: slow but independent of the library's solver
+                mid = (lo + hi) / 2; fm = f(mid)
+                if (fm < 0) == (flo < 0): lo, flo = mid, fm
+                else: hi = mid
+            roots.append(float((lo + hi) / 2))
+        bev.append([g, Bi, roots])
+out["biot_eigen"] = bev
+with open("src/numerics/__fixtures__/reference.json", "w") as f_:
+    json.dump(out, f_)
+print("biot eigen fixtures:", len(bev), bev[5])

@@ -27,5 +27,7 @@ export const WIDGET_NAMES = [
   'erf-explorer',
   'semi-infinite',
   'sph-bessel-explorer',
+  'biot-cooling',
+  'biot-roots',
 ] as const;
 export type WidgetName = (typeof WIDGET_NAMES)[number];

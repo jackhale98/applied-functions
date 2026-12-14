@@ -30,4 +30,6 @@ export const WIDGETS: Record<WidgetName, () => Promise<MountFn>> = {
   'erf-explorer': () => import('./erf').then((m) => m.mountErfExplorer),
   'semi-infinite': () => import('./erf').then((m) => m.mountSemiInfinite),
   'sph-bessel-explorer': () => import('./spherical').then((m) => m.mountSphBesselExplorer),
+  'biot-cooling': () => import('./biot').then((m) => m.mountBiotCooling),
+  'biot-roots': () => import('./biot').then((m) => m.mountBiotRoots),
 };
