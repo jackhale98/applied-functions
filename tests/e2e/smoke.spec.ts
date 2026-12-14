@@ -62,7 +62,11 @@ test('every live page renders math and mounts its widgets', async ({ page }) => 
     await expect(page.locator(`article[data-topic="${id}"] .katex`).first(), `${id} renders math`).toBeVisible(); // this page's article, not the previous one
     await expect(page.locator('.widget-loading')).toHaveCount(0);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow, `${id} horizontal overflow`).toBeLessThanOrEqual(0);
+    // name the widest offenders, so a failure on a browser we cannot run locally says what to fix
+    const culprits = overflow > 0 ? await page.evaluate(() => [...document.querySelectorAll('main *')].map((el) => [el, el.getBoundingClientRect()] as const)
+      .filter(([el, r]) => r.right > innerWidth + 1 && r.width > 0 && !el.closest('.toc, .scroll, .tex, .katex-display, svg'))
+      .slice(0, 6).map(([el, r]) => `${el.tagName}.${el.className} right=${Math.round(r.right)} “${(el.textContent ?? '').slice(0, 50)}”`).join(' | ')) : '';
+    expect(overflow, `${id} horizontal overflow ${culprits}`).toBeLessThanOrEqual(0);
   }
 });
 

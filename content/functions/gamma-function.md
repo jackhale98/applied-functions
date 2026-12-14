@@ -39,7 +39,11 @@ With $\Gamma(1) = 1$ the recurrence gives $\Gamma(n+1) = n!$ ([DLMF 5.4.1](dlmf:
 \Gamma(x)\,\Gamma(1 - x) = \frac{\pi}{\sin \pi x}
 :::
 
-For large $x$, Stirling's series gives $\ln\Gamma(x) \approx (x - \tfrac12)\ln x - x + \tfrac12\ln 2\pi$ ([DLMF 5.11.1](dlmf:5.11.1)), which the right-hand plot draws.
+For large $x$, Stirling's series ([DLMF 5.11.1](dlmf:5.11.1)) begins
+
+$$\ln\Gamma(x) \approx \left(x - \tfrac12\right)\ln x - x + \tfrac12\ln 2\pi,$$
+
+which the right-hand plot draws.
 
 ## Where it comes from in engineering {#uses-intro}
 
