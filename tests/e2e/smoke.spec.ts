@@ -56,7 +56,7 @@ test('domain page filters by geometry', async ({ page }) => {
 });
 
 test('every live page renders math and mounts its widgets', async ({ page }) => {
-  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow']) {
+  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths']) {
     await page.goto(`./#/t/${id}`);
     await expect(page.locator('article .katex').first()).toBeVisible();
     await expect(page.locator('.widget-loading')).toHaveCount(0);
@@ -96,6 +96,35 @@ test('skin effect: higher frequency raises AC resistance', async ({ page }) => {
   await expect(w.locator('.key4 dd').nth(1)).not.toHaveText(String(low));
   const high = parseFloat((await w.locator('.key4 dd').nth(1).textContent())!);
   expect(high).toBeGreaterThan(low);
+});
+
+test('clothoid turn: no transition means a step; a longer transition lowers the jerk; the slider range follows R·Δ', async ({ page }) => {
+  await page.goto('./#/t/clothoid-paths?d=90&R=2&Ls=0&v=2&W=0.5');
+  const w = page.locator('.widget[data-widget="clothoid-turn"]');
+  await expect(w.locator('.key4 dd').nth(1)).toHaveText('step');
+  await page.goto('./#/t/clothoid-paths?d=90&R=2&Ls=1&v=2&W=0.5');
+  await expect(w.locator('.key4 dd').nth(1)).toContainText('4.00'); // v³/(R·Ls) = 8/2
+  const ls = w.locator('#ct-Ls-n');
+  await ls.fill('2'); await ls.dispatchEvent('change');
+  await expect(w.locator('.key4 dd').nth(1)).toContainText('2.00');
+  await expect(page).toHaveURL(/Ls=2/, { timeout: 2000 });
+  await expect(w.locator('#ct-Ls-r')).toHaveAttribute('max', '3.142'); // R·Δ = 2·π/2
+  await w.locator('.quick button', { hasText: 'Car on a bend' }).click();
+  await expect(w.locator('#ct-R-n')).toHaveValue('60');
+});
+
+test('Fresnel explorer: values, method switch and the link to clothoid paths', async ({ page }) => {
+  await page.goto('./#/t/fresnel-integrals?fx=1');
+  const w = page.locator('.widget[data-widget="fresnel-explorer"]');
+  await expect(w.locator('.big')).toContainText('0.779893400376823'); // C(1)
+  await expect(w.locator('dl')).toContainText('power series');
+  await w.locator('.quick button', { hasText: '3' }).click();
+  await expect(w.locator('dl')).toContainText('continued fraction');
+  await w.locator('.quick button', { hasText: '6' }).click();
+  await expect(w.locator('dl')).toContainText('asymptotic series');
+  await expect(page).toHaveURL(/fx=6/, { timeout: 2000 });
+  await page.locator('article a.tlink[href="#/t/clothoid-paths"]').first().click();
+  await expect(page.locator('h1')).toContainText('clothoids');
 });
 
 test('step design: dragging the pole updates the verdict', async ({ page }) => {

@@ -25,4 +25,6 @@ export const WIDGETS: Record<WidgetName, () => Promise<MountFn>> = {
   'coil-field': () => import('./elliptic').then((m) => m.mountCoilField),
   pendulum: () => import('./elliptic').then((m) => m.mountPendulum),
   'pulsatile-flow': () => import('./womersley').then((m) => m.mountPulsatile),
+  'fresnel-explorer': () => import('./fresnel').then((m) => m.mountFresnelExplorer),
+  'clothoid-turn': () => import('./fresnel').then((m) => m.mountClothoidTurn),
 };

@@ -22,5 +22,7 @@ export const WIDGET_NAMES = [
   'coil-field',
   'pendulum',
   'pulsatile-flow',
+  'fresnel-explorer',
+  'clothoid-turn',
 ] as const;
 export type WidgetName = (typeof WIDGET_NAMES)[number];

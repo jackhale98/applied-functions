@@ -11,7 +11,7 @@ import { kelvin } from '../numerics/kelvin';
 export const GLYPHS = [
   'cos', 'j0', 'sinc', 'exp-decay', 'exp-rise', 'cosh', 'damped', 'erfc', 'deflection', 'beam-mode', 'log', 'inv-square', 'kirsch',
   'pendulum', 'contact', 'bode', 'step2', 'square', 'gauss', 'linear', 'skin', 'loop-field', 'sampled', 'gamma', 'spread',
-  'modes', 'orthogonal', 'envelope', 'quadrature', 'root', 'staircase', 'membrane', 'modified-bessel', 'helix', 'resonance', 'kelvin', 'torque-speed', 'spec-box', 'ellip-ke', 'womersley',
+  'modes', 'orthogonal', 'envelope', 'quadrature', 'root', 'staircase', 'membrane', 'modified-bessel', 'helix', 'resonance', 'kelvin', 'torque-speed', 'spec-box', 'ellip-ke', 'womersley', 'cornu', 'curvature-ramp',
 ] as const;
 export type Glyph = (typeof GLYPHS)[number];
 
@@ -67,11 +67,24 @@ function series(g: Glyph): { s: Pts[]; zero: boolean; dots?: Pts } {
     case 'spec-box': return { s: [span(140, (x) => { const t = 14 * x, z = 0.45, wd = Math.sqrt(1 - z * z); return 0.85 * (1 - Math.exp(-z * t) * (Math.cos(wd * t) + (z / wd) * Math.sin(wd * t))); }), span(2, () => 0.85 * 1.2), span(2, () => 0.85 * 1.02)], zero: true };
     case 'womersley': return { s: [span(80, (x) => 1 - (2 * x - 1) ** 2), span(80, (x) => 0.55 * (1 - Math.exp(-14 * (1 - Math.abs(2 * x - 1))))), span(80, (x) => -0.4 * (1 - Math.exp(-6 * (1 - Math.abs(2 * x - 1)))) + 0.55 * Math.exp(-8 * (1 - Math.abs(2 * x - 1))) * (1 - Math.exp(-40 * (1 - Math.abs(2 * x - 1)))))], zero: true };
     case 'ellip-ke': return { s: [span(100, (x) => (ellK(0.995 * x) - 1.2) / 2.6), span(100, (x) => (E_(0.995 * x) - 1.2) / 2.6)], zero: false };
+    // Cornu spiral (C(t), S(t)), −3.2 ≤ t ≤ 3.2, x scaled so the 72×44 thumbnail keeps its aspect
+    case 'cornu': return { s: [cornuLite(3.2, 320).map(([c, sv]) => [0.5 + 0.375 * c, sv / 0.75] as [number, number])], zero: false };
+    // curvature along a turn: ramp–arc–ramp with transitions, and the step of a plain arc
+    case 'curvature-ramp': return { s: [[[0, 0], [0.2, 0], [0.4, 0.85], [0.6, 0.85], [0.8, 0], [1, 0]], [[0, 0], [0.3, 0], [0.3, 0.85], [0.7, 0.85], [0.7, 0], [1, 0]]], zero: false };
     case 'helix': return { s: [span(160, (x) => Math.sin(12 * Math.PI * x) * 0.8), span(160, (x) => Math.sin(12 * Math.PI * x + Math.PI) * 0.8)], zero: false };
   }
 }
 /** Rough Γ for the thumbnail only (Stirling with shift). */
 function gammaLite(z: number): number { let p = 1; while (z < 6) { p *= z; z += 1; } return Math.sqrt((2 * Math.PI) / z) * (z / Math.E) ** z / p; }
+/** Cornu spiral by midpoint sums of the defining integrals (thumbnail only; the library uses src/numerics/fresnel.ts). */
+function cornuLite(T: number, n: number): Pts {
+  const h = (2 * T) / n, out: Pts = [];
+  let c = 0, s = 0; // start at t = −T: C(−T) = −C(T), so accumulate from 0 to −T first
+  for (let i = 0; i < n / 2; i++) { const t = -(i + 0.5) * h; c -= Math.cos((Math.PI / 2) * t * t) * h; s -= Math.sin((Math.PI / 2) * t * t) * h; }
+  out.push([c, s]);
+  for (let i = 0; i < n; i++) { const t = -T + (i + 0.5) * h; c += Math.cos((Math.PI / 2) * t * t) * h; s += Math.sin((Math.PI / 2) * t * t) * h; out.push([c, s]); }
+  return out;
+}
 function besselI0Lite(x: number): number { let s = 1, t = 1; for (let k = 1; k < 25; k++) { t *= (x * x) / (4 * k * k); s += t; } return s; }
 
 const cache = new Map<string, string>();

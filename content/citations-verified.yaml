@@ -39,3 +39,20 @@
 - { dlmf: "19.34", checked: 2026-12-13, note: "§19.34 Mutual inductance of coaxial circles" }
 - { dlmf: "19.35", checked: 2026-12-13, note: "§19.35 Other applications" }
 - { dlmf: "7.21", checked: 2026-12-13, note: "§7.21 Physical applications (erf, Fresnel)" }
+- { dlmf: "7.2.7", checked: 2026-12-14, note: "Fresnel integral C(z) = int_0^z cos(pi t^2/2) dt" }
+- { dlmf: "7.2.8", checked: 2026-12-14, note: "Fresnel integral S(z) = int_0^z sin(pi t^2/2) dt" }
+- { dlmf: "7.2.9", checked: 2026-12-14, note: "C(x), S(x) -> 1/2 as x -> infinity" }
+- { dlmf: "7.2.10", checked: 2026-12-14, note: "auxiliary function f(z)" }
+- { dlmf: "7.2.11", checked: 2026-12-14, note: "auxiliary function g(z)" }
+- { dlmf: "7.5.3", checked: 2026-12-14, note: "C = 1/2 + f sin(pi z^2/2) - g cos(pi z^2/2)" }
+- { dlmf: "7.5.4", checked: 2026-12-14, note: "S = 1/2 - f cos(pi z^2/2) - g sin(pi z^2/2)" }
+- { dlmf: "7.5.7", checked: 2026-12-14, note: "zeta = (1/2) sqrt(pi) (1 -+ i) z" }
+- { dlmf: "7.5.8", checked: 2026-12-14, note: "C(z) +- i S(z) = (1/2)(1 +- i) erf zeta" }
+- { dlmf: "7.5.10", checked: 2026-12-14, note: "g(z) +- i f(z) = (1/2)(1 +- i) e^{zeta^2} erfc zeta" }
+- { dlmf: "7.6.4", checked: 2026-12-14, note: "power series of C(z)" }
+- { dlmf: "7.6.6", checked: 2026-12-14, note: "power series of S(z)" }
+- { dlmf: "7.9.2", checked: 2026-12-14, note: "even continued fraction for sqrt(pi) e^{z^2} erfc z, Re z > 0" }
+- { dlmf: "7.12.2", checked: 2026-12-14, note: "asymptotic expansion of f(z)" }
+- { dlmf: "7.12.3", checked: 2026-12-14, note: "asymptotic expansion of g(z)" }
+- { dlmf: "7.12.4", checked: 2026-12-14, note: "f(z): finite sum plus remainder" }
+- { dlmf: "7.12.5", checked: 2026-12-14, note: "g(z): finite sum plus remainder; error bounds for real z in 7.12(ii)" }

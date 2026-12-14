@@ -2,7 +2,7 @@
 
 An interactive mathematical reference for mechanical, robotics and mechatronics engineers. You start from a problem (cooling a shaft, a vibrating beam, a motor winding heating up), change the model, and follow links to the functions and methods behind the answer. The NIST DLMF is the mathematical authority; explanations, figures and code are original.
 
-**Status: v0.5.** 18 complete pages in 6 problem areas, a map of connections, proven cross-field twins, cited uses in other fields, and a DLMF coverage map checked by the build. Offline-capable PWA.
+**Status: v0.6.** 20 complete pages in 6 problem areas, a map of connections, proven cross-field twins, cited uses in other fields, and a DLMF coverage map checked by the build (6 of 36 chapters live). Offline-capable PWA. New in v0.6: Fresnel integrals with the Cornu spiral, and a clothoid turn designer for robot and vehicle paths.
 
 ## Quick start
 
@@ -13,6 +13,8 @@ npm test             # content validation + numerical tests (vitest)
 npm run build        # type-check + production build in dist/ (static, PWA)
 npm run test:e2e     # Playwright: desktop Chrome, Android, iPhone (Safari)
 ```
+
+With a system Chrome and no Playwright browser download: `CHROME_PATH=/usr/bin/google-chrome npx playwright test --project=desktop --project=mobile`.
 
 Python is only needed to regenerate the reference values: `pip install mpmath && npm run fixtures`.
 
@@ -44,21 +46,23 @@ tests/e2e/               # Playwright smoke tests
 - **State in the URL.** Routes are hash-based (`#/t/cylinder-conduction?L=50&t=12`), so they work on any static host. Widget settings are written to the URL, so links reproduce a view and Back returns with settings and scroll position intact.
 - **Numerics are separate from UI.** `src/numerics` has no DOM code. Widgets tabulate and draw; they never implement mathematics.
 - **Pinned plots on phones.** `src/app/dock.ts` pins a widget's plot under the top bar while you scroll through its controls (slides in and out; a dropdown chooses the plot, All pins every plot, Hide collapses). Any widget with a `.ctl` element gets it; `data-dock="primary"` marks the default plot.
-- **Offline.** vite-plugin-pwa precaches the shell, widget chunks, fonts and all content JSON. The initial JS is about 15 kB gzipped; each widget is its own chunk.
+- **Offline.** vite-plugin-pwa precaches the shell, widget chunks, fonts and all content JSON. The initial JS is about 24 kB gzipped; each widget is its own chunk.
 
 ## How correctness is guarded
 
-1. **Reference values:** J<sub>ν</sub>, J′<sub>ν</sub>, zeros, Γ and the conduction series are compared with 40-digit mpmath values (`src/numerics/__fixtures__/reference.json`).
+1. **Reference values:** J<sub>ν</sub>, J′<sub>ν</sub>, zeros, Γ, Kelvin functions, K and E, Fresnel C, S, f, g and the conduction series are compared with 40-digit mpmath values (`src/numerics/__fixtures__/reference.json`).
 2. **Identities:** recurrence, bound, limiting forms, orthogonality and interlacing are checked numerically, independently of the fixtures.
 3. **Independent solver:** the conduction series are compared with a finite-volume Crank–Nicolson solver for all three geometries.
 4. **Claims in prose are tests:** e.g. the 18 % overshoot quoted on the plane-wall page and the Gibbs constant on the Fourier page are computed in `series.test.ts`.
 5. **Citations:** every DLMF number cited in content must appear in `citations-verified.yaml` (checked against dlmf.nist.gov) or the tests fail.
 6. **Honest status:** each page is `draft`, `checked` or `reviewed`, shown on the page with a "How this page was checked" note.
 
-Numerical validation (this build): second-order responses agree with independent RK4 integration to 10⁻⁹ for ζ from 0 to 2.5, and overshoot, resonance peak, bandwidth and log-decrement formulas are checked numerically; J<sub>ν</sub> max abs error 1.3×10⁻¹² over 2,380 points (0 ≤ ν ≤ 11, 0 ≤ x ≤ 5000); zeros 7×10⁻¹³; J₀ zeros up to m = 2000 within 7×10⁻¹⁵ relative; conduction series vs mpmath 10⁻¹², vs the finite-volume solver 5×10⁻⁴ (the solver's own discretisation error). 87 unit tests; 9 end-to-end scenarios run on desktop and mobile (the pinned-plot test runs on mobile only). Kelvin functions ber, bei and derivatives agree with 40-digit mpmath to 10⁻¹² of |ber + i bei| for 0 ≤ x ≤ 60; skin-effect impedance agrees with an independent complex-Bessel evaluation to 10⁻¹⁰; the DC-motor model passes an energy-balance check to 10⁻⁴.
+Numerical validation (this build): second-order responses agree with independent RK4 integration to 10⁻⁹ for ζ from 0 to 2.5, and overshoot, resonance peak, bandwidth and log-decrement formulas are checked numerically; J<sub>ν</sub> max abs error 1.3×10⁻¹² over 2,380 points (0 ≤ ν ≤ 11, 0 ≤ x ≤ 5000); zeros 7×10⁻¹³; J₀ zeros up to m = 2000 within 7×10⁻¹⁵ relative; conduction series vs mpmath 10⁻¹², vs the finite-volume solver 5×10⁻⁴ (the solver's own discretisation error). 131 unit tests; 19 end-to-end scenarios run on desktop and mobile (three run on mobile only, one on desktop only). Kelvin functions ber, bei and derivatives agree with 40-digit mpmath to 10⁻¹² of |ber + i bei| for 0 ≤ x ≤ 60; skin-effect impedance agrees with an independent complex-Bessel evaluation to 10⁻¹⁰; the DC-motor model passes an energy-balance check to 10⁻⁴. Fresnel C and S agree with mpmath to 5.6×10⁻¹⁶ relative for 0 ≤ x ≤ 10⁶ (f and g to 1.3×10⁻¹⁴), using three methods (power series, erfc continued fraction, asymptotic series) whose switch points were chosen where neighbours agree best; clothoid segments agree with brute-force integration to 10⁻⁹ of their length.
 
 ## Known limitations
 
+- Fresnel integrals are implemented for real x only (complex arguments, needed for some diffraction problems, are not).
+- The clothoid designer covers symmetric turns at constant speed; asymmetric transitions and speed profiles through the turn are not modelled.
 - J<sub>ν</sub> is implemented for real 0 ≤ ν ≤ 11 and real x ≥ 0 only. Large order with moderate argument needs DLMF §10.20 uniform expansions.
 - Conduction models assume constant properties, a fixed surface temperature (infinite Biot number) and no generation.
 - The heat-equation, separation-of-variables and Fourier-series pages are `draft`: some statements are not yet machine-checked.

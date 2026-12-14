@@ -75,3 +75,19 @@ out["elliptic"] = ell
 with open("src/numerics/__fixtures__/reference.json", "w") as f:
     json.dump(out, f)
 print("elliptic fixtures:", len(ell))
+
+# ---- Fresnel integrals (appended). mpmath uses the same normalisation, ∫ cos(πt²/2). ----
+fr = []
+xs_f = [0, 1e-8, 1e-3, 0.1, 0.25, 0.5, 0.75, 1, 1.2, 1.5, 1.7, 1.79, 1.8, 1.81, 1.9, 2, 2.5, 3, 3.3, 4, 5, 6.5, 8, 10, 15.5,
+        30, 50.25, 100, 333.3, 1000, 1000.5, 12345.678, 1e5, 123456.789, 1e6]
+for x in xs_f:
+    X = mp.mpf(x)
+    C = mp.fresnelc(X); S = mp.fresnels(X)
+    ph = mp.pi * X**2 / 2
+    f = (mp.mpf(1)/2 - S) * mp.cos(ph) - (mp.mpf(1)/2 - C) * mp.sin(ph)   # DLMF 7.2.10
+    g = (mp.mpf(1)/2 - C) * mp.cos(ph) + (mp.mpf(1)/2 - S) * mp.sin(ph)   # DLMF 7.2.11
+    fr.append([x, float(C), float(S), float(f), float(g)])
+out["fresnel"] = fr
+with open("src/numerics/__fixtures__/reference.json", "w") as f_:
+    json.dump(out, f_)
+print("fresnel fixtures:", len(fr))
