@@ -6,7 +6,7 @@
    ========================================================================== */
 import { membraneFns as M } from '../numerics';
 import type { MountFn } from '../app/params';
-import { bindCtl, ctlHtml, type CtlSpec, css, onTheme, readColours, sig } from './chart';
+import { bindCtl, Chart, ctlHtml, type CtlSpec, css, onTheme, readColours, sig } from './chart';
 
 const SPEC: Record<string, CtlSpec> = {
   a: { key: 'a', label: 'Radius a', unit: 'mm', min: 1, max: 1000, log: true },
@@ -24,7 +24,8 @@ export const mountMembrane: MountFn = (el, _p, ctx) => {
   const S = { a: P.num('a', d0.a), T: P.num('T', d0.T), s: P.num('s', d0.s) };
   let sel = Math.min(LIST.length - 1, Math.max(0, Math.round(P.num('mode', 1))));
   el.innerHTML = `<div class="inst"><div class="figs">
-      <figure class="fig" data-dock="primary"><figcaption><span><b>Mode shape</b> · blue up, red down, white lines are nodes</span></figcaption><canvas class="mem" role="img" aria-label="Displacement of the chosen membrane mode" style="width:min(100%,380px);display:block;margin:0 auto"></canvas></figure>
+      <figure class="fig" data-dock="primary"><figcaption><span><b>Mode shape</b> <span class="mhz"></span> · blue up, red down, white lines are nodes</span></figcaption><canvas class="mem" role="img" aria-label="Displacement of the chosen membrane mode" style="width:min(100%,380px);display:block;margin:0 auto"></canvas></figure>
+      <figure class="fig" style="margin-top:18px"><figcaption><span><b>Where the modes sit in frequency</b> (fixed axis, so the radius, tension and density move them)</span><span class="lgd">${([['dotr', 'chosen mode'], ['dotm', 'other modes']] as const).map(([c, t]) => `<span><svg width="14" height="12" aria-hidden="true"><circle class="${c}" cx="7" cy="6" r="4.5"/></svg> ${t}</span>`).join('')}</span></figcaption><div style="position:relative"><svg class="chart spec" role="img" aria-label="Frequencies of the first twelve modes on a logarithmic axis"></svg><div class="tip"></div></div></figure>
       <dl class="readouts key4"></dl>
       <div class="scroll" style="margin-top:12px"><table class="wtable modes"><thead><tr><th>Mode (n, m)</th><th>Nodal diameters, circles</th><th>j<sub>n,m</sub></th><th>f ÷ f<sub>01</sub></th><th>Frequency</th></tr></thead><tbody></tbody></table></div>
     </div>
@@ -36,6 +37,16 @@ export const mountMembrane: MountFn = (el, _p, ctx) => {
   q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; const { label: _l, ...p } = PRESETS[b.dataset.p!]; Object.assign(S, p); syncs.forEach((f) => f()); P.set({ ...S, mode: sel }); update(); });
   q('tbody').addEventListener('click', (e) => { const tr = (e.target as HTMLElement).closest<HTMLElement>('tr[data-i]'); if (!tr) return; sel = +tr.dataset.i!; P.set({ ...S, mode: sel }); update(); });
   const cv = q<HTMLCanvasElement>('.mem');
+  const f01 = () => M.frequency(LIST[0].j, S.a / 1000, S.T, S.s);
+  const fmt = (f: number) => (f >= 1000 ? `${sig(f / 1000, 4)} kHz` : `${sig(f, 4)} Hz`);
+  const nearest = (lx: number) => { let b = 0; LIST.forEach((m, i) => { if (Math.abs(Math.log10(f01() * m.ratio) - lx) < Math.abs(Math.log10(f01() * LIST[b].ratio) - lx)) b = i; }); return b; };
+  const spec = new Chart(q('.spec'), {
+    h: 210, ml: 46, mr: 30,
+    xf: (v) => { const e = Math.round(v); return Math.abs(v - e) > 1e-9 ? '' : e >= 6 ? `${10 ** (e - 6)} MHz` : e >= 3 ? `${10 ** (e - 3)} kHz` : e >= 0 ? `${10 ** e} Hz` : `${10 ** e} Hz`; },
+    yf: (v) => (Number.isInteger(v) ? String(v) : ''),
+    hover: (lx) => { const i = nearest(lx), m = LIST[i], f = f01() * m.ratio; return { x: Math.log10(f), pts: [{ y: m.n, cls: 'dot1' }], rows: [`mode (${m.n}, ${m.m})`, fmt(f)] }; },
+    pick: (lx) => { const i = nearest(lx); if (i !== sel) { sel = i; P.set({ ...S, mode: sel }); update(); } },
+  }, q('.spec').nextElementSibling as HTMLElement);
   let C = readColours();
   function paint() {
     const w = cv.clientWidth || 300, dpr = Math.min(2, window.devicePixelRatio || 1), N = Math.round(w * dpr);
@@ -54,12 +65,19 @@ export const mountMembrane: MountFn = (el, _p, ctx) => {
     g.strokeStyle = css(C.ink); g.lineWidth = 2 * dpr; g.beginPath(); g.arc(N / 2, N / 2, N / 2 - dpr, 0, 2 * Math.PI); g.stroke();
   }
   function update() {
-    const f01 = M.frequency(LIST[0].j, S.a / 1000, S.T, S.s), md = LIST[sel], c = Math.sqrt(S.T / S.s);
-    const fmt = (f: number) => (f >= 1000 ? `${sig(f / 1000, 4)} kHz` : `${sig(f, 4)} Hz`);
-    q('tbody').innerHTML = LIST.map((m, i) => `<tr data-i="${i}" style="cursor:pointer${i === sel ? ';background:var(--panel);font-weight:600' : ''}"><td>(${m.n}, ${m.m})</td><td>${m.n}, ${m.m - 1}</td><td>${m.j.toFixed(4)}</td><td>${m.ratio.toFixed(3)}</td><td>${fmt(f01 * m.ratio)}</td></tr>`).join('');
+    const F = f01(), md = LIST[sel], c = Math.sqrt(S.T / S.s);
+    q('.mhz').textContent = `(${md.n}, ${md.m}) at ${fmt(F * md.ratio)}`;
+    // Fixed axis from 10 Hz to 100 kHz (widened only if a mode falls outside), so changing a, T or σ visibly slides every mode.
+    const lo = Math.log10(F), hi = Math.log10(F * LIST[LIST.length - 1].ratio), nMax = Math.max(...LIST.map((m) => m.n));
+    spec.set({
+      xd: [Math.min(1, Math.floor(lo)), Math.max(5, Math.ceil(hi))], yd: [-0.6, nMax + 0.6], xl: 'Frequency (log scale)', yl: 'Nodal diameters n',
+      series: [], vlines: [{ x: Math.log10(F * md.ratio), cls: 'sm dash', label: fmt(F * md.ratio) }],
+      dots: LIST.map((m, i) => ({ x: Math.log10(F * m.ratio), y: m.n, cls: i === sel ? 'dotr' : 'dotm', r: i === sel ? 6 : 4.5 })).sort((a, b) => (a.cls === 'dotr' ? 1 : 0) - (b.cls === 'dotr' ? 1 : 0)),
+    });
+    q('tbody').innerHTML = LIST.map((m, i) => `<tr data-i="${i}" style="cursor:pointer${i === sel ? ';background:var(--panel);font-weight:600' : ''}"><td>(${m.n}, ${m.m})</td><td>${m.n}, ${m.m - 1}</td><td>${m.j.toFixed(4)}</td><td>${m.ratio.toFixed(3)}</td><td>${fmt(F * m.ratio)}</td></tr>`).join('');
     q('.key4').innerHTML = [
-      ['Fundamental (0, 1)', fmt(f01), true],
-      [`This mode (${md.n}, ${md.m})`, fmt(f01 * md.ratio)],
+      ['Fundamental (0, 1)', fmt(F), true],
+      [`This mode (${md.n}, ${md.m})`, fmt(F * md.ratio)],
       ['Ratio to the fundamental', sig(md.ratio, 4)],
       ['Wave speed c = √(T/σ)', `${sig(c, 3)}<small>m/s</small>`],
     ].map(([k, v, key]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
@@ -68,5 +86,5 @@ export const mountMembrane: MountFn = (el, _p, ctx) => {
   update();
   const off = onTheme(() => { C = readColours(); paint(); });
   const ro = new ResizeObserver(() => requestAnimationFrame(paint)); ro.observe(cv);
-  return () => { off(); ro.disconnect(); };
+  return () => { off(); ro.disconnect(); spec.destroy(); };
 };

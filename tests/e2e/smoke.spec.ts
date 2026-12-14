@@ -333,6 +333,12 @@ test('membrane: the (1, 1) mode is 1.593 times the fundamental; choosing a row s
   await w.locator('tbody tr', { hasText: '(0, 2)' }).click();
   await expect(w.locator('.key4 dd').nth(2)).toContainText('2.295');
   await expect(page).toHaveURL(/mode=3/, { timeout: 2000 });
+  // The parameters must visibly move something: doubling √T doubles every frequency and slides the chosen mode right
+  await expect(w.locator('.mhz')).toContainText('(0, 2) at 436.6 Hz');
+  const x0 = Number(await w.locator('svg.spec circle.dotr').getAttribute('cx'));
+  await page.fill('#mb2-T-n', '8000'); await page.dispatchEvent('#mb2-T-n', 'change');
+  await expect(w.locator('.mhz')).toContainText('(0, 2) at 873.1 Hz');
+  await expect.poll(async () => Number(await w.locator('svg.spec circle.dotr').getAttribute('cx'))).toBeGreaterThan(x0 + 10);
 });
 
 test('step design: dragging the pole updates the verdict', async ({ page, hasTouch }) => {

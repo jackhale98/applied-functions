@@ -299,6 +299,7 @@ select { width: 100%; min-height: 44px; font-size: calc(16px * var(--fs)); paddi
 .fillr { fill: var(--red); opacity: 0.14; stroke: none; }
 .dot1 { fill: var(--blue); stroke: var(--bg); stroke-width: 2; }
 .dotr { fill: var(--red); stroke: var(--bg); stroke-width: 2; }
+.dotm { fill: var(--mute); stroke: var(--bg); stroke-width: 1.5; }
 .cross { stroke: var(--mute); stroke-width: 1; stroke-dasharray: 2 3; }
 
 /* ---------- visual explainers ---------- */

@@ -109,7 +109,14 @@ export function mountMap(root: HTMLElement, lib: Library, focus0: string | null,
   let dirty = true, raf = 0, anim: { k: number; tx: number; ty: number; k0: number; tx0: number; ty0: number; t0: number; ms: number } | null = null;
 
   /* ---------------- layout (deterministic; recomputed when the visible set changes) ---------------- */
+  let tUntangle = 0, tLayout = 0;
+  const cache = {
+    read(): [string, number[]][] { try { return JSON.parse(localStorage.getItem('af-map-layout') || '[]'); } catch { return []; } },
+    get(k: string) { return this.read().find((e) => e[0] === k)?.[1]; },
+    set(k: string, v: number[]) { try { localStorage.setItem('af-map-layout', JSON.stringify([[k, v], ...this.read().filter((e) => e[0] !== k)].slice(0, 6))); } catch { /* storage full or blocked */ } },
+  };
   function layout() {
+    const tl0 = performance.now();
     vis = nodes.filter(isVis);
     const ids = new Set(vis.map((n) => n.id));
     for (const n of vis) { delete n.vx; delete n.vy; }
@@ -119,7 +126,19 @@ export function mountMap(root: HTMLElement, lib: Library, focus0: string | null,
     const bb = cv.getBoundingClientRect(), Wl = Math.max(340, bb.width || 800), Hl = Math.max(420, bb.height || 600);
     const ax = 0.36 * Wl, ay = 0.36 * Hl;
     measureLabels();
-    const anchor = new Map(doms.map((d, i) => [d, { x: ax * Math.cos((2 * Math.PI * i) / doms.length - Math.PI / 2), y: ay * Math.sin((2 * Math.PI * i) / doms.length - Math.PI / 2) }]));
+    // The layout takes a few hundred milliseconds; keep the last few results, keyed by everything they depend on
+    // (the label widths stand in for the font and the reader's text size).
+    const key = `v2|${vis.map((n) => n.id).join(',')}|${Math.round(Wl / 40)}x${Math.round(Hl / 40)}|${Math.round(vis.reduce((a, n) => a + (n.lw ?? 0), 0))}`;
+    const saved = cache.get(key);
+    if (saved) {
+      vis.forEach((n, i) => { n.x = saved[2 * i]; n.y = saved[2 * i + 1]; });
+      visE = ls.map((l) => ({ s: byId.get(l.source)!, t: byId.get(l.target)!, kind: l.kind }));
+      tLayout = performance.now() - tl0; tUntangle = 0;
+      listHtml();
+      return;
+    }
+    const order = ringOrder(ls);
+    const anchor = new Map(order.map((d, i) => [d, { x: ax * Math.cos((2 * Math.PI * i) / order.length - Math.PI / 2), y: ay * Math.sin((2 * Math.PI * i) / order.length - Math.PI / 2) }]));
     // Fewer crossing links: pull each function, equation or cited use towards the problem areas it connects
     // (mean anchor of the applications one link away, plus a third weight for two links away), drawn in
     // to 60 % of the ring, and start every node near its target. Measured on this library's graph, this
@@ -149,16 +168,136 @@ export function mountMap(root: HTMLElement, lib: Library, focus0: string | null,
       .force('x', forceX<N>((d) => goal.get(d.id)!.x).strength((d) => (d.kind === 'app' ? 0.16 : 0.05)))
       .force('y', forceY<N>((d) => goal.get(d.id)!.y).strength((d) => (d.kind === 'app' ? 0.16 : 0.05)))
       .stop();
-    for (let i = 0; i < 600; i++) sim.tick();
+    for (let i = 0; i < 320; i++) sim.tick(); // alpha has decayed to d3's stopping point (0.001) by about 300 ticks
     lb.settle(60); // the other forces leave a few labels touching; finish by separating them directly
+    return lb;
     };
     // Labels are drawn at a constant screen size, so their room in layout units is (size ÷ zoom). Lay out once,
     // find the zoom that fits the screen, and if it is below 1 lay out again with label boxes scaled to it.
-    run(1);
+    let lb = run(1);
     const b0 = bounds(vis), kFit = Math.min((Wl - 40) / Math.max(1, b0.x1 - b0.x0), (Hl - 90) / Math.max(1, b0.y1 - b0.y0));
-    if (kFit < 0.95) run(Math.min(1.6, 1 / kFit));
+    if (kFit < 0.95) lb = run(Math.min(1.6, 1 / kFit));
+    const t0 = performance.now(), L = ls as unknown as { source: N; target: N }[];
+    // Untangle twice: first as bare points (only kept 30 px apart), where nodes can pass each other freely, then
+    // separate the labels, which moves nodes only a little, and tidy up with the labels in place.
+    // On this library's graph this cuts crossing links to about a quarter of the force layout's.
+    untangle(L, (n, x, y) => vis.every((o) => o === n || Math.hypot(o.x! - x, o.y! - y) >= 30), (n) => ({ w: 2 * n.r + 14, h: 2 * n.r + 14, cy: 0 }), 5);
+    lb.settle(120);
+    untangle(L, lb.fits, lb.box, 3); tUntangle = performance.now() - t0;
     visE = ls.map((l) => ({ s: l.source as unknown as N, t: l.target as unknown as N, kind: l.kind }));
+    tLayout = performance.now() - tl0;
+    cache.set(key, vis.flatMap((n) => [Math.round(n.x! * 10) / 10, Math.round(n.y! * 10) / 10]));
     listHtml();
+  }
+
+  /** Number of pairs of links that cross (links sharing an end do not count). */
+function crossings(es: { s: N; t: N }[]): number {
+  let c = 0;
+  const side = (ax: number, ay: number, bx: number, by: number, px: number, py: number) => Math.sign((bx - ax) * (py - ay) - (by - ay) * (px - ax));
+  for (let i = 0; i < es.length; i++) for (let j = i + 1; j < es.length; j++) {
+    const A = es[i], B = es[j];
+    if (A.s === B.s || A.s === B.t || A.t === B.s || A.t === B.t) continue;
+    if (side(A.s.x!, A.s.y!, A.t.x!, A.t.y!, B.s.x!, B.s.y!) * side(A.s.x!, A.s.y!, A.t.x!, A.t.y!, B.t.x!, B.t.y!) < 0 &&
+        side(B.s.x!, B.s.y!, B.t.x!, B.t.y!, A.s.x!, A.s.y!) * side(B.s.x!, B.s.y!, B.t.x!, B.t.y!, A.t.x!, A.t.y!) < 0) c++;
+  }
+  return c;
+}
+
+  /**
+   * The problem areas sit on a ring. Their order decides how far links between areas must reach across it:
+   * try every cyclic order (5!/2 = 60 for six areas) and keep the one where functions shared by several areas
+   * have those areas next to each other (least total spread of each node's linked areas around the ring).
+   */
+  function ringOrder(ls: { source: string | N; target: string | N }[]): string[] {
+    const id = (v: string | N) => (typeof v === 'string' ? v : v.id);
+    const nb = new Map<string, Set<string>>();
+    for (const l of ls) for (const [a, b] of [[id(l.source), id(l.target)], [id(l.target), id(l.source)]]) { const o = byId.get(b)!; if (o.kind === 'app') { if (!nb.has(a)) nb.set(a, new Set()); for (const d of o.t!.domains) if (doms.includes(d)) nb.get(a)!.add(d); } }
+    const sets = [...nb.values()].filter((v) => v.size > 1).map((v) => [...v]);
+    for (const n of vis) if (n.kind === 'app' && n.t!.domains.length > 1) sets.push(n.t!.domains.filter((d) => doms.includes(d)));
+    const perms = (a: string[]): string[][] => (a.length <= 1 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((p) => [x, ...p])));
+    let best = doms, bestCost = Infinity;
+    for (const rest of perms(doms.slice(1))) { // fix the first area: rotations of the ring are the same order
+      const o = [doms[0], ...rest], pos = new Map(o.map((d, i) => [d, i])), m = o.length;
+      let cost = 0;
+      for (const s of sets) { // spread = ring length minus the largest gap between the areas used
+        const ps = s.map((d) => pos.get(d)!).sort((a, b) => a - b);
+        let gap = ps[0] + m - ps[ps.length - 1];
+        for (let i = 1; i < ps.length; i++) gap = Math.max(gap, ps[i] - ps[i - 1]);
+        cost += m - gap;
+      }
+      if (cost < bestCost - 1e-9) { bestCost = cost; best = o; }
+    }
+    return best;
+  }
+
+  /**
+   * Fewer crossing links: move one node at a time to whichever nearby spot (or the middle of its neighbours) has the fewest
+   * crossings on its own links, as long as its label stays clear. Repeats until a sweep changes nothing.
+   */
+  function untangle(ls: { source: N; target: N }[], fits: (n: N, x: number, y: number) => boolean, box: (n: N) => { w: number; h: number; cy: number }, sweeps = 5) {
+    // Plain number arrays: this loop runs a few million times.
+    const V = vis.length, E = ls.length, idx = new Map(vis.map((n, i) => [n, i]));
+    const px = vis.map((n) => n.x!), py = vis.map((n) => n.y!);
+    const ea = ls.map((l) => idx.get(l.source)!), eb = ls.map((l) => idx.get(l.target)!);
+    const bw = vis.map((n) => box(n).w / 2 - 4), bh = vis.map((n) => box(n).h / 2 - 4), bc = vis.map((n) => box(n).cy);
+    const inc: number[][] = vis.map(() => []);
+    for (let e = 0; e < E; e++) { inc[ea[e]].push(e); inc[eb[e]].push(e); }
+    const side = (ax: number, ay: number, bx: number, by: number, cx: number, cy: number) => (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    const cross = (e: number, f: number) => {
+      const a = ea[e], b = eb[e], c = ea[f], d = eb[f];
+      if (a === c || a === d || b === c || b === d) return false;
+      if (Math.max(px[a], px[b]) < Math.min(px[c], px[d]) || Math.max(px[c], px[d]) < Math.min(px[a], px[b]) || Math.max(py[a], py[b]) < Math.min(py[c], py[d]) || Math.max(py[c], py[d]) < Math.min(py[a], py[b])) return false;
+      return side(px[a], py[a], px[b], py[b], px[c], py[c]) * side(px[a], py[a], px[b], py[b], px[d], py[d]) < 0 && side(px[c], py[c], px[d], py[d], px[a], py[a]) * side(px[c], py[c], px[d], py[d], px[b], py[b]) < 0;
+    };
+    // A link drawn through another node or its label reads almost as badly as a crossing: count it at 0.7.
+    const through = (e: number, o: number) => {
+      const a = ea[e], b = eb[e];
+      if (a === o || b === o) return false;
+      const hw = bw[o], hh = bh[o], cx = px[o], cy = py[o] + bc[o], x = px[a], y = py[a], dx = px[b] - x, dy = py[b] - y;
+      let t0 = 0, t1 = 1; // Liang–Barsky clip of the link against the box
+      const clip = (p: number, q: number) => { if (p === 0) return q >= 0; const r = q / p; if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } return true; };
+      return clip(-dx, x - (cx - hw)) && clip(dx, cx + hw - x) && clip(-dy, y - (cy - hh)) && clip(dy, cy + hh - y);
+    };
+    /** Crossings and pass-throughs on node i's links; stops counting once past `limit` (that spot has already lost). */
+    const local = (i: number, limit = Infinity) => {
+      let c = 0, len = 0;
+      for (let f = 0; f < E; f++) if (through(f, i)) c += 0.7;
+      for (const e of inc[i]) {
+        if (c > limit) return c;
+        len += Math.hypot(px[ea[e]] - px[eb[e]], py[ea[e]] - py[eb[e]]);
+        for (let f = 0; f < E; f++) if (f !== e && cross(e, f)) c++;
+        for (let o = 0; o < V; o++) if (through(e, o)) c += 0.7;
+      }
+      return c + len * 1e-4;
+    };
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i < V; i++) { x0 = Math.min(x0, px[i]); x1 = Math.max(x1, px[i]); y0 = Math.min(y0, py[i]); y1 = Math.max(y1, py[i]); }
+    const G = 12, cands: [number, number][] = [];
+    for (let sweep = 0; sweep < sweeps; sweep++) {
+      let moved = false;
+      for (let i = 0; i < V; i++) {
+        if (!inc[i].length) continue;
+        const n = vis[i], ox = px[i], oy = py[i];
+        let best = local(i), bx = ox, by = oy, mx = 0, my = 0;
+        for (const e of inc[i]) { const o = ea[e] === i ? eb[e] : ea[e]; mx += px[o]; my += py[o]; }
+        cands.length = 0;
+        cands.push([mx / inc[i].length, my / inc[i].length]); // the middle of its neighbours
+        for (const r of [24, 48, 90, 150]) for (let a = 0; a < 12; a++) cands.push([ox + r * Math.cos((a * Math.PI) / 6), oy + r * Math.sin((a * Math.PI) / 6)]);
+        for (let a = 0; a <= G; a++) for (let b = 0; b <= G; b++) cands.push([x0 + ((x1 - x0) * a) / G, y0 + ((y1 - y0) * b) / G]); // anywhere: a node tangled on the far side can jump out
+        for (const [x, y] of cands) {
+          n.x = x; n.y = y; // fits() reads the node objects
+          const ok = fits(n, x, y);
+          n.x = ox; n.y = oy;
+          if (!ok) continue;
+          px[i] = x; py[i] = y;
+          const c = local(i, best - 0.3);
+          if (c < best - 0.3) { best = c; bx = x; by = y; } // only for a real gain, not for shorter links alone
+        }
+        px[i] = bx; py[i] = by; n.x = bx; n.y = by;
+        if (bx !== ox || by !== oy) moved = true;
+      }
+      if (!moved) break;
+    }
   }
 
   /** Width of each label in pixels at the base size (only for labels shown without zooming in). */
@@ -185,6 +324,18 @@ export function mountMap(root: HTMLElement, lib: Library, focus0: string | null,
       }
     };
     f.initialize = (n: N[]) => { ns = n; };
+    f.box = box;
+    /** Would node `n` at (x, y) keep its label box clear of every other node's? */
+    f.fits = (n: N, x: number, y: number) => {
+      const A = box(n);
+      for (const o of ns) {
+        if (o === n) continue;
+        const B = box(o);
+        if (!A.cy && !B.cy) { if (Math.hypot(o.x! - x, o.y! - y) < A.w / 2 + B.w / 2 - 6) return false; continue; }
+        if ((A.w + B.w) / 2 - Math.abs(o.x! - x) > 0 && (A.h + B.h) / 2 - Math.abs(o.y! + B.cy - (y + A.cy)) > 0) return false;
+      }
+      return true;
+    };
     /** Move the nodes themselves until no label boxes overlap (or give up after `iters` sweeps). */
     f.settle = (iters: number) => { for (let i = 0; i < iters; i++) f(1, true); };
     return f;
@@ -460,14 +611,19 @@ export function mountMap(root: HTMLElement, lib: Library, focus0: string | null,
   }));
 
   /* ---------------- start ---------------- */
-  try { if (localStorage.getItem('af-debug-map')) (window as unknown as { __map: () => unknown }).__map = () => ({ k, tx, ty, W, H, nodes: vis.map((n) => [n.id, Math.round(n.x!), Math.round(n.y!), n.kind]) }); } catch { /* no storage */ }
+  try { if (localStorage.getItem('af-debug-map')) (window as unknown as { __map: () => unknown }).__map = () => ({ k, tx, ty, W, H, nodes: vis.map((n) => [n.id, Math.round(n.x!), Math.round(n.y!), n.kind]), edges: visE.map((e) => [e.s.id, e.t.id, e.kind]), crossings: crossings(visE), through: visE.reduce((a, e) => a + vis.filter((o) => o !== e.s && o !== e.t && Math.hypot(o.x! - e.s.x!, o.y! - e.s.y!) + Math.hypot(o.x! - e.t.x!, o.y! - e.t.y!) < Math.hypot(e.s.x! - e.t.x!, e.s.y! - e.t.y!) + 2).length, 0), tUntangle, tLayout }); } catch { /* no storage */ }
   layout();
   readColours();
   const offTheme = onTheme(readColours);
   const ro = new ResizeObserver(resize); ro.observe(cv);
   choose(focus0 && byId.has(focus0) ? focus0 : null, false);
   resize();
+  // If the web font arrived after the first layout, the labels were measured in the fallback font: lay out again.
+  let gone = false;
+  const lwSum = () => vis.reduce((a, n) => a + (n.lw ?? 0), 0), lw0 = lwSum();
+  document.fonts?.ready.then(() => { if (gone) return; measureLabels(); if (Math.abs(lwSum() - lw0) > 1) relayout(); });
   return () => {
+    gone = true;
     ro.disconnect(); offTheme(); cancelAnimationFrame(raf); sel.on('.zoom', null);
     document.removeEventListener('fullscreenchange', onFsChange); document.removeEventListener('keydown', onKey);
     if (full) { document.documentElement.classList.remove('mapfull'); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => { /* ignore */ }); }
