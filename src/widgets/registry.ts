@@ -34,4 +34,6 @@ export const WIDGETS: Record<WidgetName, () => Promise<MountFn>> = {
   'biot-roots': () => import('./biot').then((m) => m.mountBiotRoots),
   'root-race': () => import('./roots').then((m) => m.mountRootRace),
   'cantilever': () => import('./beam').then((m) => m.mountCantilever),
+  'beam-modes': () => import('./beamModes').then((m) => m.mountBeamModes),
+  'hyperbolic-explorer': () => import('./hyperbolic').then((m) => m.mountHyperbolicExplorer),
 };

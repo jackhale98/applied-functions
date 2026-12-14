@@ -31,5 +31,7 @@ export const WIDGET_NAMES = [
   'biot-roots',
   'root-race',
   'cantilever',
+  'beam-modes',
+  'hyperbolic-explorer',
 ] as const;
 export type WidgetName = (typeof WIDGET_NAMES)[number];

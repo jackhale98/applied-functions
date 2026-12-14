@@ -14,3 +14,5 @@ export * as sphFns from './spherical';
 export * as biotFns from './biot';
 export * as rootFns from './roots';
 export * as beamFns from './beam';
+export * as beamBCFns from './beamBC';
+export * as hypFns from './hyperbolic';

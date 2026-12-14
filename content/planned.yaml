@@ -219,7 +219,6 @@
   facets: { equation: [ode1], geometry: [lumped] }
 
 # ---------------- Library ----------------
-- { id: hyperbolic-functions, glyph: cosh, title: Hyperbolic functions, type: function, summary: "cosh, sinh and tanh: exponential combinations that appear in fins and beam modes." }
 - { id: gamma-function, glyph: gamma, title: Gamma function Γ, short: Gamma function, type: function, summary: "Extension of the factorial to real and complex arguments; normalises the Bessel power series." }
 - { id: bessel-y, glyph: envelope, title: Bessel function of the second kind Y_ν, short: Bessel Y_ν, type: function, summary: "Second solution of Bessel's equation, singular at the origin; needed for hollow cylinders and annuli." }
 - { id: modified-bessel, glyph: modified-bessel, title: Modified Bessel functions I_ν and K_ν, short: "Modified Bessel I_ν, K_ν", type: function, summary: "Non-oscillating solutions of the modified Bessel equation; fins, plates and filters." }
@@ -228,7 +227,6 @@
 - { id: asymptotic-expansions, glyph: envelope, title: Asymptotic expansions, type: concept, summary: "Series that approximate a function well in a limit even though they may diverge." }
 - { id: wave-equation, glyph: cos, title: Wave equation, type: equation, summary: "Second-order in time; strings, membranes, acoustic and electromagnetic waves." }
 - { id: laplace-equation, glyph: log, title: Laplace's equation, type: equation, summary: "Steady diffusion, potential fields and stress functions." }
-- { id: beam-equation, glyph: beam-mode, title: Euler–Bernoulli beam equation, short: Beam equation, type: equation, summary: "Fourth-order equation for bending of slender beams." }
 - { id: laplace-transform, glyph: step2, title: Laplace transform, type: method, summary: "Turns linear ODEs into algebra; transfer functions and step responses." }
 - { id: gauss-quadrature, glyph: quadrature, title: Gauss–Legendre quadrature, short: Gaussian quadrature, type: numerical, summary: "High-accuracy numerical integration with optimally placed nodes." }
 - { id: ode-integration, glyph: staircase, title: Numerical integration of ODEs, short: ODE integration, type: numerical, summary: "Runge–Kutta and implicit methods for time-stepping dynamic models." }

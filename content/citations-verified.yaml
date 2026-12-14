@@ -74,3 +74,17 @@
 - { dlmf: "10.53.1", checked: 2026-12-14, note: "j_n(z) = z^n sum (-z^2/2)^k / (k! (2n+2k+1)!!)" }
 - { dlmf: "10.60.7", checked: 2026-12-14, note: "e^{iz cos a} = sum (2n+1) i^n j_n(z) P_n(cos a)" }
 - { dlmf: "10.60.12", checked: 2026-12-14, note: "sum (2n+1) j_n(z)^2 = 1" }
+- { dlmf: "4.28.1", checked: 2026-12-14, note: "sinh z = (e^z - e^{-z})/2" }
+- { dlmf: "4.28.2", checked: 2026-12-14, note: "cosh z = (e^z + e^{-z})/2" }
+- { dlmf: "4.28.3", checked: 2026-12-14, note: "cosh z +- sinh z = e^{+-z}" }
+- { dlmf: "4.28.4", checked: 2026-12-14, note: "tanh z = sinh z / cosh z" }
+- { dlmf: "4.28.6", checked: 2026-12-14, note: "sech z = 1/cosh z" }
+- { dlmf: "4.33.1", checked: 2026-12-14, note: "sinh z = z + z^3/3! + z^5/5! + ..." }
+- { dlmf: "4.33.2", checked: 2026-12-14, note: "cosh z = 1 + z^2/2! + z^4/4! + ..." }
+- { dlmf: "4.34.1", checked: 2026-12-14, note: "d/dz sinh z = cosh z" }
+- { dlmf: "4.34.2", checked: 2026-12-14, note: "d/dz cosh z = sinh z" }
+- { dlmf: "4.34.3", checked: 2026-12-14, note: "d/dz tanh z = sech^2 z" }
+- { dlmf: "4.34.7", checked: 2026-12-14, note: "w'' - a^2 w = 0, a != 0" }
+- { dlmf: "4.35.1", checked: 2026-12-14, note: "sinh(u +- v) = sinh u cosh v +- cosh u sinh v" }
+- { dlmf: "4.35.2", checked: 2026-12-14, note: "cosh(u +- v) = cosh u cosh v +- sinh u sinh v" }
+- { dlmf: "4.35.11", checked: 2026-12-14, note: "cosh^2 z - sinh^2 z = 1" }

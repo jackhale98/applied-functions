@@ -181,3 +181,27 @@ mp.mp.dps = 40
 with open("src/numerics/__fixtures__/reference.json", "w") as f_:
     json.dump(out, f_)
 print("cantilever roots:", {k: v[:3] for k, v in cant.items()})
+
+# ---- Beam end conditions (appended): raw frequency equations at 60 digits, plain bisection ----
+mp.mp.dps = 60
+def bis(f, lo, hi):
+    flo = f(lo)
+    for _ in range(200):
+        mid = (lo + hi) / 2; fm = f(mid)
+        if (fm < 0) == (flo < 0): lo, flo = mid, fm
+        else: hi = mid
+    return float((lo + hi) / 2)
+bc = {}
+bc["clamped-clamped"] = [bis(lambda l: mp.cos(l) * mp.cosh(l) - 1, n * mp.pi + mp.mpf('1e-9'), (n + 1) * mp.pi) for n in range(1, 9)]      # also free-free
+bc["clamped-pinned"] = [bis(lambda l: mp.sin(l) * mp.cosh(l) - mp.cos(l) * mp.sinh(l), n * mp.pi, n * mp.pi + mp.pi / 2) for n in range(1, 9)]  # tan = tanh; also pinned-free
+out["beam_bc"] = bc
+# ---- Hyperbolic functions ----
+hy = []
+for x in [1e-10, 1e-5, 1e-3, 0.1, 0.5, 1, 2.5, 5, 10, 20, 50, 100, 300, 700, 710]:
+    X = mp.mpf(x)
+    hy.append([x, float(mp.sinh(X)), float(mp.cosh(X)), float(mp.tanh(X))])
+out["hyperbolic"] = hy
+mp.mp.dps = 40
+with open("src/numerics/__fixtures__/reference.json", "w") as f_:
+    json.dump(out, f_)
+print("beam bc:", {k: v[:2] for k, v in bc.items()}, "hyperbolic:", len(hy))

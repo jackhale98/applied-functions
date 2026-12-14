@@ -2,43 +2,13 @@ import { describe, expect, it } from 'vitest';
 import ref from './__fixtures__/reference.json';
 import { cantileverFrequencies, cantileverRoots, freqEq, freqEqRaw, modeShape, modeShapeNaive, rayleighLambda, sectionProps } from './beam';
 import { solve } from './roots';
+import { feBeam } from './__testutils__/feBeam';
 import { gaussLegendre01 } from './quadrature';
 
 const rel = (a: number, b: number) => Math.abs(a / b - 1);
 const R = ref.cantilever as Record<string, number[]>;
 
-/** Independent check: Hermite-cubic finite elements (consistent mass), EI = ρA = L = 1, tip mass μ, clamped at x = 0. */
-function feCantilever(ne: number, mu: number): number[] {
-  const n = 2 * ne, h = 1 / ne, K = Array.from({ length: n }, () => new Float64Array(n)), M = Array.from({ length: n }, () => new Float64Array(n));
-  const ke = [[12, 6 * h, -12, 6 * h], [6 * h, 4 * h * h, -6 * h, 2 * h * h], [-12, -6 * h, 12, -6 * h], [6 * h, 2 * h * h, -6 * h, 4 * h * h]].map((r) => r.map((v) => v / h ** 3));
-  const me = [[156, 22 * h, 54, -13 * h], [22 * h, 4 * h * h, 13 * h, -3 * h * h], [54, 13 * h, 156, -22 * h], [-13 * h, -3 * h * h, -22 * h, 4 * h * h]].map((r) => r.map((v) => (v * h) / 420));
-  for (let e = 0; e < ne; e++) for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
-    const gi = 2 * e + i - 2, gj = 2 * e + j - 2; // node 0 clamped: its two dofs removed
-    if (gi >= 0 && gj >= 0) { K[gi][gj] += ke[i][j]; M[gi][gj] += me[i][j]; }
-  }
-  M[n - 2][n - 2] += mu; // tip mass on the last displacement dof
-  // Cholesky M = L Lᵀ, then C = L⁻¹ K L⁻ᵀ (symmetric), eigenvalues by cyclic Jacobi
-  const L = Array.from({ length: n }, () => new Float64Array(n));
-  for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) {
-    let s = M[i][j]; for (let k = 0; k < j; k++) s -= L[i][k] * L[j][k];
-    L[i][j] = i === j ? Math.sqrt(s) : s / L[j][j];
-  }
-  const solveL = (b: Float64Array) => { const x = new Float64Array(n); for (let i = 0; i < n; i++) { let s = b[i]; for (let k = 0; k < i; k++) s -= L[i][k] * x[k]; x[i] = s / L[i][i]; } return x; };
-  const Y = Array.from({ length: n }, (_, j) => solveL(Float64Array.from(K, (row) => row[j]))); // columns of L⁻¹K
-  const C = Array.from({ length: n }, () => new Float64Array(n));
-  for (let i = 0; i < n; i++) { const row = solveL(Float64Array.from(Y, (col) => col[i])); for (let j = 0; j < n; j++) C[i][j] = row[j]; } // (L⁻¹ (L⁻¹K)ᵀ)ᵀ
-  for (let sweep = 0; sweep < 60; sweep++) {
-    let off = 0; for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += C[p][q] ** 2;
-    if (off < 1e-24) break;
-    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
-      if (Math.abs(C[p][q]) < 1e-300) continue;
-      const th = (C[q][q] - C[p][p]) / (2 * C[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
-      for (let k = 0; k < n; k++) { const a = C[k][p], b = C[k][q]; C[k][p] = c * a - s * b; C[k][q] = s * a + c * b; }
-      for (let k = 0; k < n; k++) { const a = C[p][k], b = C[q][k]; C[p][k] = c * a - s * b; C[q][k] = s * a + c * b; }
-    }
-  }
-  return Array.from({ length: n }, (_, i) => C[i][i]).sort((a, b) => a - b).map((w2) => Math.sqrt(Math.sqrt(w2))); // λ = ω^{1/2}
-}
+const feCantilever = (ne: number, mu: number) => feBeam(ne, 'clamped', 'free', mu);
 
 describe('cantilever frequency equation', () => {
   it('roots agree with 60-digit bisection of the raw equation (mpmath) to 1e-14, with and without a tip mass', () => {

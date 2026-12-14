@@ -56,7 +56,7 @@ test('domain page filters by geometry', async ({ page }) => {
 });
 
 test('every live page renders math and mounts its widgets', async ({ page }) => {
-  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies']) {
+  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies', 'beam-equation', 'hyperbolic-functions']) {
     await page.goto(`./#/t/${id}`);
     await expect(page.locator('article .katex').first()).toBeVisible();
     await expect(page.locator('.widget-loading')).toHaveCount(0);
@@ -209,6 +209,33 @@ test('cantilever: the robot-link preset carries 1 kg at 14.0 Hz, and 38.1 Hz wit
   await expect(page).toHaveURL(/M=0/, { timeout: 2000 });
   await w.locator('#cb-kind').selectOption('rect');
   await expect(w.locator('[data-k="b"]')).toBeVisible(); await expect(w.locator('[data-k="D"]')).toBeHidden();
+});
+
+test('beam equation: supports change λ₁ and the frequency ratio; free–free reports two rigid-body modes', async ({ page }) => {
+  await page.goto('./#/t/beam-equation');
+  const w = page.locator('.widget[data-widget="beam-modes"]');
+  await expect(w.locator('.key4 dd').first()).toContainText('1.87510'); // cantilever by default
+  await w.getByRole('button', { name: 'Fixed–fixed' }).click();
+  await expect(w.locator('.key4 dd').first()).toContainText('4.73004');
+  await expect(w.locator('.key4 dd').nth(1)).toContainText('6.36');
+  await expect(page).toHaveURL(/le=clamped/, { timeout: 2000 });
+  await w.locator('#bm-l').selectOption('free'); await w.locator('#bm-r').selectOption('free');
+  await expect(w.locator('.key4 dd').first()).toContainText('4.73004');
+  await expect(w.locator('.key4 dd').nth(3)).toContainText('2');
+  await expect(w.locator('.eqn')).toContainText('cos λ cosh λ = 1');
+  await w.locator('#bm-l').selectOption('pinned'); await w.locator('#bm-r').selectOption('pinned');
+  await expect(w.locator('.key4 dd').nth(2)).toContainText('4.00');
+});
+
+test('hyperbolic explorer: cosh − sinh computed directly is 0 at x = 20, while e^−x is not', async ({ page }) => {
+  await page.goto('./#/t/hyperbolic-functions');
+  const w = page.locator('.widget[data-widget="hyperbolic-explorer"]');
+  await expect(w.locator('.big')).toContainText('cosh(1) = 1.54308');
+  await w.getByRole('button', { name: '20', exact: true }).click();
+  await expect(page).toHaveURL(/hx=20/, { timeout: 2000 });
+  const dl = w.locator('.evalbox dl');
+  await expect(dl).toContainText('2.06115 × 10−9');
+  await expect(dl.locator('dd').nth(3)).toContainText('0');
 });
 
 test('step design: dragging the pole updates the verdict', async ({ page, hasTouch }) => {
