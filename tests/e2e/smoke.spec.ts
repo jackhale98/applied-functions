@@ -315,6 +315,25 @@ test('fast navigation: a page still loading does not overwrite the next one', as
   await expect(page.locator('h1')).toHaveText('Coverage of the DLMF');
 });
 
+test('map: full screen fills the window and Escape or the button returns to the page', async ({ page }) => {
+  await page.goto('./#/map');
+  const btn = page.locator('.mapzoom [data-z="full"]');
+  await expect(btn).toHaveAttribute('aria-pressed', 'false');
+  await btn.click();
+  await expect(page.locator('.mapstage')).toHaveClass(/full/);
+  await expect(btn).toHaveAttribute('aria-pressed', 'true');
+  await expect(btn).toHaveAttribute('aria-label', 'Exit full screen');
+  const vp = page.viewportSize()!;
+  await expect.poll(async () => (await page.locator('canvas.mapcv').boundingBox())!.height).toBeGreaterThan(vp.height * 0.95);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.mapstage')).not.toHaveClass(/full/);
+  await btn.click();
+  await expect(page.locator('.mapstage')).toHaveClass(/full/);
+  await page.locator('.mapzoom [data-z="full"]').click();
+  await expect(page.locator('.mapstage')).not.toHaveClass(/full/);
+  await expect(page.locator('html')).not.toHaveClass(/mapfull/);
+});
+
 test('map: wheel zooms the map, not the page; find chooses a node and shows its card', async ({ page, isMobile }) => {
   test.skip(!!isMobile, 'no mouse wheel on touch devices; pinch is tested separately');
   await page.goto('./#/map');

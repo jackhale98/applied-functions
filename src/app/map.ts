@@ -25,6 +25,8 @@ const ICON = {
   plus: '<path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="1.8" fill="none"/>',
   minus: '<path d="M3 9h12" stroke="currentColor" stroke-width="1.8" fill="none"/>',
   fit: '<path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4" stroke="currentColor" stroke-width="1.6" fill="none"/>',
+  full: '<path d="M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5M2 2l5 5M16 2l-5 5M16 16l-5-5M2 16l5-5" stroke="currentColor" stroke-width="1.5" fill="none"/>',
+  unfull: '<path d="M7 2v5H2M11 2v5h5M16 11h-5v5M2 11h5v5" stroke="currentColor" stroke-width="1.6" fill="none"/>',
 };
 const btn = (k: keyof typeof ICON, label: string, attr: string) => `<button type="button" ${attr} aria-label="${label}" title="${label}"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">${ICON[k]}</svg></button>`;
 
@@ -39,7 +41,7 @@ export function mapShell(lib: Library): string {
   <div class="mapwrap">
     <div class="mapstage">
       <canvas class="mapcv" role="img" aria-label="Map of topics and their connections. Use the list of topics below the map to choose one with a keyboard or screen reader."></canvas>
-      <div class="mapzoom">${btn('plus', 'Zoom in', 'data-z="in"')}${btn('minus', 'Zoom out', 'data-z="out"')}${btn('fit', 'Show everything', 'data-z="fit"')}</div>
+      <div class="mapzoom">${btn('plus', 'Zoom in', 'data-z="in"')}${btn('minus', 'Zoom out', 'data-z="out"')}${btn('fit', 'Show everything', 'data-z="fit"')}${btn('full', 'Full screen', 'data-z="full" aria-pressed="false"')}</div>
       <div class="mapcard" hidden></div>
       <p class="maphint small">Drag to move · pinch to zoom · tap to choose</p>
     </div>
@@ -105,18 +107,36 @@ export function mountMap(root: HTMLElement, lib: Library, focus0: string | null,
   function layout() {
     vis = nodes.filter(isVis);
     const ids = new Set(vis.map((n) => n.id));
-    for (const n of vis) { delete n.x; delete n.y; delete n.vx; delete n.vy; }
+    for (const n of vis) { delete n.vx; delete n.vy; }
     const ls = edges.filter((e) => ids.has(e.a) && ids.has(e.b)).map((e) => ({ source: e.a, target: e.b, kind: e.kind }));
     // stretch the layout to the shape of the screen: tall on phones, wide on desktops
     const bb = cv.getBoundingClientRect(), asp = bb.width ? Math.min(2, Math.max(0.6, bb.height / bb.width)) : 1;
     const R = 240, ax = R / Math.sqrt(asp), ay = R * Math.sqrt(asp);
     const anchor = new Map(doms.map((d, i) => [d, { x: ax * Math.cos((2 * Math.PI * i) / doms.length - Math.PI / 2), y: ay * Math.sin((2 * Math.PI * i) / doms.length - Math.PI / 2) }]));
+    // Fewer crossing links: pull each function, equation or cited use towards the problem areas it connects
+    // (mean anchor of the applications one link away, plus a third weight for two links away), drawn in
+    // to 60 % of the ring, and start every node near its target. Measured on this library's graph, this
+    // roughly halves the number of crossing links against pulling them all to the centre.
+    const nbr = new Map<string, string[]>();
+    for (const l of ls) { (nbr.get(l.source) ?? nbr.set(l.source, []).get(l.source)!).push(l.target); (nbr.get(l.target) ?? nbr.set(l.target, []).get(l.target)!).push(l.source); }
+    const goal = new Map<string, { x: number; y: number }>();
+    for (const n of vis) {
+      if (n.kind === 'app') { goal.set(n.id, anchor.get(n.domain!)!); continue; }
+      let gx = 0, gy = 0, w = 0;
+      const add = (id: string, wt: number) => { const o = byId.get(id)!; if (o.kind === 'app') { const a = anchor.get(o.domain!)!; gx += wt * a.x; gy += wt * a.y; w += wt; } };
+      for (const m of nbr.get(n.id) ?? []) { add(m, 1); for (const m2 of nbr.get(m) ?? []) if (m2 !== n.id) add(m2, 0.35); }
+      goal.set(n.id, w ? { x: (0.6 * gx) / w, y: (0.6 * gy) / w } : { x: 0, y: 0 });
+    }
+    for (const n of vis) { // deterministic jitter from the id, so the map looks the same on every visit
+      const g = goal.get(n.id)!; let h = 0; for (const ch of n.id) h = (h * 31 + ch.charCodeAt(0)) | 0;
+      n.x = g.x + ((h % 37) - 18); n.y = g.y + (((h >> 5) % 37) - 18);
+    }
     const sim = forceSimulation(vis)
       .force('link', forceLink<N, (typeof ls)[number]>(ls).id((d) => d.id).distance((l) => (l.kind === 'use' ? 46 : l.kind === 'twin' ? 90 : 64)).strength(0.3))
       .force('charge', forceManyBody<N>().strength((d) => (d.kind === 'use' ? -70 : -200)))
       .force('collide', forceCollide<N>((d) => (d.kind === 'fn' ? d.r * 1.3 : d.r) + 8).iterations(2))
-      .force('x', forceX<N>((d) => (d.kind === 'app' ? anchor.get(d.domain!)!.x : 0)).strength((d) => (d.kind === 'app' ? 0.16 : 0.05 / asp)))
-      .force('y', forceY<N>((d) => (d.kind === 'app' ? anchor.get(d.domain!)!.y : 0)).strength((d) => (d.kind === 'app' ? 0.16 : 0.05 * asp)))
+      .force('x', forceX<N>((d) => goal.get(d.id)!.x).strength((d) => (d.kind === 'app' ? 0.16 : 0.05)))
+      .force('y', forceY<N>((d) => goal.get(d.id)!.y).strength((d) => (d.kind === 'app' ? 0.16 : 0.05)))
       .stop();
     for (let i = 0; i < 500; i++) sim.tick();
     visE = ls.map((l) => ({ s: l.source as unknown as N, t: l.target as unknown as N, kind: l.kind }));
@@ -331,9 +351,36 @@ export function mountMap(root: HTMLElement, lib: Library, focus0: string | null,
   root.querySelectorAll<HTMLButtonElement>('[data-z]').forEach((b) => b.addEventListener('click', () => {
     const z = b.dataset.z;
     if (z === 'fit') { if (focus) choose(null); else fitAll(); return; }
+    if (z === 'full') { setFull(!full); return; }
     const f = z === 'in' ? 1.8 : 1 / 1.8, nk = clampK(k * f);
     animateTo({ k: nk, tx: W / 2 - (W / 2 - tx) * (nk / k), ty: H / 2 - (H / 2 - ty) * (nk / k) }, 260);
   }));
+
+  /* ---------------- full screen ----------------
+     The stage covers the window (CSS), and the browser's own full screen is requested where it exists
+     (not on iPhone, where the covering stage is all there is). Esc, the button or leaving the browser's
+     full screen returns to the page. */
+  let full = false;
+  const fullBtn = root.querySelector<HTMLButtonElement>('[data-z="full"]')!;
+  function setFull(on: boolean) {
+    if (on === full) return;
+    full = on;
+    stage.classList.toggle('full', on);
+    document.documentElement.classList.toggle('mapfull', on);
+    fullBtn.setAttribute('aria-pressed', String(on));
+    const label = on ? 'Exit full screen' : 'Full screen';
+    fullBtn.setAttribute('aria-label', label); fullBtn.title = label;
+    fullBtn.querySelector('svg')!.innerHTML = ICON[on ? 'unfull' : 'full'];
+    try {
+      if (on && document.fullscreenEnabled && !document.fullscreenElement) stage.requestFullscreen?.().catch(() => { /* the covering stage still works */ });
+      if (!on && document.fullscreenElement) document.exitFullscreen?.().catch(() => { /* ignore */ });
+    } catch { /* fullscreen API unavailable */ }
+    requestAnimationFrame(() => { W = 0; resize(); }); // refit to the new size
+  }
+  const onFsChange = () => { if (!document.fullscreenElement && full) setFull(false); };
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && full) setFull(false); };
+  document.addEventListener('fullscreenchange', onFsChange);
+  document.addEventListener('keydown', onKey);
 
   /* ---------------- focus, panel, card ---------------- */
   const nm = (n: N) => n.kind === 'use' ? `${esc(n.label)} <small class="mute">cited use</small>` : n.live ? `<a href="${topicHref(n.id)}">${fmt(n.label)}</a>` : `${fmt(n.label)} <small class="mute">planned</small>`;
@@ -412,5 +459,9 @@ export function mountMap(root: HTMLElement, lib: Library, focus0: string | null,
   const ro = new ResizeObserver(resize); ro.observe(cv);
   choose(focus0 && byId.has(focus0) ? focus0 : null, false);
   resize();
-  return () => { ro.disconnect(); offTheme(); cancelAnimationFrame(raf); };
+  return () => {
+    ro.disconnect(); offTheme(); cancelAnimationFrame(raf);
+    document.removeEventListener('fullscreenchange', onFsChange); document.removeEventListener('keydown', onKey);
+    if (full) { document.documentElement.classList.remove('mapfull'); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => { /* ignore */ }); }
+  };
 }
