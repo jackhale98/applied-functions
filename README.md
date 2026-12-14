@@ -4,6 +4,8 @@ An interactive mathematical reference for mechanical, robotics and mechatronics 
 
 **Status: v0.7.** 22 complete pages in 6 problem areas, a map of connections, proven cross-field twins, cited uses in other fields, and a DLMF coverage map checked by the build (6 of 36 chapters live). Offline-capable PWA. New in v0.7: the error function (erf, erfc, scaled erfc, ierfc) and sudden heating of a thick body with three surface conditions, cross-checked against the plane-wall series. v0.6 added Fresnel integrals and clothoid paths.
 
+**Live site:** https://jackhale98.github.io/applied-functions/
+
 ## Quick start
 
 ```bash
@@ -17,6 +19,12 @@ npm run test:e2e     # Playwright: desktop Chrome, Android, iPhone (Safari)
 With a system Chrome and no Playwright browser download: `CHROME_PATH=/usr/bin/google-chrome npx playwright test --project=desktop --project=mobile`.
 
 Python is only needed to regenerate the reference values: `pip install mpmath && npm run fixtures`.
+
+## Deployment
+
+Every push to `main` runs `.github/workflows/deploy.yml`: unit and content tests, then the production build, then publication of `dist/` to GitHub Pages. A failing test stops the deploy. The site uses a relative base (`./`) and hash routes, so no path configuration is needed for the `/applied-functions/` sub-path. The separate `ci.yml` workflow also runs the end-to-end browser tests on every push and pull request.
+
+One-time repository setting: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
 ## Layout
 
