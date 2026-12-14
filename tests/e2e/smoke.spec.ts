@@ -315,6 +315,24 @@ test('fast navigation: a page still loading does not overwrite the next one', as
   await expect(page.locator('h1')).toHaveText('Coverage of the DLMF');
 });
 
+test('text size: the reader can enlarge all text, and the choice is remembered', async ({ page }) => {
+  await page.goto('./#/t/plane-wall-conduction');
+  const body = async () => page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize));
+  expect(await body()).toBeCloseTo(16, 5);
+  await page.locator('#textBtn').click();
+  await expect(page.locator('#textMenu')).toBeVisible();
+  await page.locator('#textMenu [data-size="1.3"]').click();
+  await expect.poll(body).toBeCloseTo(20.8, 5);
+  await expect(page.locator('#textBtn')).toHaveAttribute('aria-label', 'Text size: largest');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#textMenu')).toBeHidden();
+  await page.reload();
+  await expect.poll(body).toBeCloseTo(20.8, 5);
+  await page.locator('#textBtn').click();
+  await page.locator('#textMenu [data-size="1"]').click();
+  await expect.poll(body).toBeCloseTo(16, 5);
+});
+
 test('map: full screen fills the window and Escape or the button returns to the page', async ({ page }) => {
   await page.goto('./#/map');
   const btn = page.locator('.mapzoom [data-z="full"]');

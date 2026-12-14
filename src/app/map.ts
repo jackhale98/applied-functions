@@ -144,12 +144,13 @@ export function mountMap(root: HTMLElement, lib: Library, focus0: string | null,
   }
 
   /* ---------------- colours ---------------- */
-  let C: Record<string, string> = {};
+  let C: Record<string, string> = {}, fs = 1; // fs: the reader's text size
   const font = getComputedStyle(document.body).fontFamily || 'sans-serif';
   function readColours() {
     const r = resolver();
     C = { ink: r.get('var(--ink)'), mute: r.get('var(--mute)'), bg: r.get('var(--bg)'), rule: r.get('var(--rule)'), red: r.get('var(--red)') };
     for (const d of doms) C[d] = r.get(`var(--d-${d})`);
+    fs = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs')) || 1;
     r.done();
     dirty = true; kick();
   }
@@ -240,7 +241,7 @@ export function mountMap(root: HTMLElement, lib: Library, focus0: string | null,
       const p = prio(n);
       if (!focus && p < 60 && k < 1.3) continue; // minor labels wait for some zoom
       const strong = n.kind === 'fn' || (n.live && n.kind === 'app') || state(n) === 'on';
-      g.font = `${strong ? 600 : 400} ${n.kind === 'use' ? 11.5 : 12.5}px ${font}`;
+      g.font = `${strong ? 600 : 400} ${(n.kind === 'use' ? 11.5 : 12.5) * fs}px ${font}`;
       const text = n.kind === 'use' ? n.field! : n.label;
       const w = g.measureText(text).width, h = 15, x = sx(n.x!), y = sy(n.y!), r = rs(n);
       let bx: number, by: number, align: CanvasTextAlign = 'center';

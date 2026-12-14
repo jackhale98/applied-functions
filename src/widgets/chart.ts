@@ -65,7 +65,7 @@ export function rampAt(C: Colours, h: number): number[] {
 /** Calls fn now and whenever the theme changes. Returns an unsubscribe function. */
 export function onTheme(fn: () => void): () => void {
   const mo = new MutationObserver(fn);
-  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-ts'] }); // theme or text size
   const mq = matchMedia('(prefers-color-scheme: dark)');
   mq.addEventListener('change', fn);
   return () => { mo.disconnect(); mq.removeEventListener('change', fn); };

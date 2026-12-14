@@ -36,6 +36,36 @@ function initTheme() {
   });
 }
 
+/* ---------- text size ----------
+   One scale factor for every font size in the stylesheet (--fs), remembered like the theme.
+   html[data-ts] lets canvas drawings (the map) and widgets redraw when it changes. */
+const TEXT_KEY = 'af-text-size';
+const TEXT_SIZES: [number, string][] = [[0.9, 'Smaller'], [1, 'Default'], [1.15, 'Larger'], [1.3, 'Largest']];
+function initTextSize() {
+  const btn = $('textBtn'), menu = $('textMenu');
+  let size = 1;
+  try { const v = Number(localStorage.getItem(TEXT_KEY)); if (TEXT_SIZES.some(([s]) => s === v)) size = v; } catch { /* storage unavailable */ }
+  const apply = () => {
+    document.documentElement.style.setProperty('--fs', String(size));
+    document.documentElement.dataset.ts = String(size);
+    menu.querySelectorAll<HTMLButtonElement>('[data-size]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.size! === size)));
+    const name = TEXT_SIZES.find(([s]) => s === size)![1].toLowerCase();
+    btn.setAttribute('aria-label', `Text size: ${name}`); btn.title = `Text size: ${name}`;
+  };
+  menu.innerHTML = `<span>Text</span>${TEXT_SIZES.map(([s, n]) => `<button type="button" data-size="${s}" aria-label="${n} text" title="${n}" style="font-size:${Math.round(15 * s)}px">A</button>`).join('')}`;
+  const open = (on: boolean) => { menu.hidden = !on; btn.setAttribute('aria-expanded', String(on)); };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); open(menu.hidden); });
+  menu.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-size]'); if (!b) return;
+    size = +b.dataset.size!;
+    try { localStorage.setItem(TEXT_KEY, String(size)); } catch { /* ignore */ }
+    apply();
+  });
+  document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target as Node) && e.target !== btn) open(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { open(false); btn.focus(); } });
+  apply();
+}
+
 /* ---------- sidebar ---------- */
 function sidebar(view: View) {
   const t = view.kind === 'topic' ? lib.byId.get(view.id) : undefined;
@@ -193,6 +223,7 @@ let chapterSearch: ReturnType<typeof buildChapterSearch>;
 
 export async function boot() {
   initTheme();
+  initTextSize();
   initDrawer();
   try { lib = await loadLibrary(); } catch (e) {
     $('main').innerHTML = notFound(`The content index could not be loaded (${esc((e as Error).message)}).`);
