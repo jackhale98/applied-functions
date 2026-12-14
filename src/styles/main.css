@@ -137,7 +137,11 @@ article { max-width: 1120px; }
 article > p, article > ul, article > ol { font-family: var(--serif); font-size: calc(17px * var(--fs)); line-height: 1.62; max-width: 70ch; }
 article li { margin: 4px 0; }
 article .eq { margin: 14px 0; max-width: 820px; }
-article .eq .tex { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+article .eq .tex { overflow-x: auto; overflow-y: hidden; padding: 2px 0; position: relative; }
+/* KaTeX's hidden MathML copy is absolutely positioned; anchor it to its own formula so WebKit does not count it
+   towards the page's scroll width when a formula is wider than a phone */
+article .katex { position: relative; }
+article .katex-display { overflow-x: auto; overflow-y: hidden; position: relative; }
 article .eq .eqref { display: block; text-align: right; font-size: calc(13px * var(--fs)); color: var(--mute); }
 article .katex-display { margin: 0.4em 0; }
 article table { border-collapse: collapse; font-size: calc(15px * var(--fs)); margin: 12px 0; }
