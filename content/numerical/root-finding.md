@@ -26,6 +26,12 @@ verification: Every method is run on the cantilever frequency equation and check
 <li><b>Safeguarded Newton</b>Newton steps, with a bisection whenever a step would leave the bracket</li>
 </ul>
 
+The two fast updates are
+
+$$x_{k+1} = x_k - \frac{f(x_k)}{f'(x_k)} \quad\text{(Newton)}, \qquad x_{k+1} = x_k - f(x_k)\,\frac{x_k - x_{k-1}}{f(x_k) - f(x_{k-1})} \quad\text{(secant)}.$$
+
+Near a simple root the error $e_k$ shrinks like $e_{k+1} \propto e_k^{\,p}$, with $p = 2$ for Newton, $p = (1 + \sqrt5)/2 \approx 1.618$ for the secant method and $p = 1$, a halving per step, for bisection.
+
 On the cantilever equation from a bracket [0, π], bisection needs about 48 steps, Newton 6, the secant method and Illinois 8, and safeguarded Newton 5.
 
 ## Fast is not the same as right {#wrong-root}

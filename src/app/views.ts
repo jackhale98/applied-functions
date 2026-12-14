@@ -147,13 +147,13 @@ export function topicView(lib: Library, t: IndexEntry, page: TopicPage | null, s
     <div class="meta"><span class="chip">${TYPE_LABEL[t.type]}</span>${statusChip(t)}<a class="maplink small" href="#/map?focus=${t.id}">See on the map</a></div></div>`;
   const rel = relatedHtml(lib, t);
   if (!page) {
-    return `${head}<article><p>This topic is planned and has no page yet. It is listed so you can see where it fits and what it connects to.</p>
+    return `${head}<article data-topic="${t.id}"><p>This topic is planned and has no page yet. It is listed so you can see where it fits and what it connects to.</p>
       ${crossFieldHtml(lib, t)}${rel ? `<h2>Connections</h2>${rel}` : ''}</article>`;
   }
   const toc = page.toc.length > 1 ? `<nav class="toc" aria-label="On this page">${page.toc.map((h) => `<button type="button" data-sec="${h.id}">${esc(h.title)}</button>`).join('')}</nav>` : '';
   const refs = t.references.length ? `<h2 id="references">References</h2><ul class="reflist">${t.references.map((r) => `<li><a href="${esc(r.url)}">${esc(r.label)}</a></li>`).join('')}</ul>` : '';
   const how = `<details class="howchecked"><summary>How this page was checked · ${STATUS_LABEL[t.status]}</summary><p>${esc(t.verification ?? 'Not yet recorded.')}</p></details>`;
-  return `${head}${toc}<article>${page.html}${crossFieldHtml(lib, t)}${rel ? `<div class="relinline"><h2 id="related">Related</h2>${rel}</div>` : ''}${refs}${how}</article>`;
+  return `${head}${toc}<article data-topic="${t.id}">${page.html}${crossFieldHtml(lib, t)}${rel ? `<div class="relinline"><h2 id="related">Related</h2>${rel}</div>` : ''}${refs}${how}</article>`;
 }
 
 export function notFound(msg: string): string {
