@@ -341,6 +341,30 @@ test('membrane: the (1, 1) mode is 1.593 times the fundamental; choosing a row s
   await expect.poll(async () => Number(await w.locator('svg.spec circle.dotr').getAttribute('cx'))).toBeGreaterThan(x0 + 10);
 });
 
+test('kaiser: a pass-band edge above the stop-band edge is adjusted, not a crash', async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('./#/t/kaiser-window-filter');
+  const w = page.locator('.widget[data-widget="kaiser-filter"]');
+  await expect(w.locator('.key4 dd').first()).toBeVisible();
+  await page.fill('#kf-fs-n', '96000'); await page.dispatchEvent('#kf-fs-n', 'change');
+  await page.fill('#kf-fst-n', '20000'); await page.dispatchEvent('#kf-fst-n', 'change');
+  await page.fill('#kf-fp-n', '30000'); await page.dispatchEvent('#kf-fp-n', 'change');
+  await expect(w.locator('.rest')).toContainText('must lie above the pass-band edge');
+  await page.fill('#kf-fst-n', '30001'); await page.dispatchEvent('#kf-fst-n', 'change'); // a 1 Hz transition: thousands of taps
+  await expect(w.locator('.key4 dd').first()).toContainText('capped');
+  expect(errors).toEqual([]);
+});
+
+test('dc motor: changing the supply voltage changes the dial, not just the plots', async ({ page }) => {
+  await page.goto('./#/t/dc-motor-response');
+  const dial = page.locator('.widget[data-widget="dc-motor"] canvas.dial');
+  await expect(dial).toBeVisible();
+  await page.waitForTimeout(300);
+  const before = await dial.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await page.fill('#dm-V-n', '24'); await page.dispatchEvent('#dm-V-n', 'change');
+  await expect.poll(() => dial.evaluate((c: HTMLCanvasElement) => c.toDataURL())).not.toBe(before);
+});
+
 test('step design: dragging the pole updates the verdict', async ({ page, hasTouch }) => {
   await page.goto('./#/t/step-response');
   const w = page.locator('.widget[data-widget="step-design"]');

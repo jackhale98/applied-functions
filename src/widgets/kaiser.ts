@@ -45,13 +45,15 @@ export const mountKaiserFilter: MountFn = (el, _p, ctx) => {
   q('.reset').addEventListener('click', () => { const { label: _l, ...p } = d0; setAll(p); });
 
   let cur: K.Design | null = null;
+  const MMAX = 2000;
   const fr = new Chart(q('.fr'), { h: 250, hover: (f) => { if (!cur || f < 0) return null; const a = Math.abs(K.amplitude(cur.h, (2 * Math.PI * f) / S.fs)); return { x: f, rows: [fmtHz(f), `${sig(20 * Math.log10(Math.max(a, 1e-300)), 4)} dB`] }; } }, q('.fr').nextElementSibling as HTMLElement);
   const wn = new Chart(q('.wn'), { h: 210 });
 
   function update() {
-    const nyq = S.fs / 2, fp = Math.min(S.fp, nyq * 0.98), fst = Math.min(Math.max(S.fst, fp * 1.0005), nyq * 0.999);
+    // A stop-band edge at or below the pass-band edge has no filter: keep a transition of 2 % of fs/2 above the pass band.
+    const nyq = S.fs / 2, fp = Math.min(S.fp, nyq * 0.98), fst = Math.min(S.fst > fp ? S.fst : fp + 0.02 * nyq, nyq * 0.999);
     const wp = (2 * Math.PI * fp) / S.fs, ws = (2 * Math.PI * fst) / S.fs, Ad = S.margin ? S.A + 2 : S.A;
-    const M = Math.min(20000, K.kaiserOrder(Ad, ws - wp));
+    const Mneed = K.kaiserOrder(Ad, ws - wp), M = Math.min(MMAX, Mneed); // past MMAX the page would stall; the readouts say so
     const d = (cur = K.designLowpass(wp, ws, S.A, { beta: K.kaiserBeta(Ad), M }));
     const m = K.measure(d), floor = -Math.max(S.A + 40, 80);
     const N = Math.min(4000, Math.max(800, 8 * M)), fs = Array.from({ length: N + 1 }, (_, i) => (nyq * i) / N);
@@ -59,11 +61,11 @@ export const mountKaiserFilter: MountFn = (el, _p, ctx) => {
       series: [{ pts: fs.map((f) => [f, Math.max(floor, 20 * Math.log10(Math.max(Math.abs(K.amplitude(d.h, (2 * Math.PI * f) / S.fs)), 1e-300)))] as [number, number]), cls: 's1' },
         { pts: [[fst, -S.A], [nyq, -S.A]], cls: 'sr dash' }],
       vlines: [{ x: fp, cls: 'cross' }, { x: fst, cls: 'cross' }] });
-    const peak = Math.max(...Array.from(d.h, Math.abs));
+    let peak = 0; for (const v of d.h) peak = Math.max(peak, Math.abs(v));
     wn.set({ xd: [0, M], yd: [-0.3, 1.05], xl: 'tap n', series: [{ pts: Array.from(d.w, (v, n) => [n, v] as [number, number]), cls: 'sm' }, { pts: Array.from(d.h, (v, n) => [n, v / peak] as [number, number]), cls: 's1' }] });
     const ok = m.attenuation >= S.A;
     q('.key4').innerHTML = [
-      ['Taps (M + 1)', `${M + 1}`, true],
+      ['Taps (M + 1)', `${M + 1}${Mneed > M ? `<small>capped; the formula asks for ${Mneed + 1}</small>` : ''}`, true],
       ['Shape parameter β', sig(d.beta, 4)],
       ['Measured attenuation', `${sig(m.attenuation, 4)}<small>dB ${ok ? '✓' : `(${sig(S.A - m.attenuation, 2)} dB short)`}</small>`],
       ['Delay (M/2 samples)', `${sig(M / 2 / S.fs * 1000, 3)}<small>ms</small>`],
@@ -73,7 +75,7 @@ export const mountKaiserFilter: MountFn = (el, _p, ctx) => {
       ['Target ripple δ = 10<sup>−A/20</sup>', sig(10 ** (-S.A / 20), 3)],
       ['Cut-off of the ideal filter (ω<sub>p</sub> + ω<sub>s</sub>)/2', fmtHz((fp + fst) / 2)],
       ['Transition width', fmtHz(fst - fp)],
-      ['Edges as used', `${fmtHz(fp)} – ${fmtHz(fst)}${fp !== S.fp || fst !== S.fst ? ' <small>(adjusted to fit below fs/2)</small>' : ''}`],
+      ['Edges as used', `${fmtHz(fp)} – ${fmtHz(fst)}${fp !== S.fp || fst !== S.fst ? ' <small>(adjusted: the stop-band edge must lie above the pass-band edge, and both below fs/2)</small>' : ''}`],
     ].map(([k, v]) => `<div class="ro"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   }
   setAll({ ...S });

@@ -63,7 +63,7 @@ export function amplitude(h: Float64Array, om: number): number {
 function maxAbs(f: (x: number) => number, lo: number, hi: number, pts: number): number {
   if (hi <= lo) return Math.abs(f(lo));
   const xs = Array.from({ length: pts + 1 }, (_, i) => lo + ((hi - lo) * i) / pts), ys = xs.map((x) => Math.abs(f(x)));
-  let best = Math.max(...ys);
+  let best = 0; for (const y of ys) if (y > best) best = y; // a loop: spreading a long array into Math.max overflows the stack
   const idx = ys.map((y, i) => [y, i]).sort((p, q) => q[0] - p[0]).slice(0, 6).map((p) => p[1]);
   const g = (Math.sqrt(5) - 1) / 2;
   for (const i of idx) {
@@ -78,7 +78,7 @@ function maxAbs(f: (x: number) => number, lo: number, hi: number, pts: number): 
 export interface Measured { passRipple: number; stopPeak: number; attenuation: number; passDb: number; meets: boolean }
 /** Measured pass-band deviation max |A − 1| on [0, ω_p], stop-band peak max |A| on [ω_s, π], and the attenuation in dB. */
 export function measure(d: Design): Measured {
-  const pts = Math.max(400, 16 * d.M);
+  const pts = Math.max(400, Math.min(16 * d.M, 12000)); // at least ~12 samples per side lobe up to M = 2000, then refined
   const passRipple = maxAbs((x) => amplitude(d.h, x) - 1, 0, d.wp, pts);
   const stopPeak = maxAbs((x) => amplitude(d.h, x), d.ws, Math.PI, pts);
   const attenuation = -20 * Math.log10(stopPeak);

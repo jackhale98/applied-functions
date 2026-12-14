@@ -27,7 +27,9 @@ const DEF: Record<string, number> = { V: 12, TL: 5, R: 1, L: 0.5, K: 20, J: 20, 
 export const mountMotor: MountFn = (el, _p, ctx) => {
   const P = ctx.params, S: Record<string, number> = {};
   for (const s of SPECS) S[s.key] = P.num(s.key, DEF[s.key]);
-  let tNow = 0;
+  // The dial shows the moment tNow. It opens just before the load goes on (steady at no load), and a change of
+  // parameter keeps the same point of the run, so the dial shows the new motor rather than resetting to rest.
+  let tNow = 0, keep = 0.48;
   el.innerHTML = `<div class="inst"><div class="figs">
       <div class="pair">
         <figure class="fig"><figcaption><span><b>Shaft speed and current</b> now</span></figcaption><canvas class="dial" style="width:100%;aspect-ratio:1.5;display:block" aria-label="Speed dial and current gauge"></canvas></figure>
@@ -44,8 +46,8 @@ export const mountMotor: MountFn = (el, _p, ctx) => {
       <figure class="fig"><figcaption><span><b>Current</b> · note the start-up spike</span></figcaption><div style="position:relative"><svg class="chart cu" role="img" aria-label="Current against time"></svg><div class="tip"></div></div></figure>
     </div>`;
   const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
-  const syncs = SPECS.map((s) => bindCtl(el, s, 'dm', () => S[s.key], (v) => { S[s.key] = v; tNow = 0; update(); P.set({ ...S }); }));
-  q('.reset').addEventListener('click', () => { stop(); Object.assign(S, DEF); syncs.forEach((f) => f()); tNow = 0; update(); P.set({ ...S }); });
+  const syncs = SPECS.map((s) => bindCtl(el, s, 'dm', () => S[s.key], (v) => { S[s.key] = v; if (R) keep = tNow / R.tEnd; update(); P.set({ ...S }); }));
+  q('.reset').addEventListener('click', () => { stop(); Object.assign(S, DEF); syncs.forEach((f) => f()); keep = 0.48; update(); P.set({ ...S }); });
   const motorSI = (): Mo.Motor => ({ R: S.R, L: S.L * 1e-3, K: S.K * 1e-3, J: S.J * 1e-7, b: S.b * 1e-6 });
   let R: { t: Float64Array; i: Float64Array; w: Float64Array; tEnd: number; tLoad: number; m: Mo.Motor; noLoad: number; stallI: number } | null = null;
   const idx = (t: number) => (R ? Math.max(0, Math.min(R.t.length - 1, Math.round((t / R.tEnd) * (R.t.length - 1)))) : 0);
@@ -101,6 +103,7 @@ export const mountMotor: MountFn = (el, _p, ctx) => {
     const r = Mo.simulateMotor(m, () => S.V, (t) => (t >= tLoad ? TL : 0), tEnd, 6000);
     const noLoad = Mo.steady(m, S.V).speed;
     R = { t: r.t, i: r.current, w: r.speed, tEnd, tLoad, m, noLoad, stallI: Mo.stallCurrent(m, S.V) };
+    tNow = keep * tEnd;
     const met = osc.metrics(sys);
     let t95 = NaN; for (let k = 0; k < r.t.length && r.t[k] < tLoad; k++) if (r.speed[k] >= 0.95 * noLoad) { t95 = r.t[k]; break; }
     let ipk = 0; for (let k = 0; k < r.t.length && r.t[k] < tLoad; k++) ipk = Math.max(ipk, r.current[k]);
