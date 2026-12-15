@@ -66,12 +66,15 @@ describe('Gauss–Legendre quadrature', () => {
       expect(err / bound).toBeGreaterThan(1 / Math.E); expect(err / bound).toBeLessThan(Math.E);
     }
   });
-  it('race on ∫ eˣ cos 4x over [−1, 1] with 11 evaluations: Gauss 3e-9, Simpson 2e-4, trapezium 3e-2 (relative, against the closed form)', () => {
+  it('race on ∫ eˣ cos 4x over [−1, 1] with 11 evaluations: Gauss 2e-14, Simpson 6e-4, trapezium 4e-2 (relative, against the closed form); |x| gives 7.5e-3 at n = 10 and 5e-4 at n = 40', () => {
     const f = (x: number) => Math.exp(x) * Math.cos(4 * x), F = (x: number) => (Math.exp(x) * (Math.cos(4 * x) + 4 * Math.sin(4 * x))) / 17;
     const ex = F(1) - F(-1), rel = (v: number) => Math.abs(v / ex - 1);
-    expect(rel(gaussIntegrate(f, -1, 1, 11))).toBeLessThan(1e-8);
-    expect(rel(simpson(f, -1, 1, 10))).toBeGreaterThan(1e-5);
-    expect(rel(trapezoid(f, -1, 1, 10))).toBeGreaterThan(1e-3);
+    expect(rel(gaussIntegrate(f, -1, 1, 11))).toBeLessThan(2e-14);
+    expect(rel(simpson(f, -1, 1, 10))).toBeCloseTo(6.2e-4, 5);
+    expect(rel(trapezoid(f, -1, 1, 10))).toBeCloseTo(4.08e-2, 3);
+    expect(Math.abs(gaussIntegrate(Math.abs, -1, 1, 10) - 1)).toBeCloseTo(7.52e-3, 4);
+    expect(Math.abs(gaussIntegrate(Math.abs, -1, 1, 40) - 1)).toBeCloseTo(5.02e-4, 5);
+    expect(Math.abs(gaussIntegrate(Math.abs, -1, 1, 41) - 1)).toBeGreaterThan(Math.abs(gaussIntegrate(Math.abs, -1, 1, 40) - 1)); // a node on the kink does not help
   });
   it('Runge’s function 1/(1 + 25x²): Gauss converges geometrically, about ρ^{−2n} with ρ = 1/5 + √(1 + 1/25) = 1.22 (poles at ±i/5): 2.4e-9 at n = 50; |x| and √(1 − x²) only algebraically', () => {
     const ex = (2 / 5) * Math.atan(5), eR = (n: number) => Math.abs(gaussIntegrate((x) => 1 / (1 + 25 * x * x), -1, 1, n) - ex);
@@ -103,6 +106,7 @@ describe('orbits: the J₂ drift', () => {
     expect(deg(O.sunSyncInclination(O.RE + 705))).toBeCloseTo(98.208, 3);
     expect(deg(O.sunSyncInclination(O.RE + 500))).toBeCloseTo(97.402, 3);
     expect(deg(O.sunSyncInclination(O.RE + 1000))).toBeCloseTo(99.479, 3);
+    expect(deg(O.sunSyncInclination(O.RE + 786))).toBeCloseTo(98.544, 3); // Sentinel-2A's published mean elements: 98.56° at 785–787 km (ESA's nominal 98.62°)
     expect(O.sunSyncMaxA() - O.RE).toBeCloseTo(5974.4, 1);
     expect(O.sunSyncInclination(O.RE + 7000)).toBeNaN();
     expect(deg(O.SUN_RATE) * O.DAY).toBeCloseTo(0.98565, 5);

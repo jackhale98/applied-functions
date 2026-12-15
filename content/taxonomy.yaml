@@ -11,8 +11,8 @@ domains:
     groups: [Beams and columns, Shafts and torsion, Pressure vessels and fits, Stress concentration and contact, Fatigue and life]
   - id: dynamics
     title: Vibration and dynamics
-    summary: Oscillation, resonance and motion of machines, structures and robot arms.
-    groups: [Single-degree-of-freedom systems, Continuous systems, Rotating machinery, Robot dynamics]
+    summary: Oscillation, resonance and motion of machines, structures, robot arms and spacecraft.
+    groups: [Single-degree-of-freedom systems, Continuous systems, Rotating machinery, Robot dynamics, Orbits and spaceflight]
   - id: electrical
     title: Circuits and electromagnetics
     summary: Transients, frequency response, conductors, magnetic fields and actuators.

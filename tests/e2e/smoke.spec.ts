@@ -57,7 +57,7 @@ test('domain page filters by geometry', async ({ page }) => {
 });
 
 test('every live page renders math and mounts its widgets', async ({ page }) => {
-  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies', 'beam-equation', 'hyperbolic-functions', 'straight-fin', 'modified-bessel', 'annular-fin', 'kaiser-window-filter', 'gamma-function', 'weibull-life', 'column-buckling', 'membrane-vibration', 'bessel-y', 'beam-deflection', 'beam-elastic-foundation', 'lambert-w', 'exponential-integral', 'colebrook-friction', 'diode-resistor', 'theis-well', 'needle-probe', 'airy-functions', 'rainbow', 'self-buckling-column', 'quantum-linear-well']) {
+  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies', 'beam-equation', 'hyperbolic-functions', 'straight-fin', 'modified-bessel', 'annular-fin', 'kaiser-window-filter', 'gamma-function', 'weibull-life', 'column-buckling', 'membrane-vibration', 'bessel-y', 'beam-deflection', 'beam-elastic-foundation', 'lambert-w', 'exponential-integral', 'colebrook-friction', 'diode-resistor', 'theis-well', 'needle-probe', 'airy-functions', 'rainbow', 'self-buckling-column', 'quantum-linear-well', 'legendre-polynomials', 'gauss-quadrature', 'sun-synchronous-orbit']) {
     await page.goto(`./#/t/${id}`);
     await expect(page.locator(`article[data-topic="${id}"] .katex`).first(), `${id} renders math`).toBeVisible(); // this page's article, not the previous one
     await expect(page.locator('.widget-loading')).toHaveCount(0);
@@ -298,7 +298,7 @@ test('header: the full name fits beside the icon buttons, and search opens as a 
 test('home: stats, new pages and problem areas link to live pages', async ({ page }) => {
   await page.goto('./#/');
   await expect(page.locator('.stats li').first()).toContainText('problems you can work');
-  await expect(page.locator('.tiles.recent a').first()).toHaveAttribute('href', /rainbow/);
+  await expect(page.locator('.tiles.recent a').first()).toHaveAttribute('href', /sun-synchronous-orbit/);
   await page.locator('.areas2 a', { hasText: 'Straight fin' }).click();
   await expect(page.locator('.widget[data-widget="straight-fin"]')).toBeVisible();
 });
@@ -406,7 +406,7 @@ test('application pages show a drawing of the real object as well as plots', asy
     ['straight-fin', '.scene svg'], ['annular-fin', '.scene svg'], ['column-buckling', '.scene svg'], ['cantilever-natural-frequencies', '.scene svg'],
     ['convective-cooling-biot', 'canvas.body'], ['semi-infinite-heating', '.scene svg'], ['weibull-life', '.scene svg'], ['step-response', '.stage svg'],
     ['kaiser-window-filter', '.scope svg'], ['pulsatile-pipe-flow', '.pipe svg'], ['beam-deflection', '.scene svg'], ['beam-elastic-foundation', '.scene svg'],
-    ['colebrook-friction', '.scene svg'], ['diode-resistor', '.scene svg'], ['theis-well', '.scene svg'], ['needle-probe', '.scene svg'], ['rainbow', 'canvas.sky'], ['self-buckling-column', '.scene svg'], ['quantum-linear-well', '.scene svg'],
+    ['colebrook-friction', '.scene svg'], ['diode-resistor', '.scene svg'], ['theis-well', '.scene svg'], ['needle-probe', '.scene svg'], ['rainbow', 'canvas.sky'], ['self-buckling-column', '.scene svg'], ['quantum-linear-well', '.scene svg'], ['sun-synchronous-orbit', '.scene svg'],
   ];
   for (const [id, sel] of pages) {
     await page.goto(`./#/t/${id}`);
@@ -495,6 +495,26 @@ test('home: the showcase switches between fields, and the self-buckling and rain
   const top = await r.locator('.key4 dd').nth(3).textContent();
   await r.locator('#rb-sun-n').fill('30'); await r.locator('#rb-sun-n').press('Enter');
   await expect(r.locator('.key4 dd').nth(3)).not.toHaveText(top!);
+});
+
+test('Legendre pages: explorer values, the Gauss race and the Sun-synchronous inclination', async ({ page }) => {
+  await page.goto('./#/t/legendre-polynomials');
+  const l = page.locator('.widget[data-widget="legendre-explorer"]');
+  await l.locator('.quick button').first().click();
+  await expect(l.locator('.big')).toContainText('−0.125');
+  await page.goto('./#/t/gauss-quadrature');
+  const g = page.locator('.widget[data-widget="gauss-race"]');
+  await g.locator('#gr-n-n').fill('11'); await g.locator('#gr-n-n').press('Enter');
+  await expect(g.locator('.key4 dd').nth(2)).toContainText('0.041');
+  await g.locator('#gr-fn').selectOption('kink');
+  await expect(g.locator('.gr-note')).toContainText('kink');
+  await page.goto('./#/t/sun-synchronous-orbit');
+  const o = page.locator('.widget[data-widget="sun-sync"]');
+  await expect(o.locator('.key4 dd').nth(1)).toContainText('98.208');
+  await o.locator('.quick button', { hasText: 'ISS' }).click();
+  await expect(o.locator('.key4 dd').first()).toContainText('−4.9');
+  await o.locator('button.mk').click();
+  await expect(o.locator('#ss-i-n')).toHaveValue(/9\d\./);
 });
 
 test('Airy pages: explorer values, rainbow angles, self-buckling height, neutron levels', async ({ page }) => {

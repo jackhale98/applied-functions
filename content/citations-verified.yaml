@@ -180,3 +180,16 @@
 - { dlmf: "9.11.5", checked: 2026-12-14, note: "int w1 w2 dz = -w1' w2' + z w1 w2" }
 - { dlmf: "9.9", checked: 2026-12-14, note: "§9.9 Zeros: definitions, asymptotics, tables" }
 - { dlmf: "9.16", checked: 2026-12-14, note: "§9.16 Physical applications: Airy (1838) on light near a caustic" }
+- { dlmf: "18.9.1", checked: 2026-12-14, note: "three-term recurrence p_{n+1} = (A_n x + B_n)p_n - C_n p_{n-1}; Legendre A_n = (2n+1)/(n+1), C_n = n/(n+1) (Table 18.9.1)" }
+- { dlmf: "18.5.5", checked: 2026-12-14, note: "Rodrigues formula; Legendre row of Table 18.5.1" }
+- { dlmf: "18.12.11", checked: 2026-12-14, note: "1/sqrt(1 - 2xz + z^2) = sum P_n(x) z^n, |z| < 1" }
+- { dlmf: "18.3", checked: 2026-12-14, note: "§18.3 Table 18.3.1: Legendre on (-1,1), w = 1, h_n = 2/(2n+1)" }
+- { dlmf: "18.8", checked: 2026-12-14, note: "§18.8 Table 18.8.1: (1-x^2)f'' - 2x f' + n(n+1) f = 0" }
+- { dlmf: "14.10.5", checked: 2026-12-14, note: "(1-x^2) dP/dx = (nu+mu)P_{nu-1} - nu x P_nu" }
+- { dlmf: "14.30.1", checked: 2026-12-14, note: "Y_{l,m} = sqrt((l-m)!(2l+1)/(4pi(l+m)!)) e^{im phi} P_l^m(cos theta)" }
+- { dlmf: "14.30", checked: 2026-12-14, note: "§14.30 spherical harmonics; rho^l Y solves Laplace's equation" }
+- { dlmf: "3.5.15", checked: 2026-12-14, note: "interpolatory quadrature int f w = sum w_k f(x_k) + E_n" }
+- { dlmf: "3.5.18", checked: 2026-12-14, note: "weights w_k = int p_n w/((x - x_k) p_n'(x_k))" }
+- { dlmf: "3.5.19", checked: 2026-12-14, note: "Gauss remainder E_n = gamma_n f^{(2n)}(xi)/(2n)!" }
+- { dlmf: "3.5.20_1", checked: 2026-12-14, note: "Gauss rule exact for degree <= 2n-1" }
+- { dlmf: "3.5.21", checked: 2026-12-14, note: "Gauss-Legendre: w = 1 on [-1,1], gamma_n = 2^{2n+1}(n!)^4/((2n+1)((2n)!)^2)" }

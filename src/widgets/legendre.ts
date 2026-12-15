@@ -50,7 +50,7 @@ export const mountLegendreExplorer: MountFn = (el, _p, ctx) => {
   const S = { n: Math.round(P.num('n', 4)), x: P.num('x', 0.5) };
   el.innerHTML = `<div class="cols2">
       <div>
-      <figure class="fig" data-dock="primary"><figcaption><span><b>P<sub>n</sub>(x)</b> on [−1, 1] · tap to evaluate</span>${legend([['s1', 'P<sub>n</sub>'], ['sm', 'P<sub>0</sub> … P<sub>n−1</sub>'], ['dotm', 'zeros = Gauss nodes']])}</figcaption><div style="position:relative"><svg class="chart lgx" role="img" aria-label="Legendre polynomials on [−1, 1]"></svg><div class="tip"></div></div></figure>
+      <figure class="fig" data-dock="primary"><figcaption><span><b>P<sub>n</sub>(x)</b> on [−1, 1] · tap to evaluate</span>${legend([['s1', 'P<sub>n</sub>'], ['sm', 'up to five lower degrees'], ['dotm', 'zeros = Gauss nodes']])}</figcaption><div style="position:relative"><svg class="chart lgx" role="img" aria-label="Legendre polynomials on [−1, 1]"></svg><div class="tip"></div></div></figure>
       <figure class="fig" style="margin-top:14px"><figcaption><span><b>On a sphere</b> · P<sub>n</sub>(cos θ): red above zero, blue below</span></figcaption><canvas class="sph" role="img" aria-label="A sphere coloured by the zonal harmonic of degree n" style="width:100%;max-width:260px;display:block;margin:0 auto"></canvas></figure>
       </div>
       <div><div class="ctl">${ctlHtml(LS.n, 'lg')}${ctlHtml(LS.x, 'lg')}
@@ -104,7 +104,7 @@ const INTS: Record<string, Integrand> = {
   smooth: { label: 'eˣ cos 4x (smooth)', f: (x) => Math.exp(x) * Math.cos(4 * x), exact: ((Math.exp(1) * (Math.cos(4) + 4 * Math.sin(4))) - (Math.exp(-1) * (Math.cos(-4) + 4 * Math.sin(-4)))) / 17, note: 'Analytic everywhere: Gauss gains digits faster and faster.' },
   runge: { label: '1/(1 + 25x²) (Runge)', f: (x) => 1 / (1 + 25 * x * x), exact: 0.4 * Math.atan(5), note: 'Smooth on the line but with poles at ±i/5: Gauss still converges geometrically, about 1.22<sup>−2n</sup>.' },
   peak: { label: 'e^{−100x²} (a narrow peak)', f: (x) => Math.exp(-100 * x * x), exact: Math.sqrt(Math.PI) / 10 * erfApprox(10), note: 'Smooth but narrow: every method needs enough points to see the peak first.' },
-  kink: { label: '|x| (a kink)', f: Math.abs, exact: 1, note: 'A kink in the middle: Gauss loses its advantage and falls to about n⁻² for even n; odd n puts a node right on the kink.' },
+  kink: { label: '|x| (a kink)', f: Math.abs, exact: 1, note: 'A kink in the middle: Gauss falls to about n⁻². The trapezium rule with an odd number of points puts a point on the kink and is exact: the lesson is to split at kinks.' },
   circle: { label: '√(1 − x²) (vertical ends)', f: (x) => Math.sqrt(Math.max(0, 1 - x * x)), exact: Math.PI / 2, note: 'Infinite slope at both ends: all three converge only algebraically, Gauss as n⁻³.' },
 };
 function erfApprox(x: number) { // erf for the exact value of the Gaussian integral; erf(10) = 1 to 44 digits
@@ -120,7 +120,7 @@ export const mountGaussRace: MountFn = (el, _p, ctx) => {
   el.innerHTML = `<div class="inst"><div class="figs">
       <figure class="fig" data-dock="primary"><figcaption><span><b>Error against number of samples</b> · relative, log scale</span>${legend([['s1', 'Gauss–Legendre'], ['sr', 'Simpson'], ['sm', 'trapezium'], ['dotr', 'this n']])}</figcaption><div style="position:relative"><svg class="chart gr" role="img" aria-label="Integration error against number of function evaluations"></svg><div class="tip"></div></div></figure>
       <dl class="readouts key4"></dl>
-      <figure class="fig" style="margin-top:18px"><figcaption><span><b>Where each rule samples</b> the integrand</span>${legend([['dot1', 'Gauss nodes (size ∝ weight)'], ['dotm', 'equally spaced (trapezium, Simpson)']])}</figcaption><div style="position:relative"><svg class="chart gn" role="img" aria-label="The integrand with the sample points of each rule"></svg><div class="tip"></div></div></figure>
+      <figure class="fig" style="margin-top:18px"><figcaption><span><b>Where each rule samples</b> the integrand</span>${legend([['dot1', 'Gauss nodes (bigger: larger weight)'], ['dotm', 'equally spaced (trapezium, Simpson)']])}</figcaption><div style="position:relative"><svg class="chart gn" role="img" aria-label="The integrand with the sample points of each rule"></svg><div class="tip"></div></div></figure>
     </div>
     <div class="ctl"><div class="c"><label for="gr-fn"><span>Integrand on [−1, 1]</span></label><select id="gr-fn">${Object.entries(INTS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}</select></div>
       ${ctlHtml(GN, 'gr')}
@@ -132,10 +132,11 @@ export const mountGaussRace: MountFn = (el, _p, ctx) => {
   sel.addEventListener('change', () => { S.fn = sel.value; save(); update(); });
   const lt = (v: number) => (Math.abs(v - Math.round(v)) > 1e-9 ? '' : `10<tspan dy="-5" font-size="10">${Math.round(v)}</tspan>`);
   const err = (it: Integrand, kind: 'g' | 's' | 't', n: number) => {
+    if (kind === 's' && n < 3) return NaN; // Simpson needs at least three points
     const v = kind === 'g' ? LG.gaussIntegrate(it.f, -1, 1, n) : kind === 's' ? LG.simpson(it.f, -1, 1, n % 2 ? n - 1 : n - 2) : LG.trapezoid(it.f, -1, 1, n - 1);
     return Math.max(1e-17, Math.abs(v / it.exact - 1));
   };
-  const gr = new Chart(q('.gr'), { h: 250, yf: lt, hover: (v) => { const n = Math.round(v); if (n < 2 || n > 60) return null; const it = INTS[S.fn]; return { x: n, pts: [{ y: Math.log10(err(it, 'g', n)), cls: 'dot1' }], rows: [`${n} evaluations`, `Gauss ${sig(err(it, 'g', n), 2)}`, `Simpson ${sig(err(it, 's', n), 2)}`, `trapezium ${sig(err(it, 't', n), 2)}`] }; } }, q('.gr').nextElementSibling as HTMLElement);
+  const gr = new Chart(q('.gr'), { h: 250, yf: lt, hover: (v) => { const n = Math.round(v); if (n < 2 || n > 60) return null; const it = INTS[S.fn]; return { x: n, pts: [{ y: Math.log10(err(it, 'g', n)), cls: 'dot1' }], rows: [`${n} evaluations`, `Gauss ${sig(err(it, 'g', n), 2)}`, `Simpson ${n < 3 ? '—' : sig(err(it, 's', n), 2)}`, `trapezium ${sig(err(it, 't', n), 2)}`] }; } }, q('.gr').nextElementSibling as HTMLElement);
   const gn = new Chart(q('.gn'), { h: 200 }, q('.gn').nextElementSibling as HTMLElement);
   function update() {
     const it = INTS[S.fn], ns = Array.from({ length: 59 }, (_, i) => i + 2);
@@ -148,7 +149,7 @@ export const mountGaussRace: MountFn = (el, _p, ctx) => {
     const fmt = (v: number) => (v <= 1e-16 ? '< 10<sup>−16</sup>' : sig(v, 2));
     q('.key4').innerHTML = roHtml([
       [`Gauss–Legendre, ${S.n} nodes`, fmt(err(it, 'g', S.n)), true],
-      [`Simpson, ${S.n % 2 ? S.n : S.n - 1} points`, fmt(err(it, 's', S.n)), true],
+      [`Simpson, ${S.n % 2 ? S.n : S.n - 1} points`, S.n < 3 ? '— (needs 3 points)' : fmt(err(it, 's', S.n)), true],
       [`Trapezium, ${S.n} points`, fmt(err(it, 't', S.n))],
       ['Gauss is exact for polynomials up to degree', String(2 * S.n - 1)],
     ]);
@@ -168,29 +169,27 @@ const OS: Record<string, CtlSpec> = {
 type OSt = { h: number; i: number };
 const OP: Record<string, OSt & { label: string }> = {
   landsat: { label: 'Landsat 8: 705 km, 98.2°', h: 705, i: 98.2 },
-  sentinel: { label: 'Sentinel-2: 786 km, 98.62°', h: 786, i: 98.62 },
+  sentinel: { label: 'Sentinel-2A mean elements: 786 km, 98.56°', h: 786, i: 98.56 },
   iss: { label: 'ISS: about 420 km, 51.64°', h: 420, i: 51.64 },
   polar: { label: 'Exactly polar, 705 km, 90°', h: 705, i: 90 },
 };
 
 /** A year seen from above the ecliptic: Earth at 8 positions round the Sun, each with the orbit plane's edge drawn as a line through it. */
 function yearScene(nodeDeg: (dayOfYear: number) => number, phase: number): string {
-  const W = 640, H = 330, cx = 320, cy = 165, Rorb = 125;
+  const W = 640, H = 380, cx = 320, cy = 195, Rorb = 125;
   let g = `<circle cx="${cx}" cy="${cy}" r="${Rorb}" fill="none" stroke="var(--rule)" stroke-dasharray="3 5"/>`;
   g += `<circle cx="${cx}" cy="${cy}" r="18" fill="#f2b705"/><text x="${cx}" y="${cy + 38}" text-anchor="middle" fill="var(--mute)" font-size="15" font-family="var(--sans)">Sun</text>`;
   const t0 = phase * 365.2422;
   for (let k = 0; k < 8; k++) {
     const day = (k * 365.2422) / 8 + t0, ang = (2 * Math.PI * day) / 365.2422, ex = cx + Rorb * Math.cos(ang), ey = cy - Rorb * Math.sin(ang);
-    // the orbit plane seen edge-on from above the pole is the line of nodes rotated by 90°: it contains the orbit normal's projection
-    const om = nodeDeg(day) * DEG, L = 34, dx = Math.cos(om + Math.PI / 2) * L, dy = -Math.sin(om + Math.PI / 2) * L;
-    // angle between that plane and the Sun direction, to colour it: in the plane of the terminator (dawn–dusk) or facing the Sun
-    const sunDir = ang + Math.PI, rel = Math.abs(Math.sin(om + Math.PI / 2 - sunDir));
-    g += `<line x1="${ex - dx}" y1="${ey - dy}" x2="${ex + dx}" y2="${ey + dy}" stroke="${k === 0 ? 'var(--red)' : 'var(--blue)'}" stroke-width="3" stroke-linecap="round" opacity="${0.55 + 0.45 * rel}"/>`;
+    // a near-polar orbit seen from above the pole is almost a line: the line of nodes, at angle Ω
+    const om = nodeDeg(day) * DEG, L = 30, dx = Math.cos(om) * L, dy = -Math.sin(om) * L;
+    g += `<line x1="${ex - dx}" y1="${ey - dy}" x2="${ex + dx}" y2="${ey + dy}" stroke="${k === 0 ? 'var(--red)' : 'var(--blue)'}" stroke-width="3" stroke-linecap="round"/>`;
+    g += `<line x1="${ex}" y1="${ey}" x2="${ex + (cx - ex) * 0.22}" y2="${ey + (cy - ey) * 0.22}" stroke="#f2b705" stroke-width="1.5" stroke-dasharray="2 3"/>`;
     g += `<circle cx="${ex}" cy="${ey}" r="9" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.3"/>`;
-    g += `<path d="M${ex},${ey - 9} A9,9 0 0,${Math.cos(ang) > 0 ? 1 : 0} ${ex},${ey + 9}" fill="none"/>`;
   }
-  g += `<text x="10" y="22" fill="var(--mute)" font-size="15" font-family="var(--sans)">Seen from above the North Pole; lines: each orbit's plane, edge-on</text>`;
-  g += `<text x="10" y="${H - 10}" fill="var(--mute)" font-size="15" font-family="var(--sans)">red: now · the planes keep facing the Sun only if they turn 360° a year</text>`;
+  g += `<text x="10" y="22" fill="var(--mute)" font-size="16" font-family="var(--sans)">From above the North Pole: the orbit plane (line) at 8 points of the year</text>`;
+  g += `<text x="10" y="${H - 12}" fill="var(--mute)" font-size="16" font-family="var(--sans)">red: now · dotted: towards the Sun · the angle stays fixed only for 360° a year</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Earth at eight points of its year, each with the satellite's orbit plane drawn edge-on" style="display:block">${g}</svg>`;
 }
 
@@ -199,7 +198,7 @@ export const mountSunSync: MountFn = (el, _p, ctx) => {
   const S: OSt = { h: P.num('h', d0.h), i: P.num('i', d0.i) };
   el.innerHTML = `<div class="inst"><div class="figs">
       <figure class="fig"><figcaption><span><b>A year of the orbit plane</b> · its angle to the Sun</span></figcaption><div class="scene"></div></figure>
-      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Local time at the ascending node</b> over a year</span>${legend([['s1', 'this orbit'], ['sm dash', 'Sun-synchronous (constant)']])}</figcaption><div style="position:relative"><svg class="chart ltan" role="img" aria-label="Local solar time of the ascending node across a year"></svg><div class="tip"></div></div></figure>
+      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Local time at the descending node</b> over a year</span>${legend([['s1', 'this orbit'], ['sm dash', 'Sun-synchronous (constant)']])}</figcaption><div style="position:relative"><svg class="chart ltan" role="img" aria-label="Local solar time of the descending node across a year"></svg><div class="tip"></div></div></figure>
       <dl class="readouts key4"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
     </div>
     <div class="ctl"><div class="quick" role="group" aria-label="Examples">${Object.entries(OP).map(([k, p]) => `<button type="button" data-p="${k}">${p.label}</button>`).join('')}</div>
@@ -219,13 +218,14 @@ export const mountSunSync: MountFn = (el, _p, ctx) => {
   function update() {
     const a = OR.RE + S.h, inc = S.i * DEG, rate = OR.nodalRate(a, 0, inc) * OR.DAY / DEG, sun = OR.SUN_RATE * OR.DAY / DEG, iss = OR.sunSyncInclination(a);
     const drift = rate - sun; // degrees per day of the node relative to the Sun; 15° = 1 hour of local time
-    const ltan = (day: number) => 10.5 + (drift * day) / 15; // start at 10:30
+    const ltan = (day: number) => 10.5 + (drift * day) / 15; // descending node, starting at 10:30
     const days = Array.from({ length: 366 }, (_, k) => k);
     const wrapPts = days.map((d) => [d, ltan(d)] as [number, number]);
     const ylo = Math.min(...wrapPts.map(([, y]) => y)), yhi = Math.max(...wrapPts.map(([, y]) => y));
     ch.set({ xd: [0, 365], yd: [Math.floor(Math.min(ylo, 10.5) - 1), Math.ceil(Math.max(yhi, 10.5) + 1)], xl: 'day of the year', yl: 'local time of the node', series: [{ pts: [[0, 10.5], [365, 10.5]], cls: 'sm dash' }, { pts: wrapPts, cls: 's1' }] });
     cancelAnimationFrame(raf);
-    const node = (day: number) => 90 + rate * day; // start with the plane facing the Sun at 06:00/18:00? no: start node 90° ahead of the Sun line
+    // day 0: Earth at angle 0, so the Sun is in direction 180°; a descending node at 10:30 local time lies 22.5° (1.5 h) from the Sun direction (the line of nodes is drawn whole)
+    const node = (day: number) => 180 - 22.5 + rate * day;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let t0 = 0;
     const frame = (t: number) => { if (!t0) t0 = t; q('.scene').innerHTML = yearScene(node, reduce ? 0 : ((t - t0) / 12000) % 1); if (!reduce && el.isConnected) raf = requestAnimationFrame(frame); };
@@ -233,7 +233,7 @@ export const mountSunSync: MountFn = (el, _p, ctx) => {
     q('.key4').innerHTML = roHtml([
       ['Node drift dΩ/dt', `${sig(rate, 4)}<small>°/day</small>`, true],
       ['Sun-synchronous inclination at this altitude', Number.isFinite(iss) ? `${sig(iss / DEG, 5)}°` : '— (too high: J₂ is too weak)', true],
-      ['Node drift relative to the Sun', `${sig(drift, 3)} °/day = ${sig((drift * 365.2422) / 15, 3)} h of local time a year`],
+      ['Node drift relative to the Sun', `${Math.abs(drift) < 0.01 ? drift.toFixed(4) : sig(drift, 3)} °/day: ${Math.abs((drift * 365.2422) / 15) < 0.1 ? ((drift * 365.2422) / 15 * 60).toFixed(1) + ' min' : sig((drift * 365.2422) / 15, 3) + ' h'} of local time a year`],
       ['Period', `${sig(OR.period(a) / 60, 4)} min`],
     ]);
     q('.rest').innerHTML = roHtml([
