@@ -78,6 +78,6 @@ C(x) + iS(x) = \tfrac12(1 + i)\,\operatorname{erf}\zeta, \qquad \zeta = \tfrac12
 <ul class="keyline">
 <li><b>[[clothoid-paths|Clothoid paths]]</b>robot and vehicle transitions with continuous curvature</li>
 <li><b>Roads and railways</b>transition curves between straights and bends</li>
-<li><b>Diffraction</b>light, sound or radio waves passing an edge</li>
+<li><b>[[knife-edge-diffraction|Knife-edge diffraction]]</b>radio links over hills and roofs, and the fringes at the edge of a laser's shadow</li>
 <li><b>[[error-function|Error function]]</b>the same function, taken along a diagonal of the complex plane</li>
 </ul>

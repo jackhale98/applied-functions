@@ -57,7 +57,7 @@ test('domain page filters by geometry', async ({ page }) => {
 });
 
 test('every live page renders math and mounts its widgets', async ({ page }) => {
-  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies', 'beam-equation', 'hyperbolic-functions', 'straight-fin', 'modified-bessel', 'annular-fin', 'kaiser-window-filter', 'gamma-function', 'weibull-life', 'column-buckling', 'membrane-vibration', 'bessel-y', 'beam-deflection', 'beam-elastic-foundation', 'lambert-w', 'exponential-integral', 'colebrook-friction', 'diode-resistor', 'theis-well', 'needle-probe', 'airy-functions', 'rainbow', 'self-buckling-column', 'quantum-linear-well', 'legendre-polynomials', 'gauss-quadrature', 'sun-synchronous-orbit', 'chebyshev-polynomials', 'lowpass-filters', 'incomplete-gamma', 'reliability-demonstration', 'hertz-contact']) {
+  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies', 'beam-equation', 'hyperbolic-functions', 'straight-fin', 'modified-bessel', 'annular-fin', 'kaiser-window-filter', 'gamma-function', 'weibull-life', 'column-buckling', 'membrane-vibration', 'bessel-y', 'beam-deflection', 'beam-elastic-foundation', 'lambert-w', 'exponential-integral', 'colebrook-friction', 'diode-resistor', 'theis-well', 'needle-probe', 'airy-functions', 'rainbow', 'self-buckling-column', 'quantum-linear-well', 'legendre-polynomials', 'gauss-quadrature', 'sun-synchronous-orbit', 'chebyshev-polynomials', 'lowpass-filters', 'incomplete-gamma', 'reliability-demonstration', 'hertz-contact', 'jacobian-elliptic', 'knife-edge-diffraction']) {
     await page.goto(`./#/t/${id}`);
     await expect(page.locator(`article[data-topic="${id}"] .katex`).first(), `${id} renders math`).toBeVisible(); // this page's article, not the previous one
     await expect(page.locator('.widget-loading')).toHaveCount(0);
@@ -298,7 +298,7 @@ test('header: the full name fits beside the icon buttons, and search opens as a 
 test('home: stats, new pages and problem areas link to live pages', async ({ page }) => {
   await page.goto('./#/');
   await expect(page.locator('.stats li').first()).toContainText('problems you can work');
-  await expect(page.locator('.tiles.recent a').first()).toHaveAttribute('href', /hertz-contact/);
+  await expect(page.locator('.tiles.recent a').first()).toHaveAttribute('href', /knife-edge-diffraction/);
   await page.locator('.areas2 a', { hasText: 'Straight fin' }).click();
   await expect(page.locator('.widget[data-widget="straight-fin"]')).toBeVisible();
 });
@@ -406,7 +406,7 @@ test('application pages show a drawing of the real object as well as plots', asy
     ['straight-fin', '.scene svg'], ['annular-fin', '.scene svg'], ['column-buckling', '.scene svg'], ['cantilever-natural-frequencies', '.scene svg'],
     ['convective-cooling-biot', 'canvas.body'], ['semi-infinite-heating', '.scene svg'], ['weibull-life', '.scene svg'], ['step-response', '.stage svg'],
     ['kaiser-window-filter', '.scope svg'], ['pulsatile-pipe-flow', '.pipe svg'], ['beam-deflection', '.scene svg'], ['beam-elastic-foundation', '.scene svg'],
-    ['colebrook-friction', '.scene svg'], ['diode-resistor', '.scene svg'], ['theis-well', '.scene svg'], ['needle-probe', '.scene svg'], ['rainbow', 'canvas.sky'], ['self-buckling-column', '.scene svg'], ['quantum-linear-well', '.scene svg'], ['sun-synchronous-orbit', '.scene svg'], ['lowpass-filters', '.scene svg'], ['reliability-demonstration', '.scene svg'], ['hertz-contact', '.scene svg'],
+    ['colebrook-friction', '.scene svg'], ['diode-resistor', '.scene svg'], ['theis-well', '.scene svg'], ['needle-probe', '.scene svg'], ['rainbow', 'canvas.sky'], ['self-buckling-column', '.scene svg'], ['quantum-linear-well', '.scene svg'], ['sun-synchronous-orbit', '.scene svg'], ['lowpass-filters', '.scene svg'], ['reliability-demonstration', '.scene svg'], ['hertz-contact', '.scene svg'], ['knife-edge-diffraction', '.scene svg'],
   ];
   for (const [id, sel] of pages) {
     await page.goto(`./#/t/${id}`);
@@ -833,7 +833,7 @@ test('Chebyshev: T5(0.5) = 0.5, Runge diverges on equal spacing; the anti-aliasi
   const w = page.locator('.widget[data-widget="lowpass-filter"]');
   await expect(w.locator('.key4 dd').first()).toContainText('47.8');
   await expect(w.locator('.key4 dd').first()).toContainText('meets');
-  await expect(w.locator('.key4 dd').nth(1)).toContainText('3 (Butterworth: 4)');
+  await expect(w.locator('.key4 dd').nth(1)).toContainText('3 (Butterworth 4, Elliptic 3)');
   await expect(w.locator('.scene')).toContainText('64.4 nF');
   await page.selectOption('#lp-kind', 'butterworth');
   await expect(w.locator('.key4 dd').first()).toContainText('short of');
@@ -871,4 +871,29 @@ test('Hertz contact: 6205 inner race at 2.8 kN is 3639 MPa; the rail patch is 14
   await page.selectOption('#hz-s2x', 'concave');
   await page.fill('#hz-r2x-n', '5'); await page.dispatchEvent('#hz-r2x-n', 'change');
   await expect(w.locator('.scene')).toContainText('do not close');
+});
+
+test('Jacobian elliptic functions, elliptic filter, exact pendulum: sn(1, 0) = sin 1; order-3 elliptic gives 59.9 dB at 5 kHz with notch stages', async ({ page }) => {
+  await page.goto('./#/t/jacobian-elliptic');
+  const j = page.locator('.widget[data-widget="jacobi-explorer"]');
+  await j.locator('.quick button', { hasText: 'k = 0:' }).click();
+  await expect(j.locator('.big')).toContainText('0.841471');
+  await page.goto('./#/t/lowpass-filters');
+  const w = page.locator('.widget[data-widget="lowpass-filter"]');
+  await page.selectOption('#lp-kind', 'elliptic');
+  await expect(w.locator('.key4 dd').first()).toContainText('59.9');
+  await expect(w.locator('.key4 dd').nth(1)).toContainText('3 (Butterworth 4, Chebyshev 3)');
+  await expect(w.locator('.scene')).toContainText('notch biquad');
+  await page.goto('./#/t/pendulum-large-amplitude');
+  await expect(page.locator('.widget[data-widget="pendulum"] .key4')).toContainText('Fastest swing');
+});
+
+test('knife-edge diffraction: microwave link loses 7.77 dB; Wi-Fi over a roof 27.3 dB; the brightest laser fringe is 0.685 mm from the edge', async ({ page }) => {
+  await page.goto('./#/t/knife-edge-diffraction');
+  const w = page.locator('.widget[data-widget="knife-edge"]');
+  await expect(w.locator('.key4 dd').first()).toContainText('7.77');
+  await w.locator('.quick button', { hasText: 'Wi-Fi' }).click();
+  await expect(w.locator('.key4 dd').first()).toContainText('27.3');
+  const f = page.locator('.widget[data-widget="edge-fringes"]');
+  await expect(f.locator('.key4 dd').first()).toContainText('0.685');
 });

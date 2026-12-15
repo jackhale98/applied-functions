@@ -483,3 +483,44 @@ mp.mp.dps = 40
 with open("src/numerics/__fixtures__/reference.json", "w") as f_:
     json.dump(out, f_)
 print("hertz fixtures")
+
+# ---------------- Jacobian elliptic functions (DLMF ch 22) and the elliptic-filter prototype ----------------
+mp.mp.dps = 40
+jf = {"real": [], "complex": [], "F": [], "nome": [], "ellip": []}
+# moduli and arguments are taken as the exact values of the doubles the code receives (k near 1 is ill-conditioned in k)
+for k_ in ['0', '0.1', '0.5', '0.8', '0.95', '0.999', '0.999999', '1']:
+    K_ = mp.mpf(float(k_)); m_ = K_**2
+    for x_ in ['0', '0.01', '0.3', '1', '1.7', '2.5', '-3.3', '7.77', '25', '100']:
+        X_ = mp.mpf(float(x_))
+        jf["real"].append([float(X_), float(K_), float(mp.ellipfun('sn', X_, m=m_)), float(mp.ellipfun('cn', X_, m=m_)), float(mp.ellipfun('dn', X_, m=m_))])
+    if K_ < 1:
+        Kc = mp.ellipk(m_)
+        for f_ in ['0.25', '0.5', '0.75', '0.999', '1', '1.001', '2.5', '3.999']:   # around the quarter periods, x = f K
+            X_ = mp.mpf(float(mp.mpf(f_) * Kc))
+            jf["real"].append([float(X_), float(K_), float(mp.ellipfun('sn', X_, m=m_)), float(mp.ellipfun('cn', X_, m=m_)), float(mp.ellipfun('dn', X_, m=m_))])
+for k_ in ['0.3', '0.8', '0.99']:
+    m_ = mp.mpf(float(k_))**2
+    for (x_, y_) in [('0.4', '0.7'), ('1.2', '-0.5'), ('0.1', '2.2'), ('2', '1')]:
+        Z_ = mp.mpc(float(x_), float(y_))
+        jf["complex"].append([float(mp.mpf(x_)), float(mp.mpf(y_)), float(mp.mpf(k_))] + [float(v) for f in ('sn', 'cn', 'dn') for v in (mp.re(mp.ellipfun(f, Z_, m=m_)), mp.im(mp.ellipfun(f, Z_, m=m_)))])
+for (p_, k_) in [('0.3', '0.5'), ('1', '0.8'), ('1.5', '0.99'), ('1.5707', '0.999999'), ('0.7', '0.001')]:
+    jf["F"].append([float(p_), float(k_), float(mp.ellipf(mp.mpf(float(p_)), mp.mpf(float(k_))**2))])
+for k_ in ['1e-6', '0.01', '0.3', '0.7', '0.95', '0.9999', '0.99999999']:
+    q_ = mp.qfrom(m=mp.mpf(float(k_))**2)
+    jf["nome"].append([float(mp.mpf(k_)), float(q_)])
+try:
+    import numpy as _np, scipy.signal as _ss  # independent reference for the elliptic prototype (scipy's ellipap)
+    from scipy.special import ellipk as _K
+    for (n_, Ap_, sel_) in [(2, 1.0, 0.5), (3, 1.0, 0.5), (4, 0.5, 0.8), (5, 0.1, 0.9), (6, 0.1, 0.5), (8, 1.0, 0.95)]:
+        # the stopband attenuation that this n, Ap and selectivity reach, from the nome form of the degree equation (40 digits)
+        kk = mp.mpf(float(sel_)); q1 = mp.qfrom(m=kk**2)**n_; k1 = mp.sqrt(mp.mfrom(q=q1)); ep2 = mp.mpf(10)**(mp.mpf(Ap_)/10) - 1
+        As_ = 10*mp.log10(1 + ep2/k1**2)
+        z, p, g = _ss.ellipap(n_, Ap_, float(As_))
+        jf["ellip"].append({"n": n_, "Ap": Ap_, "sel": sel_, "As": float(As_), "zeros": sorted(float(abs(v.imag)) for v in z if v.imag > 0),
+                            "poles": sorted([[float(v.real), float(v.imag)] for v in p if v.imag >= -1e-14], key=lambda t: t[1])})
+except ImportError:
+    print("scipy not available: elliptic-filter reference skipped")
+out["jacobi"] = jf
+with open("src/numerics/__fixtures__/reference.json", "w") as f_:
+    json.dump(out, f_)
+print("jacobi fixtures", len(jf["real"]), len(jf["ellip"]))

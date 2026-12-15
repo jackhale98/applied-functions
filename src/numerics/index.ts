@@ -40,3 +40,5 @@ export * as filterFns from './filters';
 export * as incGammaFns from './incgamma';
 export * as reliabilityFns from './reliability';
 export * as hertzFns from './hertz';
+export * as jacobiFns from './jacobi';
+export * as diffractionFns from './diffraction';

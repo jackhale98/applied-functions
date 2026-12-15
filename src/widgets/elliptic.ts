@@ -3,7 +3,7 @@
    Helmholtz field map with a draggable sensor, and the large-amplitude pendulum.
    Numerics: src/numerics/elliptic.ts
    ========================================================================== */
-import { ellip } from '../numerics';
+import { ellip, jacobiFns as jac } from '../numerics';
 import type { MountFn } from '../app/params';
 import { Chart, bindCtl, css, ctlHtml, type CtlSpec, legend, onTheme, rampAt, readColours, sig, sizeCanvas } from './chart';
 import { observeResize } from '../app/resize';
@@ -171,7 +171,7 @@ const PSPEC: CtlSpec[] = [
 export const mountPendulum: MountFn = (el, _p, ctx) => {
   const P = ctx.params;
   const S = { th: P.num('th', 120), L: P.num('L', 1), g: P.num('g', 9.81) };
-  let t = 0, raf = 0, last = 0, sim: ReturnType<typeof ellip.simulatePendulum> | null = null, T = 1, T0 = 1;
+  let t = 0, raf = 0, last = 0, T = 1, T0 = 1;
   el.innerHTML = `<div class="inst"><div class="figs">
       <div class="pair">
         <figure class="fig"><figcaption><span><b>The pendulum</b></span>${legend([['s1', 'exact'], ['sm dash', 'small-angle formula']])}</figcaption><canvas class="pen" style="width:100%;aspect-ratio:1.1;display:block" aria-label="Animated pendulum with a ghost following the small-angle formula"></canvas></figure>
@@ -190,7 +190,8 @@ export const mountPendulum: MountFn = (el, _p, ctx) => {
   const rt = new Chart(q('.rt'), { h: 230, hover: (d) => { const r = ellip.pendulumPeriod(d * DEG, 1, 1) / ellip.smallAnglePeriod(1, 1); return { x: d, pts: [{ y: r, cls: 'dot1' }], rows: [`θ<sub>0</sub> = ${d.toFixed(0)}°`, `T/T<sub>0</sub> = ${r.toFixed(4)}`, `small-angle error ${((1 - 1 / r) * 100).toFixed(2)} %`] }; } }, q('.rt').nextElementSibling as HTMLElement);
   let COL = readColours();
   const pen = q<HTMLCanvasElement>('.pen');
-  const angleAt = (tt: number) => { if (!sim) return 0; const tEnd = sim.t[sim.t.length - 1], x = ((tt % tEnd) / tEnd) * (sim.t.length - 1), i = Math.floor(x), f = x - i; return sim.theta[i] * (1 - f) + sim.theta[Math.min(i + 1, sim.t.length - 1)] * f; };
+  // exact motion from rest (DLMF 22.19.2): sin(θ/2) = k sn(ω₀t + K, k), k = sin(θ₀/2)
+  const angleAt = (tt: number) => jac.pendulumAngle(S.th * DEG, Math.sqrt(S.g / S.L), tt);
   function drawPen() {
     const z = sizeCanvas(pen, pen.clientWidth / 1.1); if (!z) return;
     const { ctx: g, dpr } = z, w = pen.width / dpr, h = pen.height / dpr;
@@ -224,9 +225,8 @@ export const mountPendulum: MountFn = (el, _p, ctx) => {
   const ratio = degs.map((d) => ellip.pendulumPeriod(d * DEG, 1, 1) / ellip.smallAnglePeriod(1, 1));
   function update() {
     T = ellip.pendulumPeriod(S.th * DEG, S.L, S.g); T0 = ellip.smallAnglePeriod(S.L, S.g);
-    sim = ellip.simulatePendulum(S.th * DEG, S.L, S.g, 4 * T, 4000);
-    const tt = Array.from(sim.t);
-    thC.set({ xd: [0, 4 * T], yd: [-S.th * 1.1, S.th * 1.1], xl: 'time (s)', yl: 'angle (°)', series: [{ pts: tt.map((x) => [x, S.th * Math.cos((2 * Math.PI * x) / T0)] as [number, number]), cls: 'sm dash' }, { pts: tt.map((x, i) => [x, sim!.theta[i] / DEG] as [number, number]), cls: 's1' }] });
+    const tt = Array.from({ length: 1201 }, (_, i) => (4 * T * i) / 1200);
+    thC.set({ xd: [0, 4 * T], yd: [-S.th * 1.1, S.th * 1.1], xl: 'time (s)', yl: 'angle (°)', series: [{ pts: tt.map((x) => [x, S.th * Math.cos((2 * Math.PI * x) / T0)] as [number, number]), cls: 'sm dash' }, { pts: tt.map((x) => [x, angleAt(x) / DEG] as [number, number]), cls: 's1' }] });
     rt.set({ xd: [0, 180], yd: [1, Math.min(4, Math.max(...ratio) * 1.02)], xl: 'release angle θ₀ (°)', yl: 'T / T₀', series: [{ pts: degs.map((d, i) => [d, ratio[i]] as [number, number]), cls: 's1' }], dots: [{ x: S.th, y: T / T0, cls: 'dotr' }], vlines: [{ x: S.th, cls: 'cross' }] });
     const lag = (4 * T - 4 * T0) / T0 * 360;
     q('.key4').innerHTML = [
@@ -234,6 +234,7 @@ export const mountPendulum: MountFn = (el, _p, ctx) => {
       ['Small-angle formula', `${sig(T0, 3)} s`, ''],
       ['Error of the formula', sig((1 - T0 / T) * 100, 3), '%', true],
       ['Phase lag after 4 periods', `${lag.toFixed(0)}° (${(lag / 360).toFixed(2)} cycles)`, ''],
+      ['Fastest swing, at the bottom', `${sig(2 * Math.sqrt(S.g / S.L) * Math.sin((S.th * DEG) / 2), 3)} rad/s (small-angle formula ${sig(Math.sqrt(S.g / S.L) * S.th * DEG, 3)})`, ''],
     ].map(ro).join('');
     drawPen();
   }

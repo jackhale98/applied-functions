@@ -210,3 +210,26 @@
 - { dlmf: "8.9.2", checked: 2026-12-15, note: "continued fraction for z^{-a} e^z Gamma(a,z), |ph z| < pi" }
 - { dlmf: "19.5.1", checked: 2026-12-15, note: "K(k) = (pi/2) sum ((1/2)_m)^2/(m!)^2 k^{2m}" }
 - { dlmf: "19.5.2", checked: 2026-12-15, note: "E(k) = (pi/2) sum (-1/2)_m (1/2)_m/(m!)^2 k^{2m}" }
+- { dlmf: "7.2.6", checked: 2026-12-15, note: "script-F(z) = int_z^inf e^{i pi t^2/2} dt" }
+- { dlmf: "7.5.5", checked: 2026-12-15, note: "e^{-i pi z^2/2} F(z) = g(z) + i f(z)" }
+- { dlmf: "19.25.5", checked: 2026-12-15, note: "F(phi,k) = R_F(c-1, c-k^2, c), c = csc^2 phi" }
+- { dlmf: "19.36.1", checked: 2026-12-15, note: "degree-7 polynomial replacing the R_F series after duplication" }
+- { dlmf: "20.2.2", checked: 2026-12-15, note: "theta2 Fourier series" }
+- { dlmf: "20.2.3", checked: 2026-12-15, note: "theta3 Fourier series" }
+- { dlmf: "20.2.4", checked: 2026-12-15, note: "theta4 Fourier series" }
+- { dlmf: "22.2.1", checked: 2026-12-15, note: "nome q = exp(-pi K'/K)" }
+- { dlmf: "22.2.2", checked: 2026-12-15, note: "k = theta2^2/theta3^2, k' = theta4^2/theta3^2" }
+- { dlmf: "22.6.1", checked: 2026-12-15, note: "sn^2+cn^2 = k^2 sn^2 + dn^2 = 1" }
+- { dlmf: "22.8.1", checked: 2026-12-15, note: "sn(u+v) addition theorem" }
+- { dlmf: "22.8.2", checked: 2026-12-15, note: "cn(u+v) addition theorem" }
+- { dlmf: "22.8.3", checked: 2026-12-15, note: "dn(u+v) addition theorem" }
+- { dlmf: "22.16.1", checked: 2026-12-15, note: "am(x,k) = Arcsin(sn(x,k))" }
+- { dlmf: "22.16.12", checked: 2026-12-15, note: "sn = sin am" }
+- { dlmf: "22.16.13", checked: 2026-12-15, note: "cn = cos am" }
+- { dlmf: "22.19.2", checked: 2026-12-15, note: "pendulum from rest: sin(theta/2) = sin(alpha/2) sn(t+K, sin(alpha/2))" }
+- { dlmf: "22.20.1", checked: 2026-12-15, note: "AGM recursion a_n, b_n, c_n" }
+- { dlmf: "22.20.3", checked: 2026-12-15, note: "phi_N = 2^N a_N x" }
+- { dlmf: "22.20.4", checked: 2026-12-15, note: "phi_{n-1} = (phi_n + arcsin(c_n/a_n sin phi_n))/2" }
+- { dlmf: "22.20.5", checked: 2026-12-15, note: "sn = sin phi0, cn = cos phi0, dn = cos phi0/cos(phi1-phi0)" }
+- { dlmf: "22.20.6", checked: 2026-12-15, note: "K = pi/(2M(1,k')), K' = pi/(2M(1,k))" }
+- { dlmf: "22.16.11", checked: 2026-12-15, note: "x = int_0^phi dtheta/sqrt(1 - k^2 sin^2 theta) = F(phi,k), phi = am(x,k)" }

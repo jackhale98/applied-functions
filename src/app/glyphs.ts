@@ -13,12 +13,14 @@ import { ai, bi } from '../numerics/airy';
 import { legendreP } from '../numerics/legendre';
 import { chebT } from '../numerics/chebyshev';
 import { gammaP, poissonCdf } from '../numerics/incgamma';
+import { jacobi } from '../numerics/jacobi';
+import { knifeEdgeLoss } from '../numerics/diffraction';
 import { bucklingMode, GREENHILL_Q } from '../numerics/heavyColumn';
 
 export const GLYPHS = [
   'cos', 'j0', 'sinc', 'exp-decay', 'exp-rise', 'cosh', 'damped', 'erfc', 'deflection', 'beam-mode', 'log', 'inv-square', 'kirsch',
   'pendulum', 'contact', 'bode', 'step2', 'square', 'gauss', 'linear', 'skin', 'loop-field', 'sampled', 'gamma', 'spread',
-  'lambert-w', 'expint', 'friction', 'diode', 'drawdown', 'line-source', 'airy', 'rainbow', 'heavy-column', 'airy-well', 'legendre', 'orbit', 'chebyshev', 'lowpass', 'incgamma', 'oc-curve',
+  'lambert-w', 'expint', 'friction', 'diode', 'drawdown', 'line-source', 'airy', 'rainbow', 'heavy-column', 'airy-well', 'legendre', 'orbit', 'chebyshev', 'lowpass', 'incgamma', 'oc-curve', 'jacobi-sn', 'knife-edge',
   'modes', 'orthogonal', 'envelope', 'quadrature', 'root', 'staircase', 'membrane', 'modified-bessel', 'helix', 'resonance', 'kelvin', 'torque-speed', 'spec-box', 'ellip-ke', 'womersley', 'cornu', 'curvature-ramp',
 ] as const;
 export type Glyph = (typeof GLYPHS)[number];
@@ -96,6 +98,10 @@ function series(g: Glyph): { s: Pts[]; zero: boolean; dots?: Pts } {
     case 'incgamma': return { s: [span(80, (x) => 1.7 * gammaP(3, 9 * x) - 0.85), span(80, (x) => 0.85 - 1.7 * gammaP(3, 9 * x))], zero: false };
     // chance of passing a demonstration test against the true life: no failures allowed, and three
     case 'oc-curve': return { s: [span(80, (x) => 1.7 * poissonCdf(0, 2.303 / 10 ** (2 * x - 0.6)) - 0.85), span(80, (x) => 1.7 * poissonCdf(3, 6.681 / 10 ** (2 * x - 0.6)) - 0.85)], zero: false };
+    // sn at k = 0.99 against sin: the flattened, squarer wave
+    case 'jacobi-sn': return { s: [span(90, (x) => 0.85 * jacobi(x * 4 * 3.3566, 0.99).sn), span(90, (x) => 0.85 * Math.sin((x * 4 * 3.3566 * Math.PI) / (2 * 3.3566)))], zero: true };
+    // knife-edge loss against ν: a few ripples (gain) before the edge, then a steady climb
+    case 'knife-edge': return { s: [span(90, (x) => 0.85 - 0.06 * knifeEdgeLoss(-3 + 8 * x))], zero: false };
     case 'envelope': return { s: [span(120, (x) => besselJ(0, 30 * x)), span(60, (x) => Math.min(1, Math.sqrt(2 / (Math.PI * 30 * Math.max(x, 0.02)))), 0.05, 1)], zero: true };
     case 'quadrature': return { s: [span(60, (x) => Math.sin(Math.PI * x) * 0.9)], zero: true, dots: [0.0469, 0.2308, 0.5, 0.7692, 0.9531].map((x) => [x, Math.sin(Math.PI * x) * 0.9]) };
     case 'root': return { s: [span(60, (x) => 0.9 * Math.sin(Math.PI * (x - 0.3)))], zero: true, dots: [[0.3, 0]] };

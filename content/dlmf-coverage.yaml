@@ -27,7 +27,7 @@
 - { ch: 19, title: Elliptic Integrals, plan: planned, topics: [elliptic-integrals], note: "Coil fields, exact pendulum periods, contact stress, ellipse perimeter." }
 - { ch: 20, title: Theta Functions, plan: reference, note: "Behind the Jacobian elliptic functions; also solve the heat equation on a finite interval.", keywords: [theta function, Jacobi theta] }
 - { ch: 21, title: Multidimensional Theta Functions, plan: out-of-scope, note: "Integrable systems and algebraic geometry." }
-- { ch: 22, title: Jacobian Elliptic Functions, plan: candidate, note: "Exact large-amplitude pendulum motion θ(t), Duffing-type nonlinear oscillators, elliptic (Cauer) filters.", keywords: [sn, cn, dn, Jacobi elliptic, Duffing, Cauer filter, elliptic filter] }
+- { ch: 22, title: Jacobian Elliptic Functions, plan: planned, topics: [jacobian-elliptic], note: "Exact large-amplitude pendulum motion θ(t) and elliptic (Cauer) filters; Duffing-type oscillators are a candidate.", keywords: [sn, cn, dn, Jacobi elliptic, Duffing, Cauer filter, elliptic filter] }
 - { ch: 23, title: Weierstrass Elliptic and Modular Functions, plan: reference, note: "An alternative form of elliptic functions; specialist.", keywords: [Weierstrass, modular function] }
 - { ch: 24, title: Bernoulli and Euler Polynomials, plan: reference, note: "Series sums and the Euler–Maclaurin error term in numerical integration.", keywords: [Bernoulli numbers, Euler numbers, Euler–Maclaurin] }
 - { ch: 25, title: Zeta and Related Functions, plan: reference, note: "Sums of inverse powers; occasional closed forms for series solutions.", keywords: [Riemann zeta, polylogarithm, Hurwitz zeta] }

@@ -97,6 +97,7 @@ type FSt = { kind: FL.Kind; n: number; fc: number; r: number; fs: number; as: nu
 const FP: Record<string, FSt & { label: string }> = {
   adc: { label: 'Anti-aliasing for a 10 kHz ADC: 1 kHz signal, 40 dB at 5 kHz', kind: 'chebyshev', n: 3, fc: 1000, r: 1, fs: 5000, as: 40 },
   audio: { label: 'Audio: flat to 20 kHz, 60 dB by 40 kHz', kind: 'chebyshev', n: 8, fc: 20000, r: 0.1, fs: 40000, as: 60 },
+  audioE: { label: 'Audio, elliptic: the same 0.1 dB to 20 kHz and 60 dB by 40 kHz', kind: 'elliptic', n: 6, fc: 20000, r: 0.1, fs: 40000, as: 60 },
   sensor: { label: 'Load-cell noise: 1 dB to 10 Hz, 40 dB at 30 Hz (Butterworth)', kind: 'butterworth', n: 5, fc: 10, r: 1, fs: 30, as: 40 },
 };
 const E24 = [1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1];
@@ -138,17 +139,34 @@ function circuitScene(st: { w0: number; Q: number }[], wp: number, R: number): s
   return `<svg viewBox="0 0 ${vb} ${H}" style="display:block;width:max(100%, ${Math.round(vb * 0.62)}px);max-width:${vb * 1.3}px" role="img" aria-label="The filter as a cascade of Sallen–Key op-amp stages with capacitor values">${g}</svg>`;
 }
 
+/** Elliptic stages as blocks: each a notch biquad (zeros on the jω axis need more than a Sallen–Key low-pass). */
+function blockScene(st: { w0: number; Q: number; wz?: number }[], wp: number): string {
+  const n = st.length, bw = 150, gap = 26, W = 40 + n * (bw + gap) + 30, H = 150, y = 60;
+  let g = `<line x1="8" x2="40" y1="${y + 30}" y2="${y + 30}" stroke="var(--ink)" stroke-width="1.6"/>${txt(8, y + 20, 'in', 'start', 'var(--ink)', 14)}`;
+  st.forEach((s, i) => {
+    const x0 = 40 + i * (bw + gap), hz = (w: number) => sig((w * wp) / (2 * Math.PI), 3);
+    g += `<rect x="${x0}" y="${y}" width="${bw}" height="60" rx="6" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/>`;
+    if (Number.isNaN(s.Q)) g += txt(x0 + bw / 2, y + 26, 'RC + buffer', 'middle', 'var(--ink)', 14) + txt(x0 + bw / 2, y + 46, `${hz(s.w0)} Hz`, 'middle', 'var(--mute)', 13);
+    else g += txt(x0 + bw / 2, y + 22, `notch biquad, Q ${sig(s.Q, 3)}`, 'middle', 'var(--ink)', 14) + txt(x0 + bw / 2, y + 40, `f₀ ${hz(s.w0)} Hz`, 'middle', 'var(--mute)', 13) + txt(x0 + bw / 2, y + 56, `notch f<tspan font-size="10" dy="3">z</tspan><tspan dy="-3"> ${hz(s.wz ?? NaN)} Hz</tspan>`, 'middle', 'var(--red)', 13);
+    g += `<line x1="${x0 + bw}" x2="${x0 + bw + gap}" y1="${y + 30}" y2="${y + 30}" stroke="var(--ink)" stroke-width="1.6"/>`;
+  });
+  g += txt(W - 26, y + 20, 'out', 'start', 'var(--ink)', 14);
+  g += txt(8, H - 12, 'each notch puts a zero of gain in the stopband: the dips in the gain plot', 'start', 'var(--mute)', 13);
+  return `<svg viewBox="0 0 ${W} ${H}" style="display:block;width:max(100%, ${Math.round(W * 0.62)}px);max-width:${W * 1.3}px" role="img" aria-label="The elliptic filter as a cascade of notch biquad stages">${g}</svg>`;
+}
+
 export const mountLowpass: MountFn = (el, _p, ctx) => {
   const P = ctx.params, d0 = FP.adc;
-  const S: FSt = { kind: (P.str('kind', d0.kind) === 'butterworth' ? 'butterworth' : 'chebyshev'), n: Math.round(P.num('n', d0.n)), fc: P.num('fc', d0.fc), r: P.num('r', d0.r), fs: P.num('fs', d0.fs), as: P.num('as', d0.as) };
+  const kn = P.str('kind', d0.kind);
+  const S: FSt = { kind: (kn === 'butterworth' || kn === 'elliptic' ? kn : 'chebyshev'), n: Math.round(P.num('n', d0.n)), fc: P.num('fc', d0.fc), r: P.num('r', d0.r), fs: P.num('fs', d0.fs), as: P.num('as', d0.as) };
   el.innerHTML = `<div class="inst"><div class="figs">
-      <figure class="fig"><figcaption><span><b>The circuit</b> · unity-gain Sallen–Key stages (each op-amp a ×1 follower), every R = 10 kΩ, nearest E24 capacitor in brackets</span></figcaption><div class="scene scroll" style="overflow-x:auto"></div></figure>
-      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Gain</b> against frequency (Bode plot)</span>${legend([['s1', 'this filter'], ['sm', 'the other type, same order'], ['sr dash', 'stopband requirement']])}</figcaption><div style="position:relative"><svg class="chart lpg" role="img" aria-label="Filter gain in decibels against log frequency"></svg><div class="tip"></div></div></figure>
+      <figure class="fig"><figcaption><span class="circap"></span></figcaption><div class="scene scroll" style="overflow-x:auto"></div></figure>
+      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Gain</b> against frequency (Bode plot)</span>${legend([['s1', 'this filter'], ['sm', 'the other two types, same order'], ['sr dash', 'stopband requirement']])}</figcaption><div style="position:relative"><svg class="chart lpg" role="img" aria-label="Filter gain in decibels against log frequency"></svg><div class="tip"></div></div></figure>
       <dl class="readouts key4"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
-      <figure class="fig" style="margin-top:18px"><figcaption><span><b>Step response</b> and <b>poles</b></span>${legend([['s1', 'this filter'], ['sm', 'the other type']])}</figcaption><div style="position:relative"><svg class="chart lps" role="img" aria-label="Step response"></svg><div class="tip"></div></div><div style="position:relative;margin-top:8px"><svg class="chart lpp" role="img" aria-label="Pole positions in the s-plane"></svg><div class="tip"></div></div></figure>
+      <figure class="fig" style="margin-top:18px"><figcaption><span><b>Step response</b> and <b>poles</b></span>${legend([['s1', 'this filter'], ['sm', 'the other types'], ['dotr', 'poles of this filter'], ['dot1', 'its zeros (elliptic)']])}</figcaption><div style="position:relative"><svg class="chart lps" role="img" aria-label="Step response"></svg><div class="tip"></div></div><div style="position:relative;margin-top:8px"><svg class="chart lpp" role="img" aria-label="Pole positions in the s-plane"></svg><div class="tip"></div></div></figure>
     </div>
     <div class="ctl"><div class="quick" role="group" aria-label="Examples">${Object.entries(FP).map(([k, p]) => `<button type="button" data-p="${k}">${p.label}</button>`).join('')}</div>
-      <div class="c"><label for="lp-kind"><span>Type</span></label><select id="lp-kind"><option value="butterworth">Butterworth (maximally flat)</option><option value="chebyshev">Chebyshev type I (equal ripple)</option></select></div>
+      <div class="c"><label for="lp-kind"><span>Type</span></label><select id="lp-kind"><option value="butterworth">Butterworth (maximally flat)</option><option value="chebyshev">Chebyshev type I (equal ripple)</option><option value="elliptic">Elliptic / Cauer (ripple in both bands)</option></select></div>
       ${Object.values(FS).map((s) => ctlHtml(s, 'lp')).join('')}
       <button type="button" class="ghost mk">Use the lowest order that meets the stopband</button><p class="note mknote" hidden></p>
       <p class="note">Ideal op-amps and exact part values. Real stages need an op-amp with gain-bandwidth well above f₀·Q, and 1–2 % capacitors for high-Q stages.</p>
@@ -164,44 +182,50 @@ export const mountLowpass: MountFn = (el, _p, ctx) => {
   q('.mk').addEventListener('click', () => {
     if (S.fs <= S.fc) return;
     const need = FL.minOrder(S.kind, S.r, S.as, S.fs / S.fc), note = q('.mknote');
-    note.hidden = need <= 10; note.textContent = need > 10 ? `This needs order ${need}; the designer stops at 10. Try the other type, a wider transition or less attenuation.` : '';
+    note.hidden = need <= 10; note.textContent = need > 10 ? `This needs order ${need}; the designer stops at 10. Try another type, a wider transition or less attenuation.` : '';
     setAll({ ...S, n: Math.max(1, Math.min(10, need)) });
   });
   const lt = (v: number) => (Math.abs(v - Math.round(v)) > 1e-9 ? '' : `10<tspan dy="-5" font-size="10">${Math.round(v)}</tspan>`);
   // Butterworth is specified by its loss r at f_p: its −3 dB point is f_p × k
   const norm = (kind: FL.Kind) => (kind === 'butterworth' ? FL.butterworth3dB(S.n, S.r) : 1);
-  const spec = (kind: FL.Kind): FL.Spec => ({ kind, n: S.n, rippleDb: S.r });
+  // the elliptic design is made for this stopband edge: selectivity f_p/f_s (kept below 1)
+  const spec = (kind: FL.Kind): FL.Spec => ({ kind, n: S.n, rippleDb: S.r, sel: Math.min(0.999, S.fc / S.fs) });
+  const NAME: Record<FL.Kind, string> = { butterworth: 'Butterworth', chebyshev: 'Chebyshev', elliptic: 'Elliptic' };
+  const KINDS: FL.Kind[] = ['butterworth', 'chebyshev', 'elliptic'];
   const gain = (kind: FL.Kind, f: number) => FL.gainDb(spec(kind), (f / S.fc) / norm(kind));
-  const cg = new Chart(q('.lpg'), { h: 250, xf: lt, hover: (lf) => { const f = 10 ** lf; return { x: lf, pts: [{ y: Math.max(-120, gain(S.kind, f)), cls: 'dot1' }], rows: [`${sig(f, 3)} Hz`, `${S.kind === 'butterworth' ? 'Butterworth' : 'Chebyshev'} ${sig(gain(S.kind, f), 3)} dB`, `${S.kind === 'butterworth' ? 'Chebyshev' : 'Butterworth'} ${sig(gain(S.kind === 'butterworth' ? 'chebyshev' : 'butterworth', f), 3)} dB`] }; } }, q('.lpg').nextElementSibling as HTMLElement);
+  const cg = new Chart(q('.lpg'), { h: 250, xf: lt, hover: (lf) => { const f = 10 ** lf; return { x: lf, pts: [{ y: Math.max(-120, gain(S.kind, f)), cls: 'dot1' }], rows: [`${sig(f, 3)} Hz`, ...KINDS.map((k) => `${k === S.kind ? '<b>' : ''}${NAME[k]} ${sig(gain(k, f), 3)} dB${k === S.kind ? '</b>' : ''}`)] }; } }, q('.lpg').nextElementSibling as HTMLElement);
   const cs = new Chart(q('.lps'), { h: 190 }, q('.lps').nextElementSibling as HTMLElement);
   const cp = new Chart(q('.lpp'), { h: 190 }, q('.lpp').nextElementSibling as HTMLElement);
   function update() {
-    const other: FL.Kind = S.kind === 'butterworth' ? 'chebyshev' : 'butterworth';
+    const others = KINDS.filter((k) => k !== S.kind);
     const lf0 = Math.log10(S.fc) - 1.5, lf1 = Math.log10(Math.max(S.fc * 30, S.fs * 3)), lfs = Array.from({ length: 400 }, (_, i) => lf0 + ((lf1 - lf0) * i) / 399);
     const line = (k: FL.Kind) => lfs.map((lf) => [lf, Math.max(-125, gain(k, 10 ** lf))] as [number, number]);
-    cg.set({ xd: [lf0, lf1], yd: [-Math.max(80, S.as + 20), 5], xl: 'frequency (Hz, log scale)', yl: 'gain (dB)', series: [{ pts: line(other), cls: 'sm' }, { pts: [[Math.log10(S.fs), -S.as], [lf1, -S.as]], cls: 'sr dash' }, { pts: line(S.kind), cls: 's1' }], vlines: [{ x: Math.log10(S.fc), cls: 'cross', label: 'fₚ' }, { x: Math.log10(S.fs), cls: 'cross', label: 'fₛ' }] });
+    cg.set({ xd: [lf0, lf1], yd: [-Math.max(80, S.as + 20), 5], xl: 'frequency (Hz, log scale)', yl: 'gain (dB)', series: [...others.map((k) => ({ pts: line(k), cls: 'sm' })), { pts: [[Math.log10(S.fs), -S.as], [lf1, -S.as]], cls: 'sr dash' }, { pts: line(S.kind), cls: 's1' }], vlines: [{ x: Math.log10(S.fc), cls: 'cross', label: 'fₚ' }, { x: Math.log10(S.fs), cls: 'cross', label: 'fₛ' }] });
     const wp = 2 * Math.PI * S.fc;
-    const stg = FL.stages(spec(S.kind)).map((s) => ({ w0: s.w0 * norm(S.kind), Q: s.Q }));
-    q('.scene').innerHTML = circuitScene(stg, wp, 10e3);
+    const stg = FL.stages(spec(S.kind)).map((s) => ({ w0: s.w0 * norm(S.kind), Q: s.Q, wz: s.wz }));
+    q('.circap').innerHTML = S.kind === 'elliptic' ? '<b>The circuit</b> · one notch biquad per pole pair (each sets f₀, Q and a notch frequency f<sub>z</sub>), plus a buffered RC for odd order' : '<b>The circuit</b> · unity-gain Sallen–Key stages (each op-amp a ×1 follower), every R = 10 kΩ, nearest E24 capacitor in brackets';
+    q('.scene').innerHTML = S.kind === 'elliptic' ? blockScene(stg, wp) : circuitScene(stg, wp, 10e3);
     const sr = (k: FL.Kind) => { const r = FL.stepResponse(spec(k), 30 * norm(k) ** -1 + 10, 3000); const sc = norm(k) * wp; const g0 = FL.dcGain(spec(k)); return r.t.map((t, i) => [(t / sc) * 1000, r.y[i] / g0] as [number, number]); };
-    const a = sr(S.kind), b = sr(other), tEnd = a[a.length - 1][0];
-    cs.set({ xd: [0, tEnd], yd: [0, 1.4], xl: 'time (ms)', yl: 'output for a unit step (circuit above)', series: [{ pts: b, cls: 'sm' }, { pts: a, cls: 's1' }] });
-    const ps = FL.poles(spec(S.kind)).map((p) => ({ re: p.re * norm(S.kind), im: p.im * norm(S.kind) })), po = FL.poles(spec(other)).map((p) => ({ re: p.re * norm(other), im: p.im * norm(other) }));
-    const R0 = Math.max(1.3, ...ps.map((p) => Math.hypot(p.re, p.im)), ...po.map((p) => Math.hypot(p.re, p.im))) * 1.1;
-    cp.set({ xd: [-R0, 0.3 * R0], yd: [-R0, R0], xl: 'Re s / ωₚ (red: this filter)', yl: 'Im s / ωₚ', series: [], dots: [...po.map((p) => ({ x: p.re, y: p.im, cls: 'dotm', r: 3 })), ...ps.map((p) => ({ x: p.re, y: p.im, cls: 'dotr', r: 4 }))] });
-    const gs = gain(S.kind, S.fs), need = S.fs > S.fc ? FL.minOrder(S.kind, S.r, S.as, S.fs / S.fc) : NaN, needO = S.fs > S.fc ? FL.minOrder(other, S.r, S.as, S.fs / S.fc) : NaN;
+    const a = sr(S.kind), tEnd = a[a.length - 1][0];
+    cs.set({ xd: [0, tEnd], yd: [0, 1.4], xl: 'time (ms)', yl: 'output for a unit step (circuit above)', series: [...others.map((k) => ({ pts: sr(k).filter(([t]) => t <= tEnd), cls: 'sm' })), { pts: a, cls: 's1' }] });
+    const ps = FL.poles(spec(S.kind)).map((p) => ({ re: p.re * norm(S.kind), im: p.im * norm(S.kind) })), po = others.flatMap((k) => FL.poles(spec(k)).map((p) => ({ re: p.re * norm(k), im: p.im * norm(k) })));
+    const zs = FL.zeros(spec(S.kind));
+    const R0 = Math.max(1.3, ...ps.map((p) => Math.hypot(p.re, p.im)), ...po.map((p) => Math.hypot(p.re, p.im)), zs.length ? Math.min(...zs) : 0) * 1.1;
+    cp.set({ xd: [-R0, 0.3 * R0], yd: [-R0, R0], xl: 'Re s / ωₚ (red: this filter)', yl: 'Im s / ωₚ', series: [], dots: [...po.map((p) => ({ x: p.re, y: p.im, cls: 'dotm', r: 3 })), ...ps.map((p) => ({ x: p.re, y: p.im, cls: 'dotr', r: 4 })), ...zs.filter((z) => z < R0).flatMap((z) => [{ x: 0, y: z, cls: 'dot1', r: 4 }, { x: 0, y: -z, cls: 'dot1', r: 4 }])] });
+    const gs = gain(S.kind, S.fs), ok = S.fs > S.fc, need = ok ? FL.minOrder(S.kind, S.r, S.as, S.fs / S.fc) : NaN;
     const over = Math.max(...a.map(([, y]) => y)) - 1;
     q('.key4').innerHTML = roHtml([
       [`Attenuation at f<sub>s</sub> = ${sig(S.fs, 3)} Hz`, `${sig(-gs, 3)}<small>dB</small> ${-gs >= S.as ? '✓ meets it' : '✗ short of ' + sig(S.as, 3) + ' dB'}`, true],
-      ['Lowest order that meets it', Number.isFinite(need) ? `${need} (${other === 'chebyshev' ? 'Chebyshev' : 'Butterworth'}: ${needO})` : '— (f<sub>s</sub> must exceed f<sub>p</sub>)', true],
+      ['Lowest order that meets it', Number.isFinite(need) ? `${need} (${others.map((k) => `${NAME[k]} ${FL.minOrder(k, S.r, S.as, S.fs / S.fc)}`).join(', ')})` : '— (f<sub>s</sub> must exceed f<sub>p</sub>)', true],
       ['Step overshoot', `${sig(100 * Math.max(0, over), 3)} %`],
-      ['Op-amps needed', String(stg.filter((s) => !Number.isNaN(s.Q)).length + (stg.some((s) => Number.isNaN(s.Q)) ? 1 : 0))],
+      S.kind === 'elliptic' ? ['Stages needed', `${stg.filter((s) => !Number.isNaN(s.Q)).length} notch biquads${stg.some((s) => Number.isNaN(s.Q)) ? ' + a buffered RC' : ''} (1–4 op-amps each, by circuit)`] : ['Op-amps needed', String(stg.filter((s) => !Number.isNaN(s.Q)).length + (stg.some((s) => Number.isNaN(s.Q)) ? 1 : 0))],
     ]);
     q('.rest').innerHTML = roHtml([
-      ['Stages (f₀, Q)', stg.map((s) => (Number.isNaN(s.Q) ? `RC at ${sig((s.w0 * wp) / (2 * Math.PI), 3)} Hz` : `${sig((s.w0 * wp) / (2 * Math.PI), 3)} Hz, Q ${sig(s.Q, 3)}`)).join('; ')],
+      ['Stages (f₀, Q)', stg.map((s) => (Number.isNaN(s.Q) ? `RC at ${sig((s.w0 * wp) / (2 * Math.PI), 3)} Hz` : `${sig((s.w0 * wp) / (2 * Math.PI), 3)} Hz, Q ${sig(s.Q, 3)}${s.wz ? `, notch ${sig((s.wz * wp) / (2 * Math.PI), 4)} Hz` : ''}`)).join('; ')],
+      ...(S.kind === 'elliptic' && ok ? [['Stopband floor', `at least ${sig(FL.ellipticDesign(S.n, S.r, Math.min(0.999, S.fc / S.fs)).As, 4)} dB everywhere above f<sub>s</sub> (equal ripple)`]] : []),
       ['−3 dB frequency', `${sig(bisect3dB() * S.fc, 4)} Hz`],
-      ['Passband edge definition', S.kind === 'chebyshev' ? `gain ripples between 0 and −${sig(S.r, 3)} dB up to f<sub>p</sub>` : `−${sig(S.r, 3)} dB at f<sub>p</sub> (−3 dB at ${sig(norm('butterworth'), 4)} f<sub>p</sub>)`],
-      ['DC gain', S.kind === 'chebyshev' && S.n % 2 === 0 ? `plotted −${sig(S.r, 3)} dB (even order starts at the bottom of the ripple); the unity-gain circuit drawn above gives 0 dB, so its ripple sits between 0 and +${sig(S.r, 3)} dB` : '0 dB'],
+      ['Passband edge definition', S.kind !== 'butterworth' ? `gain ripples between 0 and −${sig(S.r, 3)} dB up to f<sub>p</sub>` : `−${sig(S.r, 3)} dB at f<sub>p</sub> (−3 dB at ${sig(norm('butterworth'), 4)} f<sub>p</sub>)`],
+      ['DC gain', S.kind !== 'butterworth' && S.n % 2 === 0 ? `plotted −${sig(S.r, 3)} dB (even order starts at the bottom of the ripple); the unity-gain circuit drawn above gives 0 dB, so its ripple sits between 0 and +${sig(S.r, 3)} dB` : '0 dB'],
     ]);
     function bisect3dB() { let lo = 0.01, hi = 100; for (let i = 0; i < 100; i++) { const m = Math.sqrt(lo * hi); if (gain(S.kind, m * S.fc) > -3.0103) lo = m; else hi = m; } return lo; }
   }

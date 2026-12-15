@@ -52,4 +52,5 @@ The means follow [DLMF 19.8.1](dlmf:19.8.1): $a_{n+1} = (a_n + g_n)/2$, $g_{n+1}
 <li><b>[[pendulum-large-amplitude|Large swings]]</b>exact pendulum period</li>
 <li><b>[[hertz-contact|Hertzian contact]]</b>elliptical contact patches in bearings</li>
 <li><b>Geometry</b>the perimeter of an ellipse is 4aE(e)</li>
+<li><b>[[jacobian-elliptic|Jacobian elliptic functions]]</b>the inverse of F(φ, k): sn, cn, dn, with K as the quarter period</li>
 </ul>

@@ -1,22 +1,25 @@
 ---
 id: lowpass-filters
-title: "Low-pass filter design: Butterworth and Chebyshev"
+title: "Low-pass filter design: Butterworth, Chebyshev and elliptic"
 short: Low-pass filters
 glyph: lowpass
 type: application
 status: checked
 domains: [control, electrical]
 group: Filtering and sampling
-summary: "Pass the signal, stop the noise above it. A Butterworth filter is as flat as possible in the passband; a Chebyshev filter accepts a small, even ripple there in exchange for a much steeper cutoff, by building the Chebyshev polynomial Tₙ into its gain. Choose the order from a spec and get the op-amp circuit's part values."
-keywords: [low-pass filter, Butterworth filter, Chebyshev filter, anti-aliasing filter, ADC, sampling, Nyquist, filter order, passband ripple, stopband attenuation, roll-off, Bode plot, poles, Sallen-Key, op-amp filter, active filter, step response, overshoot, sensor noise, load cell, audio, digital filter design]
+summary: "Pass the signal, stop the noise above it. A Butterworth filter is as flat as possible in the passband; a Chebyshev filter accepts a small, even ripple there in exchange for a much steeper cutoff, by building the Chebyshev polynomial Tₙ into its gain; an elliptic (Cauer) filter ripples in both bands and, for a given order, ripple and stopband attenuation, has the narrowest transition of all, using Jacobian elliptic functions. Choose the order from a spec and get the op-amp circuit's part values."
+keywords: [low-pass filter, Butterworth filter, Chebyshev filter, elliptic filter, Cauer filter, Zolotarev, notch, transmission zero, anti-aliasing filter, ADC, sampling, Nyquist, filter order, passband ripple, stopband attenuation, roll-off, Bode plot, poles, Sallen-Key, op-amp filter, active filter, step response, overshoot, sensor noise, load cell, audio, digital filter design]
 facets: { equation: [algebraic] }
 relations:
   - { type: uses, target: chebyshev-polynomials, note: "the Chebyshev filter's gain is 1/√(1 + ε²Tₙ(ω/ω_p)²)" }
+  - { type: uses, target: jacobian-elliptic, note: "the elliptic filter's poles and zeros are values of cd = cn/dn" }
 references:
   - { label: DLMF 18.5.1, url: "https://dlmf.nist.gov/18.5", kind: dlmf }
   - { label: "Texas Instruments, Active Low-Pass Filter Design (SLOA049B, J. Karki): Butterworth and Chebyshev tables, unity-gain Sallen–Key", url: "https://www.ti.com/lit/an/sloa049b/sloa049b.pdf", kind: other }
+  - { label: "S. J. Orfanidis, Lecture Notes on Elliptic Filter Design, Rutgers University (2006)", url: "https://www.ece.rutgers.edu/~orfanidi/ece521/", kind: other }
+  - { label: DLMF 22.20.4, url: "https://dlmf.nist.gov/22.20", kind: dlmf }
   - { label: "Texas Instruments, Analog Engineer's Circuit: Single-supply, 2nd-order, Sallen-Key low-pass filter circuit (SBOA226): transfer function and the 10 kΩ, 2.2 nF, 1.1 nF example", url: "https://www.ti.com/lit/an/sboa226/sboa226.pdf", kind: other }
-verification: "Pole positions are checked against the textbook stage Q values (exact values: Butterworth 4th order 0.5412 and 1.3066, Chebyshev 1 dB 4th order 0.7845 and 3.559; SLOA049B tabulates 1.3065 and 3.5600). The gain from the poles agrees with the closed form 1/(1 + ε²Tₙ²) to 10⁻¹². The step responses (RK4 on the stage cascade) agree with an independent partial-fraction evaluation (NumPy) to 10⁻⁵ in the overshoot. The Sallen–Key formulas reproduce TI's example (10230.9 Hz, Q 0.7071). The orders, attenuations, overshoots and part values quoted below are tested in src/numerics/chebyshev.test.ts."
+verification: "Pole positions are checked against the textbook stage Q values (exact values: Butterworth 4th order 0.5412 and 1.3066, Chebyshev 1 dB 4th order 0.7845 and 3.559; SLOA049B tabulates 1.3065 and 3.5600). The gain from the poles agrees with the closed form 1/(1 + ε²Tₙ²) to 10⁻¹². The step responses (RK4 on the stage cascade) agree with an independent partial-fraction evaluation (NumPy) to 10⁻⁵ in the overshoot. The Sallen–Key formulas reproduce TI's example (10230.9 Hz, Q 0.7071). The elliptic poles and zeros match scipy.signal.ellipap, an independent implementation, to 10⁻¹¹ for orders 2–6 and 8; the elliptic response is checked to be exactly −A_p at the passband edge, equal-ripple across it, and no higher than −A_s anywhere in the stopband (src/numerics/jacobi.test.ts). The orders, attenuations, overshoots and part values quoted below are tested in src/numerics/chebyshev.test.ts and jacobi.test.ts."
 ---
 
 ::widget{name="lowpass-filter"}
@@ -52,6 +55,23 @@ $F_n = T_n(\omega/\omega_p)$, the [[chebyshev-polynomials|Chebyshev polynomial]]
 - **Even orders:** the DC gain sits at the bottom of the ripple, −r dB. Unity-gain stages give 0 dB at DC instead, so the built circuit ripples between 0 and +r dB.
 
 Where the waveform shape matters (a step from a sensor, a pulse), the ringing can matter more than the steepness. Then Butterworth, or a Bessel filter, is the better choice.
+
+## Elliptic: ripple in both bands {#elliptic}
+
+<p class="takeaway">Chebyshev puts all its zeros at infinite frequency. An elliptic (Cauer) filter brings some of them in: notches just past the stopband edge, each pulling the gain down to zero at one frequency. The stopband then ripples too, and in exchange no filter with the same order, passband ripple and stopband attenuation has a narrower transition band.</p>
+
+The gain is $1/\sqrt{1 + \varepsilon^2 R_n(\omega)^2}$ with an elliptic rational function $R_n$, which ripples between ±1 in the passband and stays above $1/k_1$ in the stopband. Its poles and zeros are values of the [[jacobian-elliptic|Jacobian elliptic functions]], following Orfanidis's notes.
+
+- **Selectivity:** set $k = f_p/f_s$. The quarter periods $K$ and $K'$ of $k$ fix how much stopband attenuation order $n$ can buy, through the degree equation $nK'/K = K_1'/K_1$.
+- **Zeros:** at $\pm j/(k\,\mathrm{cd}(u_iK, k))$, with $u_i = (2i-1)/n$.
+- **Poles:** at $j\,\mathrm{cd}((u_i - jv_0)K, k)$, with a complex argument. Here $v_0$ comes from the incomplete elliptic integral of $\arctan(1/\varepsilon_p)$.
+
+What it buys, for the same specs as above:
+
+- **Audio (0.1 dB to 20 kHz, 60 dB by 40 kHz):** order 6 elliptic against order 8 Chebyshev and 13 Butterworth, and the elliptic design actually reaches 76.4 dB from 40 kHz on. Its three stages pair $Q$ with a notch frequency as (0.61, 145 kHz), (1.46, 54.6 kHz) and (5.46, 41.2 kHz).
+- **Anti-aliasing at order 3:** 59.9 dB at 5 kHz, against 47.8 dB for Chebyshev.
+
+The price is in the circuit. Each stage needs a zero pair on the $j\omega$ axis, so it must be a notch-capable biquad (twin-T, state-variable or Bainter-type), not a plain Sallen–Key low-pass, and some of those take two to four op-amps per stage. The notch frequencies must also be accurate: if a notch drifts, the stopband floor near it rises. The step response is about as lively as Chebyshev's at the order needed: 19.3 % overshoot for the order-6 audio design, against 19.8 % for the order-8 Chebyshev one.
 
 ## From poles to parts {#circuit}
 
