@@ -35,3 +35,5 @@ export * as heavyColumnFns from './heavyColumn';
 export * as quantumWellFns from './quantumWell';
 export * as legendreFns from './legendre';
 export * as orbitFns from './orbit';
+export * as chebyshevFns from './chebyshev';
+export * as filterFns from './filters';

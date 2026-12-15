@@ -193,3 +193,10 @@
 - { dlmf: "3.5.19", checked: 2026-12-14, note: "Gauss remainder E_n = gamma_n f^{(2n)}(xi)/(2n)!" }
 - { dlmf: "3.5.20_1", checked: 2026-12-14, note: "Gauss rule exact for degree <= 2n-1" }
 - { dlmf: "3.5.21", checked: 2026-12-14, note: "Gauss-Legendre: w = 1 on [-1,1], gamma_n = 2^{2n+1}(n!)^4/((2n+1)((2n)!)^2)" }
+- { dlmf: "18.5.1", checked: 2026-12-14, note: "T_n(x) = cos(n theta), x = cos theta" }
+- { dlmf: "18.5.2", checked: 2026-12-14, note: "U_n(x) = sin((n+1)theta)/sin theta, x = cos theta" }
+- { dlmf: "3.11.9", checked: 2026-12-14, note: "discrete orthogonality of T_n at x_l = cos(pi l/n), double-primed sum" }
+- { dlmf: "3.11.10", checked: 2026-12-14, note: "c_n = (2/pi) int_0^pi f(cos theta) cos(n theta) d theta" }
+- { dlmf: "3.11.11", checked: 2026-12-14, note: "f(x) = sum' c_n T_n(x), uniformly convergent for f in C^1[-1,1]" }
+- { dlmf: "3.11.15", checked: 2026-12-14, note: "Clenshaw: u_k = 2x u_{k+1} - u_{k+2} + c_k; sum = (u_0 - u_2)/2" }
+- { dlmf: "3.11", checked: 2026-12-14, note: "§3.11(i): equioscillation (n+2 alternation points) sufficient for minimax polynomial" }

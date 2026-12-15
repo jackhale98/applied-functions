@@ -52,6 +52,8 @@ export const WIDGET_NAMES = [
   'legendre-explorer',
   'gauss-race',
   'sun-sync',
+  'chebyshev-explorer',
+  'lowpass-filter',
   'annular-fin',
   'kaiser-filter',
   'gamma-explorer',

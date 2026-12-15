@@ -11,12 +11,13 @@ import { lambertW0, lambertWm1 } from '../numerics/lambertw';
 import { e1 } from '../numerics/expint';
 import { ai, bi } from '../numerics/airy';
 import { legendreP } from '../numerics/legendre';
+import { chebT } from '../numerics/chebyshev';
 import { bucklingMode, GREENHILL_Q } from '../numerics/heavyColumn';
 
 export const GLYPHS = [
   'cos', 'j0', 'sinc', 'exp-decay', 'exp-rise', 'cosh', 'damped', 'erfc', 'deflection', 'beam-mode', 'log', 'inv-square', 'kirsch',
   'pendulum', 'contact', 'bode', 'step2', 'square', 'gauss', 'linear', 'skin', 'loop-field', 'sampled', 'gamma', 'spread',
-  'lambert-w', 'expint', 'friction', 'diode', 'drawdown', 'line-source', 'airy', 'rainbow', 'heavy-column', 'airy-well', 'legendre', 'orbit',
+  'lambert-w', 'expint', 'friction', 'diode', 'drawdown', 'line-source', 'airy', 'rainbow', 'heavy-column', 'airy-well', 'legendre', 'orbit', 'chebyshev', 'lowpass',
   'modes', 'orthogonal', 'envelope', 'quadrature', 'root', 'staircase', 'membrane', 'modified-bessel', 'helix', 'resonance', 'kelvin', 'torque-speed', 'spec-box', 'ellip-ke', 'womersley', 'cornu', 'curvature-ramp',
 ] as const;
 export type Glyph = (typeof GLYPHS)[number];
@@ -86,6 +87,10 @@ function series(g: Glyph): { s: Pts[]; zero: boolean; dots?: Pts } {
     // node angle drifting through a year: a Sun-synchronous line and a drifting one
     // node drift against inclination, −cos i, crossing the Sun's steady rate just past 90°
     case 'orbit': return { s: [span(60, (x) => -0.85 * Math.cos(Math.PI * x)), span(2, () => 0.12)], zero: true };
+    // T₅ on [−1, 1] and a little beyond: equal ripple, then a steep climb
+    case 'chebyshev': return { s: [span(90, (x) => Math.max(-1.6, Math.min(1.6, chebT(5, -1.08 + 2.16 * x))) / 1.6)], zero: true };
+    // Butterworth and Chebyshev gain against log frequency: flat, then falling, the Chebyshev with ripple and a steeper edge
+    case 'lowpass': return { s: [span(80, (x) => Math.max(-1, 0.5 * Math.log10(1 / (1 + (10 ** (2 * x - 1)) ** 8)) / 2 + 0.6)), span(80, (x) => Math.max(-1, 0.5 * Math.log10(1 / (1 + 0.25 * chebT(4, 10 ** (2 * x - 1)) ** 2)) / 2 + 0.6))], zero: false };
     case 'envelope': return { s: [span(120, (x) => besselJ(0, 30 * x)), span(60, (x) => Math.min(1, Math.sqrt(2 / (Math.PI * 30 * Math.max(x, 0.02)))), 0.05, 1)], zero: true };
     case 'quadrature': return { s: [span(60, (x) => Math.sin(Math.PI * x) * 0.9)], zero: true, dots: [0.0469, 0.2308, 0.5, 0.7692, 0.9531].map((x) => [x, Math.sin(Math.PI * x) * 0.9]) };
     case 'root': return { s: [span(60, (x) => 0.9 * Math.sin(Math.PI * (x - 0.3)))], zero: true, dots: [[0.3, 0]] };

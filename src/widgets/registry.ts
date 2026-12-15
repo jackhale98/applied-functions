@@ -55,6 +55,8 @@ export const WIDGETS: Record<WidgetName, () => Promise<MountFn>> = {
   'legendre-explorer': () => import('./legendre').then((m) => m.mountLegendreExplorer),
   'gauss-race': () => import('./legendre').then((m) => m.mountGaussRace),
   'sun-sync': () => import('./legendre').then((m) => m.mountSunSync),
+  'chebyshev-explorer': () => import('./chebyshev').then((m) => m.mountChebyshevExplorer),
+  'lowpass-filter': () => import('./chebyshev').then((m) => m.mountLowpass),
   'annular-fin': () => import('./annular').then((m) => m.mountAnnularFin),
   'kaiser-filter': () => import('./kaiser').then((m) => m.mountKaiserFilter),
   'gamma-explorer': () => import('./gamma').then((m) => m.mountGammaExplorer),

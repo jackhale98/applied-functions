@@ -9,7 +9,7 @@
    than ωⁿ — which is why Chebyshev cuts off more steeply for the same order.
 
    Poles (left half-plane), θ_k = (2k − 1)π/(2n), k = 1 … n:
-     Butterworth  s_k = ε^{−1/n} (−sin θ_k + i cos θ_k)
+     Butterworth  s_k = −sin θ_k + i cos θ_k  (unit circle: −3 dB at ω = 1; callers rescale by butterworth3dB to lose r dB at ω_p)
      Chebyshev I  s_k = −sinh(a) sin θ_k + i cosh(a) cos θ_k,  a = asinh(1/ε)/n
    The transfer function is H(s) = K / Π(s − s_k), with K fixing the DC gain
    (1 for Butterworth and odd-order Chebyshev, 1/√(1 + ε²) for even order).

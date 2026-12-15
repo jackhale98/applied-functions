@@ -128,16 +128,6 @@
   keywords: [gain margin, phase margin, transfer function, frequency response]
   facets: { equation: [ode2], geometry: [lumped] }
   relations: [{ type: uses, target: laplace-transform }]
-- id: butterworth-filter
-  glyph: bode
-  title: Butterworth low-pass filter
-  type: application
-  domains: [control, electrical]
-  group: Filtering and sampling
-  summary: Maximally flat magnitude response; pole locations on a circle; sensor noise filtering.
-  keywords: [low-pass, anti-aliasing, filter order, cut-off frequency]
-  facets: { equation: [ode2], geometry: [lumped] }
-  relations: [{ type: uses, target: laplace-transform }]
 - id: sampling-aliasing
   glyph: sampled
   title: Sampling and aliasing of sensor signals
