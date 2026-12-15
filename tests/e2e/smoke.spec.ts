@@ -57,7 +57,7 @@ test('domain page filters by geometry', async ({ page }) => {
 });
 
 test('every live page renders math and mounts its widgets', async ({ page }) => {
-  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies', 'beam-equation', 'hyperbolic-functions', 'straight-fin', 'modified-bessel', 'annular-fin', 'kaiser-window-filter', 'gamma-function', 'weibull-life', 'column-buckling', 'membrane-vibration']) {
+  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies', 'beam-equation', 'hyperbolic-functions', 'straight-fin', 'modified-bessel', 'annular-fin', 'kaiser-window-filter', 'gamma-function', 'weibull-life', 'column-buckling', 'membrane-vibration', 'bessel-y', 'beam-deflection', 'beam-elastic-foundation']) {
     await page.goto(`./#/t/${id}`);
     await expect(page.locator(`article[data-topic="${id}"] .katex`).first(), `${id} renders math`).toBeVisible(); // this page's article, not the previous one
     await expect(page.locator('.widget-loading')).toHaveCount(0);
@@ -298,7 +298,7 @@ test('header: the full name fits beside the icon buttons, and search opens as a 
 test('home: stats, new pages and problem areas link to live pages', async ({ page }) => {
   await page.goto('./#/');
   await expect(page.locator('.stats li').first()).toContainText('problems you can work');
-  await expect(page.locator('.tiles.recent a').first()).toHaveAttribute('href', /membrane-vibration/);
+  await expect(page.locator('.tiles.recent a').first()).toHaveAttribute('href', /beam-elastic-foundation/);
   await page.locator('.areas2 a', { hasText: 'Straight fin' }).click();
   await expect(page.locator('.widget[data-widget="straight-fin"]')).toBeVisible();
 });
@@ -363,6 +363,41 @@ test('dc motor: changing the supply voltage changes the dial, not just the plots
   const before = await dial.evaluate((c: HTMLCanvasElement) => c.toDataURL());
   await page.fill('#dm-V-n', '24'); await page.dispatchEvent('#dm-V-n', 'change');
   await expect.poll(() => dial.evaluate((c: HTMLCanvasElement) => c.toDataURL())).not.toBe(before);
+});
+
+test('Bessel Y: Y₀(2.5) = 0.498070 with the Wronskian check; the coax TE₁₁ preset gives 19.40 GHz', async ({ page }) => {
+  await page.goto('./#/t/bessel-y');
+  const w = page.locator('.widget[data-widget="bessel-y-explorer"]');
+  await expect(w.locator('.big')).toContainText('0.498070');
+  await expect(w.locator('dl')).toContainText('1.000000000000000');
+  const a = page.locator('.widget[data-widget="annulus-modes"]');
+  await a.locator('.quick button', { hasText: 'TE₁₁' }).click();
+  await expect(a.locator('.key4')).toContainText('19.40 GHz');
+  await a.locator('tbody tr').nth(2).click();
+  await expect(a.locator('.mname')).toContainText('m = 3');
+});
+
+test('beam deflection: robot link sags 5.74 mm; a pinned–free beam is refused with a warning', async ({ page }) => {
+  await page.goto('./#/t/beam-deflection');
+  const w = page.locator('.widget[data-widget="beam-static"]');
+  await expect(w.locator('.key4 dd').first()).toContainText('5.74');
+  await expect(w.locator('.scene svg')).toBeVisible();
+  await w.locator('#bs-le').selectOption('pinned');
+  await expect(w.locator('.warn')).toBeVisible();
+  await w.locator('#bs-re').selectOption('pinned');
+  await expect(w.locator('.warn')).toBeHidden();
+  await expect(w.locator('.scene svg')).toBeVisible();
+});
+
+test('elastic foundation: a 98 kN wheel deflects the rail 1.55 mm; a second wheel 2.5 m away relieves it', async ({ page }) => {
+  await page.goto('./#/t/beam-elastic-foundation');
+  const w = page.locator('.widget[data-widget="beam-foundation"]');
+  await expect(w.locator('.key4 dd').first()).toContainText('1.55');
+  await expect(w.locator('.key4 dd').nth(1)).toContainText('22.8');
+  await w.locator('.quick button', { hasText: 'two wheels' }).click();
+  await expect(w.locator('.key4 dd').nth(1)).toContainText('20.7');
+  await w.locator('.quick button', { hasText: 'Floating' }).click();
+  await expect(w.locator('.scene svg')).toBeVisible();
 });
 
 test('step design: dragging the pole updates the verdict', async ({ page, hasTouch }) => {

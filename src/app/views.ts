@@ -24,7 +24,7 @@ export function topicItem(lib: Library, t: IndexEntry, showArea = false): string
 
 /* ---------------- home ---------------- */
 /** Most recently added pages, newest first (kept by hand when pages ship). */
-const RECENT = ['membrane-vibration', 'column-buckling', 'weibull-life', 'gamma-function', 'kaiser-window-filter', 'annular-fin', 'modified-bessel', 'straight-fin'];
+const RECENT = ['beam-elastic-foundation', 'beam-deflection', 'bessel-y', 'membrane-vibration', 'column-buckling', 'weibull-life', 'gamma-function', 'kaiser-window-filter'];
 const REPO = 'https://github.com/jackhale98/applied-functions';
 
 export function homeView(lib: Library): string {

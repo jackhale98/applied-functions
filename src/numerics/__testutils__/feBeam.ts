@@ -69,3 +69,38 @@ export function feBuckling(ne: number, left: FeEnd, right: FeEnd): number {
   }
   return 1 / Math.max(...Array.from({ length: n }, (_, i) => C[i][i]));
 }
+
+/**
+ * Independent check for static deflection: Hermite-cubic elements (exact nodal deflections for an Euler–Bernoulli
+ * beam with point loads at nodes and consistent uniform loads), optional Winkler foundation of modulus k (N/m²)
+ * with the consistent foundation matrix. Loads downward positive; point loads and the ends of each uniform load
+ * must fall on nodes (positions are rounded to the nearest node). Returns nodal deflections and slopes.
+ */
+export function feStatic(ne: number, L: number, EI: number, left: FeEnd, right: FeEnd,
+  points: { a: number; P: number }[], udls: { c: number; d: number; q: number }[], kf = 0): { v: Float64Array; th: Float64Array } {
+  const N = 2 * (ne + 1), h = L / ne;
+  const K = Array.from({ length: N }, () => new Float64Array(N)), f = new Float64Array(N);
+  const ke = [[12, 6 * h, -12, 6 * h], [6 * h, 4 * h * h, -6 * h, 2 * h * h], [-12, -6 * h, 12, -6 * h], [6 * h, 2 * h * h, -6 * h, 4 * h * h]].map((r) => r.map((v) => (EI * v) / h ** 3));
+  const kw = [[156, 22 * h, 54, -13 * h], [22 * h, 4 * h * h, 13 * h, -3 * h * h], [54, 13 * h, 156, -22 * h], [-13 * h, -3 * h * h, -22 * h, 4 * h * h]].map((r) => r.map((v) => (kf * v * h) / 420));
+  for (let e = 0; e < ne; e++) {
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) K[2 * e + i][2 * e + j] += ke[i][j] + kw[i][j];
+    const xm = (e + 0.5) * h;
+    for (const { c, d, q } of udls) if (xm > c && xm < d) { f[2 * e] += (q * h) / 2; f[2 * e + 1] += (q * h * h) / 12; f[2 * e + 2] += (q * h) / 2; f[2 * e + 3] -= (q * h * h) / 12; }
+  }
+  for (const { a, P } of points) f[2 * Math.round(a / h)] += P;
+  const fixed = new Set<number>();
+  if (left === 'clamped') { fixed.add(0); fixed.add(1); } else if (left === 'pinned') fixed.add(0);
+  if (right === 'clamped') { fixed.add(N - 2); fixed.add(N - 1); } else if (right === 'pinned') fixed.add(N - 2);
+  const keep = [...Array(N).keys()].filter((i) => !fixed.has(i)), n = keep.length;
+  // Gaussian elimination with partial pivoting
+  const A = keep.map((i) => [...keep.map((j) => K[i][j]), f[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]];
+    for (let r = c + 1; r < n; r++) { const m = A[r][c] / A[c][c]; if (m) for (let k = c; k <= n; k++) A[r][k] -= m * A[c][k]; }
+  }
+  const x = new Float64Array(n);
+  for (let r = n - 1; r >= 0; r--) { let s = A[r][n]; for (let k = r + 1; k < n; k++) s -= A[r][k] * x[k]; x[r] = s / A[r][r]; }
+  const u = new Float64Array(N); keep.forEach((i, k) => { u[i] = x[k]; });
+  return { v: u.filter((_, i) => i % 2 === 0), th: u.filter((_, i) => i % 2 === 1) };
+}

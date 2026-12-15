@@ -6,7 +6,7 @@
    ========================================================================== */
 import { membraneFns as M } from '../numerics';
 import type { MountFn } from '../app/params';
-import { bindCtl, Chart, ctlHtml, type CtlSpec, css, onTheme, readColours, sig } from './chart';
+import { bindCtl, Chart, ctlHtml, type CtlSpec, css, legend, onTheme, readColours, sig } from './chart';
 
 const SPEC: Record<string, CtlSpec> = {
   a: { key: 'a', label: 'Radius a', unit: 'mm', min: 1, max: 1000, log: true },
@@ -25,7 +25,7 @@ export const mountMembrane: MountFn = (el, _p, ctx) => {
   let sel = Math.min(LIST.length - 1, Math.max(0, Math.round(P.num('mode', 1))));
   el.innerHTML = `<div class="inst"><div class="figs">
       <figure class="fig" data-dock="primary"><figcaption><span><b>Mode shape</b> <span class="mhz"></span> · blue up, red down, white lines are nodes</span></figcaption><canvas class="mem" role="img" aria-label="Displacement of the chosen membrane mode" style="width:min(100%,380px);display:block;margin:0 auto"></canvas></figure>
-      <figure class="fig" style="margin-top:18px"><figcaption><span><b>Where the modes sit in frequency</b> (fixed axis, so the radius, tension and density move them)</span><span class="lgd">${([['dotr', 'chosen mode'], ['dotm', 'other modes']] as const).map(([c, t]) => `<span><svg width="14" height="12" aria-hidden="true"><circle class="${c}" cx="7" cy="6" r="4.5"/></svg> ${t}</span>`).join('')}</span></figcaption><div style="position:relative"><svg class="chart spec" role="img" aria-label="Frequencies of the first twelve modes on a logarithmic axis"></svg><div class="tip"></div></div></figure>
+      <figure class="fig" style="margin-top:18px"><figcaption><span><b>Where the modes sit in frequency</b> (fixed axis, so the radius, tension and density move them)</span>${legend([['dotr', 'chosen mode'], ['dotm', 'other modes']])}</figcaption><div style="position:relative"><svg class="chart spec" role="img" aria-label="Frequencies of the first twelve modes on a logarithmic axis"></svg><div class="tip"></div></div></figure>
       <dl class="readouts key4"></dl>
       <div class="scroll" style="margin-top:12px"><table class="wtable modes"><thead><tr><th>Mode (n, m)</th><th>Nodal diameters, circles</th><th>j<sub>n,m</sub></th><th>f ÷ f<sub>01</sub></th><th>Frequency</th></tr></thead><tbody></tbody></table></div>
     </div>

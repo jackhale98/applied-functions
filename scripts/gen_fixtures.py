@@ -249,3 +249,39 @@ mp.mp.dps = 40
 with open("src/numerics/__fixtures__/reference.json", "w") as f_:
     json.dump(out, f_)
 print("gammafn fixtures")
+
+# ---- Bessel Y_nu with J, Y', J' (50 digits), and zeros of the annulus cross product ----
+mp.mp.dps = 50
+fy = lambda v: (float(v) if abs(v) < mp.mpf('1e300') else None)
+by = []
+for nu in [0, 1e-9, 0.001, 0.25, 0.5, 0.999, 1, 1.5, 2, 3.7, 5, 10, 20, 35.2, 50]:
+    for x in [1e-6, 1e-3, 0.1, 0.5, 1, 1.99, 2, 2.01, 3, 5, 7.5, 10, 15, 24.9, 25, 25.1, 30, 45, 60, 100, 1000, 1e4, 1e5]:
+        X = mp.mpf(x)
+        by.append([nu, x, fy(mp.bessely(nu, X)), fy(mp.bessely(nu, X, 1)), fy(mp.besselj(nu, X)), fy(mp.besselj(nu, X, 1))])
+cz = []
+for n in [0, 1, 2]:
+    for c in [1.1, 1.5, 2, 3.6, 10]:
+        F = lambda l: mp.besselj(n, l) * mp.bessely(n, c * l) - mp.besselj(n, c * l) * mp.bessely(n, l)
+        zs, l, step = [], mp.mpf('0.001'), mp.mpf(min(0.5, float(mp.pi / (c - 1) / 8)))
+        fl = F(l)
+        while len(zs) < 6:
+            h = l + step; fh = F(h)
+            if fl * fh < 0: zs.append(float(mp.findroot(F, (l, h), solver='anderson')))
+            l, fl = h, fh
+        cz.append([n, c, zs])
+cs = []  # zeros of the derivative cross product J'_n(x)Y'_n(cx) - Y'_n(x)J'_n(cx) (DLMF 10.21.49)
+for n in [0, 1, 2]:
+    for c in [1.1, 1.5, 2, 2.3026, 3.6, 10]:
+        G = lambda l: mp.besselj(n, l, 1) * mp.bessely(n, c * l, 1) - mp.bessely(n, l, 1) * mp.besselj(n, c * l, 1)
+        zs, l, step = [], mp.mpf('0.0001'), mp.mpf(min(0.25, float(mp.pi / (c - 1) / 10)))
+        gl = G(l)
+        while len(zs) < 5:
+            h = l + step; gh = G(h)
+            if gl * gh < 0: zs.append(float(mp.findroot(G, (l, h), solver='anderson')))
+            l, gl = h, gh
+        cs.append([n, c, zs])
+out["besselY"] = {"values": by, "cross": cz, "crossSlope": cs}
+mp.mp.dps = 40
+with open("src/numerics/__fixtures__/reference.json", "w") as f_:
+    json.dump(out, f_)
+print("besselY:", len(by), "cross:", len(cz))

@@ -48,7 +48,7 @@ function logTicks(a: number, b: number): number[] {
   return out.filter((_, i) => i % k === 0);
 }
 export const legend = (items: [string, string][]) =>
-  `<span class="lgd">${items.map(([cls, t]) => `<span><svg width="22" height="10" aria-hidden="true"><line class="${cls}" x1="1" x2="21" y1="5" y2="5"/></svg> ${t}</span>`).join('')}</span>`;
+  `<span class="lgd">${items.map(([cls, t]) => `<span><svg width="22" height="10" aria-hidden="true">${cls.startsWith('dot') ? `<circle class="${cls}" cx="11" cy="5" r="4"/>` : `<line class="${cls}" x1="1" x2="21" y1="5" y2="5"/>`}</svg> ${t}</span>`).join('')}</span>`;
 
 /* ---- colours resolved for canvas (CSS light-dark() tokens) ---- */
 export interface Colours { ramp: number[][]; ink: number[]; red: number[]; bg: number[]; mute: number[]; blue: number[]; rule: number[] }

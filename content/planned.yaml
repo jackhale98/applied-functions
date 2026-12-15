@@ -37,26 +37,6 @@
   relations: [{ type: uses, target: exponential-function }, { type: analogous-to, target: rc-circuit-transient }]
 
 # ---------------- Stress and deformation ----------------
-- id: beam-deflection
-  glyph: deflection
-  title: Beam deflection (Euler–Bernoulli)
-  type: application
-  domains: [structures]
-  group: Beams and columns
-  summary: Static deflection from the fourth-order beam equation; polynomial solutions for standard loads and supports.
-  keywords: [cantilever, simply supported, deflection, bending stress, robot link stiffness]
-  facets: { equation: [beam], geometry: [beam] }
-  relations: [{ type: uses, target: beam-equation }]
-- id: beam-elastic-foundation
-  glyph: damped
-  title: Beam on an elastic foundation
-  type: application
-  domains: [structures]
-  group: Beams and columns
-  summary: Rails and supported shafts; deflection decays as e^(−βx) times sines and cosines.
-  keywords: [Winkler foundation, rail, decay length]
-  facets: { equation: [beam], geometry: [beam] }
-  relations: [{ type: uses, target: exponential-function }, { type: uses, target: beam-equation }]
 - id: shaft-torsion
   glyph: linear
   title: Torsion of a circular shaft
@@ -179,7 +159,6 @@
   facets: { equation: [ode1], geometry: [lumped] }
 
 # ---------------- Library ----------------
-- { id: bessel-y, glyph: envelope, title: Bessel function of the second kind Y_ν, short: Bessel Y_ν, type: function, summary: "Second solution of Bessel's equation, singular at the origin; needed for hollow cylinders and annuli." }
 - { id: orthogonality, glyph: orthogonal, title: Orthogonal functions, type: concept, summary: "Functions whose weighted product integrates to zero; the reason expansion coefficients decouple." }
 - { id: eigenfunction-expansion, glyph: modes, title: Eigenfunction expansions (Sturm–Liouville), short: Eigenfunction expansions, type: concept, summary: "Expanding a function in the eigenfunctions of a boundary-value problem; Fourier and Fourier–Bessel series are special cases." }
 - { id: asymptotic-expansions, glyph: envelope, title: Asymptotic expansions, type: concept, summary: "Series that approximate a function well in a limit even though they may diverge." }

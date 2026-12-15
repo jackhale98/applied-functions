@@ -121,3 +121,17 @@
 - { dlmf: "5.11.1", checked: 2026-12-14, note: "Stirling series for ln Gamma" }
 - { dlmf: "5.11.3", checked: 2026-12-14, note: "Stirling formula Gamma(z) ~ e^{-z} z^z (2pi/z)^{1/2} sum g_k/z^k" }
 - { dlmf: "5.12.1", checked: 2026-12-14, note: "B(a,b) = int_0^1 t^{a-1}(1-t)^{b-1} dt = Gamma(a)Gamma(b)/Gamma(a+b)" }
+- { dlmf: "5.7.1", checked: 2026-12-14, note: "Maclaurin series of 1/Gamma, c_1 = 1, c_2 = Euler's constant" }
+- { dlmf: "10.2.3", checked: 2026-12-14, note: "Y_nu via J_nu and J_-nu over sin(nu pi)" }
+- { dlmf: "10.5.2", checked: 2026-12-14, note: "Wronskian J_{nu+1}Y_nu - J_nu Y_{nu+1} = 2/(pi z)" }
+- { dlmf: "10.6.2", checked: 2026-12-14, note: "derivatives C'_nu = C_{nu-1} - (nu/z)C_nu = -C_{nu+1} + (nu/z)C_nu" }
+- { dlmf: "10.7.4", checked: 2026-12-14, note: "Y_nu ~ -(1/pi)Gamma(nu)(z/2)^-nu as z -> 0" }
+- { dlmf: "10.8.2", checked: 2026-12-14, note: "series for Y_0 with ln(z/2) + gamma" }
+- { dlmf: "10.16.1", checked: 2026-12-14, note: "half-integer order: J_1/2 = sqrt(2/(pi z)) sin z, Y_1/2 = -sqrt(2/(pi z)) cos z" }
+- { dlmf: "10.17.4", checked: 2026-12-14, note: "Hankel expansion of Y_nu" }
+- { dlmf: "10.18.6", checked: 2026-12-14, note: "modulus M_nu = sqrt(J^2 + Y^2)" }
+- { dlmf: "10.21.48", checked: 2026-12-14, note: "cross product J_nu(x)Y_nu(lambda x) - Y_nu(x)J_nu(lambda x)" }
+- { dlmf: "10.21.49", checked: 2026-12-14, note: "derivative cross product J'_nu(x)Y'_nu(lambda x) - Y'_nu(x)J'_nu(lambda x)" }
+- { dlmf: "10.21.50", checked: 2026-12-14, note: "expansion of the m-th zero alpha + p/alpha + (q - p^2)/alpha^3 + ..." }
+- { dlmf: "10.21.51", checked: 2026-12-14, note: "coefficients for 10.21.48: alpha = m pi/(lambda-1), p = (mu-1)/(8 lambda), q, r" }
+- { dlmf: "10.21.52", checked: 2026-12-14, note: "coefficients for 10.21.49: alpha = (m-1)pi/(lambda-1), p = (mu+3)/(8 lambda), q, r" }

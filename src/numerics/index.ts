@@ -22,3 +22,6 @@ export * as kaiserFns from './kaiser';
 export * as gammaFns from './gammafn';
 export * as bucklingFns from './buckling';
 export * as membraneFns from './membrane';
+export * as besselYFns from './besselY';
+export * as beamStaticFns from './beamStatic';
+export * as foundationFns from './foundation';
