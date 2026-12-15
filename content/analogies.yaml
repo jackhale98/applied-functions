@@ -33,3 +33,18 @@
     - [Rate, velocity, current i]
     - [Drive f, force F, voltage V]
   test: 'mechanical ↔ electrical analogy: m↔L, c↔R, k↔1/C give the same system'
+- id: theis-needle
+  a: theis-well
+  b: needle-probe
+  title: Pumped well ↔ heated needle
+  why: Both are a line source switched on in an infinite medium, and both responses are the exponential integral E₁. Theis took the solution from the heat-conduction literature.
+  equation: 'response = \frac{\text{source}}{4\pi\,\text{conductance}}\;E_1\!\left(\frac{r^2}{4\,\text{diffusivity}\cdot t}\right)'
+  map:
+    - [Diffusing quantity, "drawdown of the pressure head s", "temperature rise ΔT"]
+    - [Source strength, "pumping rate Q (m³/s), or Q/b per metre of aquifer thickness b", "heater power q (W/m)"]
+    - [Conductance, "transmissivity T = Kb, or hydraulic conductivity K per metre", "thermal conductivity k"]
+    - [Diffusivity, "T/S (S = storativity)", "α = k/ρc"]
+    - [Read from the slope against ln t, "Q/(4πT) per e-fold", "q/(4πk) per e-fold"]
+  test: 'well ↔ needle analogy: Theis drawdown equals the line-source temperature under Q↔q, T↔k, T/S↔α'
+  sources:
+    - { label: "Wikipedia: Aquifer test (Theis drew on heat-transfer literature)", url: "https://en.wikipedia.org/wiki/Aquifer_test" }

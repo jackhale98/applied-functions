@@ -109,7 +109,7 @@ function render(r: Raw): TopicPage {
   let s = r.body;
 
   s = s.replace(/^:::eq([^\n]*)\n([\s\S]*?)\n:::\s*$/gm, (_m, attrs: string, body: string) => {
-    const dl = attrs.match(/dlmf=([\d.]+)/)?.[1];
+    const dl = attrs.match(/dlmf=([\d._]+)/)?.[1];
     if (dl) claims.push({ page: r.meta.id, dlmf: dl });
     const ref = dl ? `<a class="eqref" href="${dlmfUrl(dl)}" data-dlmf="${dl}">DLMF (${dl})</a>` : '';
     return hold(`<div class="eq"><div class="tex">${tex(body, true, r.file)}</div>${ref}</div>`, true);
@@ -151,7 +151,7 @@ function render(r: Raw): TopicPage {
   }
   let html = md.renderer.render(tokens, md.options, env);
   html = html.replace(/<p>AFPH(\d+)X<\/p>/g, (_m, n) => ph[+n]).replace(/AFPH(\d+)X/g, (_m, n) => ph[+n]);
-  html = html.replace(/href="dlmf:([\d.]+)"/g, (_m, eq: string) => { claims.push({ page: r.meta.id, dlmf: eq }); return `href="${dlmfUrl(eq)}" data-dlmf="${eq}"`; });
+  html = html.replace(/href="dlmf:([\d._]+)"/g, (_m, eq: string) => { claims.push({ page: r.meta.id, dlmf: eq }); return `href="${dlmfUrl(eq)}" data-dlmf="${eq}"`; });
   const raw = html.match(/\]\((?:dlmf:|https?:)[^)]*\)|\[\[[^\]]*\]\]/);
   if (raw) fail(r.file, `unrendered link "${raw[0]}" (markdown inside an HTML block is not processed; use <a href>)`);
   html = html.replace(/<table>/g, '<div class="scroll"><table>').replace(/<\/table>/g, '</table></div>');

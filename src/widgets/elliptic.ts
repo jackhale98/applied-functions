@@ -60,7 +60,7 @@ export const mountCoilField: MountFn = (el, _p, ctx) => {
       <div class="pair">
         <figure class="fig"><figcaption><span><b>Field map</b> · drag the sensor</span></figcaption><div style="position:relative"><canvas class="map" style="width:100%;aspect-ratio:1;display:block;touch-action:none;cursor:crosshair" aria-label="Magnetic field magnitude and direction around the coils"></canvas><div class="tip"></div></div>
           <div class="small mute" style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><span>weak</span><span style="flex:1;margin:6px 8px;height:8px;border-radius:2px;background:linear-gradient(90deg,var(--h0),var(--h1),var(--h2),var(--h3),var(--h4))"></span><span>strong (log scale)</span></div></figure>
-        <figure class="fig" data-dock="primary"><figcaption><span><b>B<sub>z</sub> along the axis</b></span>${legend([['s1', 'on the axis'], ['s1 dash', 'at the sensor radius'], ['sr', 'sensor']])}</figcaption><div style="position:relative"><svg class="chart ax" role="img" aria-label="Axial field along the axis"></svg><div class="tip"></div></div></figure>
+        <figure class="fig" data-dock="primary"><figcaption><span><b>B<sub>z</sub> along the axis</b></span>${legend([['s1', 'on the axis'], ['s1 dash', 'at the sensor radius'], ['sr', 'sensor']])}</figcaption><div style="position:relative"><svg class="chart axis-bz" role="img" aria-label="Axial field along the axis"></svg><div class="tip"></div></div></figure>
       </div>
       <dl class="readouts key4"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
     </div>
@@ -78,10 +78,10 @@ export const mountCoilField: MountFn = (el, _p, ctx) => {
   const field = (rho: number, z: number) => ellip.coilField(S.a / 1000, S.I * S.N, zs(), rho, z);
   let half = 0, base: HTMLCanvasElement | null = null, COL = readColours();
   const map = q<HTMLCanvasElement>('.map');
-  const axis = new Chart(q('.ax'), {
+  const axis = new Chart(q('.axis-bz'), {
     h: 250, pick: (z) => { S.sz = +z.toFixed(2); save(); drawMap(); update(); },
     hover: (z) => { const b = field(0, z / 1000).Bz; return { x: z, pts: [{ y: b * 1e3, cls: 'dot1' }], rows: [`z = ${z.toFixed(1)} mm`, `B<sub>z</sub> = ${fmtB(b)}`] }; },
-  }, q('.ax').nextElementSibling as HTMLElement);
+  }, q('.axis-bz').nextElementSibling as HTMLElement);
 
   function recompute() {
     const a = S.a / 1000;

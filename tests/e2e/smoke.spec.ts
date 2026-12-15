@@ -57,7 +57,7 @@ test('domain page filters by geometry', async ({ page }) => {
 });
 
 test('every live page renders math and mounts its widgets', async ({ page }) => {
-  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies', 'beam-equation', 'hyperbolic-functions', 'straight-fin', 'modified-bessel', 'annular-fin', 'kaiser-window-filter', 'gamma-function', 'weibull-life', 'column-buckling', 'membrane-vibration', 'bessel-y', 'beam-deflection', 'beam-elastic-foundation']) {
+  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies', 'beam-equation', 'hyperbolic-functions', 'straight-fin', 'modified-bessel', 'annular-fin', 'kaiser-window-filter', 'gamma-function', 'weibull-life', 'column-buckling', 'membrane-vibration', 'bessel-y', 'beam-deflection', 'beam-elastic-foundation', 'lambert-w', 'exponential-integral', 'colebrook-friction', 'diode-resistor', 'theis-well', 'needle-probe']) {
     await page.goto(`./#/t/${id}`);
     await expect(page.locator(`article[data-topic="${id}"] .katex`).first(), `${id} renders math`).toBeVisible(); // this page's article, not the previous one
     await expect(page.locator('.widget-loading')).toHaveCount(0);
@@ -298,7 +298,7 @@ test('header: the full name fits beside the icon buttons, and search opens as a 
 test('home: stats, new pages and problem areas link to live pages', async ({ page }) => {
   await page.goto('./#/');
   await expect(page.locator('.stats li').first()).toContainText('problems you can work');
-  await expect(page.locator('.tiles.recent a').first()).toHaveAttribute('href', /beam-elastic-foundation/);
+  await expect(page.locator('.tiles.recent a').first()).toHaveAttribute('href', /needle-probe/);
   await page.locator('.areas2 a', { hasText: 'Straight fin' }).click();
   await expect(page.locator('.widget[data-widget="straight-fin"]')).toBeVisible();
 });
@@ -406,6 +406,7 @@ test('application pages show a drawing of the real object as well as plots', asy
     ['straight-fin', '.scene svg'], ['annular-fin', '.scene svg'], ['column-buckling', '.scene svg'], ['cantilever-natural-frequencies', '.scene svg'],
     ['convective-cooling-biot', 'canvas.body'], ['semi-infinite-heating', '.scene svg'], ['weibull-life', '.scene svg'], ['step-response', '.stage svg'],
     ['kaiser-window-filter', '.scope svg'], ['pulsatile-pipe-flow', '.pipe svg'], ['beam-deflection', '.scene svg'], ['beam-elastic-foundation', '.scene svg'],
+    ['colebrook-friction', '.scene svg'], ['diode-resistor', '.scene svg'], ['theis-well', '.scene svg'], ['needle-probe', '.scene svg'],
   ];
   for (const [id, sel] of pages) {
     await page.goto(`./#/t/${id}`);
@@ -427,6 +428,39 @@ test('drawings follow the controls: the column bows more as the load rises; the 
   const c = page.locator('.widget[data-widget="cantilever"]');
   await c.locator('.seg button', { hasText: '3' }).click();
   await expect(c.locator('.scene')).toContainText('mode 3');
+});
+
+test('Lambert W and E₁ explorers: W₀(1) = 0.567143, the branch-point slider, E₁(1) = 0.219384', async ({ page }) => {
+  await page.goto('./#/t/lambert-w');
+  const w = page.locator('.widget[data-widget="lambert-explorer"]');
+  await expect(w.locator('.big')).toContainText('0.567143');
+  await w.locator('.quick button', { hasText: '10⁻¹²' }).click();
+  await expect(w.locator('.big')).toContainText('W₋₁');
+  await expect(w.locator('dl')).toContainText('branch series');
+  await page.goto('./#/t/exponential-integral');
+  const e = page.locator('.widget[data-widget="expint-explorer"]');
+  await e.getByRole('button', { name: 'x = 1', exact: true }).click();
+  await expect(e.locator('.big')).toContainText('0.219384');
+});
+
+test('pipe friction, diode, well and needle probe: worked numbers on the pages', async ({ page }) => {
+  await page.goto('./#/t/colebrook-friction');
+  const p = page.locator('.widget[data-widget="pipe-friction"]');
+  await expect(p.locator('.key4 dd').first()).toContainText('0.01741');
+  await expect(p.locator('.key4 dd').nth(1)).toContainText('12.7');
+  await page.goto('./#/t/diode-resistor');
+  const d = page.locator('.widget[data-widget="diode-resistor"]');
+  await expect(d.locator('.key4 dd').first()).toContainText('4.354 mA');
+  await d.locator('.quick button', { hasText: '10 Ω' }).click();
+  await expect(d.locator('.key4 dd').first()).toContainText('27.16 mA');
+  await page.goto('./#/t/theis-well');
+  const t = page.locator('.widget[data-widget="theis-well"]');
+  await expect(t.locator('.key4 dd').first()).toContainText('1.93');
+  await page.goto('./#/t/needle-probe');
+  const n = page.locator('.widget[data-widget="needle-probe"]');
+  await expect(n.locator('.key4 dd').nth(1)).toContainText('+0.45 %');
+  await n.locator('.quick button', { hasText: 'too early' }).click();
+  await expect(n.locator('.key4 dd').nth(1)).toContainText('+30 %');
 });
 
 test('step design: dragging the pole updates the verdict', async ({ page, hasTouch }) => {

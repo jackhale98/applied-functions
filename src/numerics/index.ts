@@ -25,3 +25,7 @@ export * as membraneFns from './membrane';
 export * as besselYFns from './besselY';
 export * as beamStaticFns from './beamStatic';
 export * as foundationFns from './foundation';
+export * as lambertFns from './lambertw';
+export * as expintFns from './expint';
+export * as colebrookFns from './colebrook';
+export * as diodeFns from './diode';

@@ -135,3 +135,19 @@
 - { dlmf: "10.21.50", checked: 2026-12-14, note: "expansion of the m-th zero alpha + p/alpha + (q - p^2)/alpha^3 + ..." }
 - { dlmf: "10.21.51", checked: 2026-12-14, note: "coefficients for 10.21.48: alpha = m pi/(lambda-1), p = (mu-1)/(8 lambda), q, r" }
 - { dlmf: "10.21.52", checked: 2026-12-14, note: "coefficients for 10.21.49: alpha = (m-1)pi/(lambda-1), p = (mu+3)/(8 lambda), q, r" }
+- { dlmf: "4.13.1", checked: 2026-12-14, note: "definition W(z)e^W(z) = z" }
+- { dlmf: "4.13.1_2", checked: 2026-12-14, note: "Wright omega: omega + ln omega = z, omega(z) = W(e^z)" }
+- { dlmf: "4.13.2", checked: 2026-12-14, note: "special values W0(-1/e) = W±1(-1/e) = -1, W0(0) = 0, W0(e) = 1" }
+- { dlmf: "4.13.4", checked: 2026-12-14, note: "dW/dz = e^-W/(1+W) = W/(z(1+W))" }
+- { dlmf: "4.13.5", checked: 2026-12-14, note: "Maclaurin series of W0, |z| < 1/e" }
+- { dlmf: "4.13.9_1", checked: 2026-12-14, note: "branch-point series W0(z) = sum d_n (ez+1)^(n/2)" }
+- { dlmf: "4.13.9_2", checked: 2026-12-14, note: "d0 = -1, d1 = sqrt 2, d2 = -2/3, d3 = 11 sqrt2/36, d4 = -43/135" }
+- { dlmf: "4.13.10", checked: 2026-12-14, note: "large-|z| expansion W_k ~ xi_k - ln xi_k + ..." }
+- { dlmf: "4.13.11", checked: 2026-12-14, note: "expansion of W-1 as x -> 0-, eta = ln(-1/x)" }
+- { dlmf: "6.2.1", checked: 2026-12-14, note: "E1(z) = integral from z to infinity of e^-t/t" }
+- { dlmf: "6.2.4", checked: 2026-12-14, note: "E1(z) = Ein(z) - ln z - gamma" }
+- { dlmf: "6.6.2", checked: 2026-12-14, note: "E1(z) = -gamma - ln z - sum (-1)^n z^n/(n n!)" }
+- { dlmf: "6.6.4", checked: 2026-12-14, note: "Ein(z) = sum (-1)^(n-1) z^n/(n n!)" }
+- { dlmf: "6.8.1", checked: 2026-12-14, note: "1/2 ln(1+2/x) < e^x E1(x) < ln(1+1/x)" }
+- { dlmf: "6.9.1", checked: 2026-12-14, note: "continued fraction for E1(z)" }
+- { dlmf: "6.12.1", checked: 2026-12-14, note: "E1(z) ~ e^-z/z (1 - 1!/z + 2!/z^2 - ...)" }

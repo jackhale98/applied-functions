@@ -16,7 +16,7 @@ domains:
   - id: electrical
     title: Circuits and electromagnetics
     summary: Transients, frequency response, conductors, magnetic fields and actuators.
-    groups: [Circuit transients, Conductors and magnetic fields, Motors and actuators]
+    groups: [Circuit transients, Conductors and magnetic fields, Motors and actuators, Electronics]
   - id: control
     title: Control and signals
     summary: System response, frequency analysis, filtering, sampling and estimation.
@@ -24,7 +24,7 @@ domains:
   - id: fluids
     title: Fluids and hydraulics
     summary: Flow in pipes and hydraulic lines, pressure pulses and viscous losses.
-    groups: [Pipe flow, Hydraulic lines and actuators]
+    groups: [Pipe flow, Hydraulic lines and actuators, Groundwater]
 
 # Facets cut across domains. The governing equation and the geometry decide
 # which functions appear, so they are the most useful filters.
@@ -50,6 +50,7 @@ facets:
       disc: Disc or membrane
       wire: Wire or coil
       half-space: Thick body (semi-infinite)
+      line: Line source in an infinite medium
 
 library:
   - { type: function, title: Functions }

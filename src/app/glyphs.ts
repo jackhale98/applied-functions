@@ -7,10 +7,13 @@
 import { besselJ } from '../numerics/special';
 import { squareWavePartial } from '../numerics/series';
 import { kelvin } from '../numerics/kelvin';
+import { lambertW0, lambertWm1 } from '../numerics/lambertw';
+import { e1 } from '../numerics/expint';
 
 export const GLYPHS = [
   'cos', 'j0', 'sinc', 'exp-decay', 'exp-rise', 'cosh', 'damped', 'erfc', 'deflection', 'beam-mode', 'log', 'inv-square', 'kirsch',
   'pendulum', 'contact', 'bode', 'step2', 'square', 'gauss', 'linear', 'skin', 'loop-field', 'sampled', 'gamma', 'spread',
+  'lambert-w', 'expint', 'friction', 'diode', 'drawdown', 'line-source',
   'modes', 'orthogonal', 'envelope', 'quadrature', 'root', 'staircase', 'membrane', 'modified-bessel', 'helix', 'resonance', 'kelvin', 'torque-speed', 'spec-box', 'ellip-ke', 'womersley', 'cornu', 'curvature-ramp',
 ] as const;
 export type Glyph = (typeof GLYPHS)[number];
@@ -55,6 +58,18 @@ function series(g: Glyph): { s: Pts[]; zero: boolean; dots?: Pts } {
     case 'spread': return { s: [0.04, 0.1, 0.2].map((w) => span(80, (x) => (0.04 / w) ** 0.5 * Math.exp(-(((x - 0.5) / w) ** 2) / 2))), zero: true };
     case 'modes': return { s: [1, 3, 5].map((k) => span(80, (x) => Math.cos((k * Math.PI * x) / 2) / (k === 1 ? 1 : 1.4))), zero: true };
     case 'orthogonal': return { s: [span(80, (x) => Math.sin(Math.PI * x) * Math.sin(2 * Math.PI * x) * 1.6)], zero: true };
+    // W₀ from the branch point and W₋₁ below it (x ∈ [−1/e, 2.5] mapped to [0, 1])
+    case 'lambert-w': return { s: [span(80, (x) => lambertW0(-1 / Math.E + x * (2.5 + 1 / Math.E)) / 1.2), span(60, (x) => Math.max(-1, lambertWm1(-1 / Math.E * (1 - x) - 1e-12) / 3.2), 0, 0.16)], zero: true };
+    // E₁ on a logarithmic x axis, 10⁻³ … 10
+    case 'expint': return { s: [span(80, (x) => e1(10 ** (-3 + 4 * x)) / 6.4)], zero: true };
+    // friction factor against log Re: laminar line falling, then a family of flattening turbulent curves (Haaland, thumbnail only)
+    case 'friction': return { s: [span(40, (x) => 1 - 1.4 * x, 0, 0.36), ...[1e-4, 1e-3, 1e-2].map((rr) => span(50, (x) => { const Re = 10 ** (3.6 + 4.4 * x); return (1 / (-1.8 * Math.log10((rr / 3.7) ** 1.11 + 6.9 / Re)) ** 2) * 9 - 0.1; }, 0.3, 1))], zero: false };
+    // a diode's exponential I–V curve and a resistor's straight load line crossing it
+    case 'diode': return { s: [span(60, (x) => Math.min(1, 0.002 * (Math.exp(7 * x) - 1))), span(2, (x) => 0.9 - 0.9 * x)], zero: true };
+    // drawdown cone around a well: −E₁(r²) mirrored about the well
+    case 'drawdown': return { s: [span(80, (x) => -Math.min(1, e1(Math.max(1e-6, (6 * (x - 0.5)) ** 2) * 0.4 + 1e-9) / 2.2))], zero: true };
+    // temperature rise of a line source against log time: E₁ climbing to the straight line
+    case 'line-source': return { s: [span(80, (x) => e1(10 ** (1 - 4 * x)) / 6.4), span(2, (x) => (-0.5772156649 - Math.log(10 ** (1 - 4 * (0.35 + 0.65 * x)))) / 6.4, 0.35, 1)], zero: true };
     case 'envelope': return { s: [span(120, (x) => besselJ(0, 30 * x)), span(60, (x) => Math.min(1, Math.sqrt(2 / (Math.PI * 30 * Math.max(x, 0.02)))), 0.05, 1)], zero: true };
     case 'quadrature': return { s: [span(60, (x) => Math.sin(Math.PI * x) * 0.9)], zero: true, dots: [0.0469, 0.2308, 0.5, 0.7692, 0.9531].map((x) => [x, Math.sin(Math.PI * x) * 0.9]) };
     case 'root': return { s: [span(60, (x) => 0.9 * Math.sin(Math.PI * (x - 0.3)))], zero: true, dots: [[0.3, 0]] };

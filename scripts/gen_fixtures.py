@@ -285,3 +285,58 @@ mp.mp.dps = 40
 with open("src/numerics/__fixtures__/reference.json", "w") as f_:
     json.dump(out, f_)
 print("besselY:", len(by), "cross:", len(cz))
+
+# ---- Lambert W (W0, W-1, Wright omega, offsets from the branch point) and E1, 50 digits ----
+mp.mp.dps = 50
+lw = {"w0": [], "wm1": [], "omega": [], "offset0": [], "offsetm1": [], "e1": []}
+for x in [-0.36787944117144, -0.3678, -0.367, -0.3, -0.2, -0.1, -1e-3, -1e-10, 1e-300, 1e-20, 1e-5, 1e-3, 0.01, 0.5, 1, 2.718281828459045, 3, 10, 100, 1e3, 1.5e3, 1e5, 1e10, 1e20, 1e100, 1e300, 1.7e308]:
+    X = mp.mpf(x)
+    lw["w0"].append([x, float(mp.lambertw(X, 0).real)])
+for x in [-0.36787944117144, -0.3678, -0.36, -0.3, -0.25, -0.2, -0.1, -1e-2, -1e-3, -1e-10, -1e-100, -1e-300]:
+    X = mp.mpf(x)
+    lw["wm1"].append([x, float(mp.lambertw(X, -1).real)])
+for z in [-800, -700, -50, -5, -2, -1, 0, 0.5, 1, 5, 10, 100, 599, 601, 1e3, 1e5, 1e10, 1e100, 1e300]:
+    Z = mp.mpf(z)
+    om = mp.lambertw(mp.exp(Z)).real if z < 1e4 else mp.findroot(lambda w: w + mp.log(w) - Z, Z - mp.log(Z))
+    lw["omega"].append([z, float(om)])
+for t in [1e-30, 1e-20, 1e-12, 1e-8, 1e-5, 1e-4, 9.99e-4, 1.001e-3, 0.01, 0.1, 0.5]:
+    T = mp.mpf(t); X = (T - 1) / mp.e
+    lw["offset0"].append([t, float(mp.lambertw(X, 0).real)])
+    lw["offsetm1"].append([t, float(mp.lambertw(X, -1).real)])
+# dense just above x = 1, where the continued fraction needs the most terms (90–120)
+for x in [1e-300, 1e-100, 1e-10, 1e-5, 1e-3, 0.01, 0.1, 0.5, 0.9, 0.999, 1, 1.001, 1.0018, 1.05, 1.0865, 1.1, 1.1355, 1.158, 1.2, 1.3, 1.4, 1.5, 2, 3, 5, 10, 20, 50, 100, 300, 700, 740, 1000, 1e4, 1e5]:
+    X = mp.mpf(x); E = mp.e1(X)
+    # DLMF 6.6.4 summed term by term for x ≤ 1 (no cancellation); E₁ + ln x + γ (DLMF 6.2.4) above, where the alternating sum would need far more digits
+    Ein = mp.nsum(lambda n: (-1) ** (n - 1) * X ** n / (n * mp.factorial(n)), [1, mp.inf]) if x <= 1 else E + mp.log(X) + mp.euler
+    lw["e1"].append([x, float(E) if E > mp.mpf('1e-307') else 0.0, float(E * mp.exp(X)), float(Ein)])
+out["lambertExpint"] = lw
+mp.mp.dps = 40
+with open("src/numerics/__fixtures__/reference.json", "w") as f_:
+    json.dump(out, f_)
+print("lambert/expint fixtures")
+
+# ---- Colebrook-White friction factors and diode-resistor currents, solved with findroot at 40 digits ----
+mp.mp.dps = 40
+cb = []
+for Re in [4000, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9]:
+    for rr in [0, 1e-6, 1e-4, 1e-3, 0.01, 0.05]:
+        F = lambda x: x + 2 * mp.log10(mp.mpf(rr) / mp.mpf('3.7') + mp.mpf('2.51') / (mp.mpf(Re) * 1) * x)
+        x = mp.findroot(F, 7)
+        cb.append([Re, rr, float(1 / x ** 2)])
+dd = []
+VT = mp.mpf('0.025852')
+for (V, R, Is, n) in [(5, 1000, 2.5e-9, 1.75), (1, 10, 2.5e-9, 1.75), (0.3, 100, 2.5e-9, 1.75), (-5, 1000, 2.5e-9, 1.75), (12, 470, 1e-14, 1.0), (3.3, 150, 1e-18, 2.0), (0.6, 1e5, 1e-12, 1.2), (50, 1, 1e-9, 1.5)]:
+    V, R, Is, n = mp.mpf(V), mp.mpf(R), mp.mpf(Is), mp.mpf(n)
+    g = lambda u: (V - u) / R - Is * (mp.exp(u / (n * VT)) - 1)
+    lo, hi = -abs(V) - 1, max(V, mp.mpf(0))  # g > 0 at lo, g < 0 at hi; g decreases in u
+    for _ in range(220):
+        mid = (lo + hi) / 2
+        if g(mid) > 0: lo = mid
+        else: hi = mid
+    u = (lo + hi) / 2
+    dd.append([float(V), float(R), float(Is), float(n), float((V - u) / R)])
+out["colebrookDiode"] = {"colebrook": cb, "diode": dd, "VT": float(VT)}
+mp.mp.dps = 40
+with open("src/numerics/__fixtures__/reference.json", "w") as f_:
+    json.dump(out, f_)
+print("colebrook/diode fixtures", len(cb), len(dd))
