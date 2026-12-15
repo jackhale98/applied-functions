@@ -33,3 +33,5 @@ export * as airyFns from './airy';
 export * as rainbowFns from './rainbow';
 export * as heavyColumnFns from './heavyColumn';
 export * as quantumWellFns from './quantumWell';
+export * as legendreFns from './legendre';
+export * as orbitFns from './orbit';

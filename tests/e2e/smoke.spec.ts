@@ -463,6 +463,18 @@ test('pipe friction, diode, well and needle probe: worked numbers on the pages',
   await expect(n.locator('.key4 dd').nth(1)).toContainText('+30 %');
 });
 
+test('a control being used stays put when readouts above it change height (Safari has no scroll anchoring)', async ({ page }) => {
+  await page.addInitScript(() => { const st = document.createElement('style'); st.textContent = '*{overflow-anchor:none !important}'; document.addEventListener('DOMContentLoaded', () => document.head.appendChild(st)); });
+  await page.goto('./#/t/theis-well');
+  const r = page.locator('#tw-r-n');
+  await r.scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, 150));
+  for (const v of ['1580', '569', '50', '3000']) {
+    const before = (await r.boundingBox())!.y;
+    await r.fill(v); await r.press('Enter');
+    await expect.poll(async () => Math.abs((await r.boundingBox())!.y - before), { message: v }).toBeLessThan(1.5);
+  }
+});
+
 test('home: the showcase switches between fields, and the self-buckling and rainbow sliders change the readouts', async ({ page }) => {
   await page.goto('./#/');
   const tabs = page.locator('#heroFig .heroTabs button');

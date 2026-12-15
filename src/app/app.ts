@@ -1,4 +1,5 @@
 /* Application shell: routing, sidebar, related panel, search, theme, widget mounting. */
+import { keepInPlace } from './anchor';
 import type { IndexEntry } from '../content/schema';
 import { WIDGETS } from '../widgets/registry';
 import type { WidgetName } from '../widgets/names';
@@ -100,6 +101,7 @@ async function mountWidgets(root: HTMLElement, params: ParamStore) {
       const c = mount(el, props, { params, go: navigate });
       if (c) cleanups.push(c);
       cleanups.push(enableDock(el)); // pinned plots while scrolling through controls on narrow screens
+      cleanups.push(keepInPlace(el)); // a control the reader is using stays where it is when the layout above it changes
     } catch (e) {
       el.innerHTML = `<p class="warn">This interactive figure failed to load (${esc((e as Error).message)}).</p>`;
     }

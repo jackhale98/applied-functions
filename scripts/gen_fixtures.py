@@ -375,3 +375,29 @@ mp.mp.dps = 40
 with open("src/numerics/__fixtures__/reference.json", "w") as f_:
     json.dump(out, f_)
 print("airy fixtures", float(yg), float(yg ** 3))
+
+# ---- Legendre polynomials and Gauss–Legendre rules at 50 digits ----
+mp.mp.dps = 50
+lg = {"P": [], "dP": [], "gauss": {}}
+for n in [0, 1, 2, 3, 5, 10, 20, 50, 100, 500, 1000]:
+    for x in [-1, -0.999, -0.7, -0.3, 0, 1e-5, 0.25, 0.5, 0.9, 0.99999, 1]:
+        X = mp.mpf(x)
+        lg["P"].append([n, x, float(mp.legendre(n, X))])
+        if abs(x) < 1:
+            lg["dP"].append([n, x, float(mp.diff(lambda t: mp.legendre(n, t), X))])
+def gl_nodes(n):
+    xs = []
+    for k in range(1, n // 2 + 1):
+        th = mp.pi * (4 * k - 1) / (4 * n + 2)
+        z0 = (1 - mp.mpf(1) / (8 * n * n) + mp.mpf(1) / (8 * n ** 3)) * mp.cos(th)
+        z = mp.findroot(lambda t: mp.legendre(n, t), z0)
+        dp = mp.diff(lambda t: mp.legendre(n, t), z)
+        xs.append([float(z), float(2 / ((1 - z * z) * dp * dp))])
+    return xs
+for n in [2, 3, 5, 10, 20, 64]:
+    lg["gauss"][str(n)] = gl_nodes(n)
+out["legendre"] = lg
+mp.mp.dps = 40
+with open("src/numerics/__fixtures__/reference.json", "w") as f_:
+    json.dump(out, f_)
+print("legendre fixtures")

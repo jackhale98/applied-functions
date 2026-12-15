@@ -1,0 +1,251 @@
+/* ==========================================================================
+   Legendre widgets:
+     • explorer: P_n on [−1, 1], its zeros and Gauss weights, and the zonal
+       harmonic P_n(cos θ) painted on a sphere;
+     • Gauss race: Gauss–Legendre against the trapezium and Simpson rules on
+       integrands of different smoothness, error against number of samples;
+     • Sun-synchronous orbits: J₂ node drift, the inclination that keeps an
+       orbit plane facing the Sun, and a year of the plane seen from above.
+   Numerics: src/numerics/legendre.ts, src/numerics/orbit.ts
+   ========================================================================== */
+import { legendreFns as LG, orbitFns as OR } from '../numerics';
+import type { MountFn } from '../app/params';
+import { observeResize } from '../app/resize';
+import { Chart, bindCtl, css, ctlHtml, type CtlSpec, legend, onTheme, readColours, sig, sizeCanvas } from './chart';
+import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
+
+const DEG = Math.PI / 180;
+const roHtml = (rows: (string | boolean)[][]) => rows.map(([k, v, key]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+
+/* ====================================================================== */
+/* Explorer                                                                */
+/* ====================================================================== */
+const LS: Record<string, CtlSpec> = {
+  n: { key: 'n', label: 'Degree n', unit: '', min: 0, max: 40, step: 1 },
+  x: { key: 'x', label: 'x = cos θ', unit: '', min: -1, max: 1, step: 0.001 },
+};
+
+/** A sphere seen from the side, coloured by P_n(cos θ) (θ from the north pole): red positive, blue negative. */
+function paintSphere(cv: HTMLCanvasElement, n: number) {
+  const z = sizeCanvas(cv, Math.min(cv.clientWidth, 260)); if (!z) return;
+  const Cs = readColours(), { ctx, dpr } = z, W = cv.width, H = cv.height, R = Math.min(W, H) / 2 - 6 * dpr, cx = W / 2, cy = H / 2;
+  const img = ctx.createImageData(W, H), tilt = 20 * DEG; // the pole tipped towards the viewer, so the bands read as rings
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+    const u = (px - cx) / R, v = (cy - py) / R, r2 = u * u + v * v, o = 4 * (py * W + px);
+    if (r2 > 1) continue;
+    const w = Math.sqrt(1 - r2), zc = v * Math.cos(tilt) + w * Math.sin(tilt); // the point's height along the polar axis = cos θ
+    const P = LG.legendreP(n, Math.max(-1, Math.min(1, zc))), shade = 0.55 + 0.45 * w;
+    const c = P >= 0 ? mix(Cs.bg, Cs.red, Math.min(1, P)) : mix(Cs.bg, Cs.blue, Math.min(1, -P));
+    img.data.set([c[0] * shade, c[1] * shade, c[2] * shade, 255], o);
+  }
+  ctx.clearRect(0, 0, W, H); ctx.putImageData(img, 0, 0);
+  ctx.strokeStyle = css(Cs.ink); ctx.lineWidth = dpr; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.stroke();
+  // the polar axis
+  ctx.setLineDash([4 * dpr, 4 * dpr]); ctx.beginPath(); ctx.moveTo(cx, cy - R * Math.cos(tilt) - 14 * dpr); ctx.lineTo(cx, cy + R * Math.cos(tilt) + 14 * dpr); ctx.stroke(); ctx.setLineDash([]);
+}
+
+export const mountLegendreExplorer: MountFn = (el, _p, ctx) => {
+  const P = ctx.params;
+  const S = { n: Math.round(P.num('n', 4)), x: P.num('x', 0.5) };
+  el.innerHTML = `<div class="cols2">
+      <div>
+      <figure class="fig" data-dock="primary"><figcaption><span><b>P<sub>n</sub>(x)</b> on [−1, 1] · tap to evaluate</span>${legend([['s1', 'P<sub>n</sub>'], ['sm', 'P<sub>0</sub> … P<sub>n−1</sub>'], ['dotm', 'zeros = Gauss nodes']])}</figcaption><div style="position:relative"><svg class="chart lgx" role="img" aria-label="Legendre polynomials on [−1, 1]"></svg><div class="tip"></div></div></figure>
+      <figure class="fig" style="margin-top:14px"><figcaption><span><b>On a sphere</b> · P<sub>n</sub>(cos θ): red above zero, blue below</span></figcaption><canvas class="sph" role="img" aria-label="A sphere coloured by the zonal harmonic of degree n" style="width:100%;max-width:260px;display:block;margin:0 auto"></canvas></figure>
+      </div>
+      <div><div class="ctl">${ctlHtml(LS.n, 'lg')}${ctlHtml(LS.x, 'lg')}
+        <div class="quick" role="group" aria-label="Examples">${[[2, 0.5], [5, 0.9], [10, 0.99], [40, 0.3]].map(([n, x]) => `<button type="button" data-n="${n}" data-x="${x}">P<sub>${n}</sub>(${x})</button>`).join('')}</div></div>
+        <div class="evalbox">${digitsHtml()}<div class="big"></div><dl></dl></div></div>
+    </div>`;
+  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const save = () => P.set({ ...S });
+  const syncs = Object.values(LS).map((sp) => bindCtl(el, sp, 'lg', () => (S as Record<string, number>)[sp.key], (v) => { (S as Record<string, number>)[sp.key] = sp.key === 'n' ? Math.round(v) : v; save(); draw(); }));
+  q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; S.n = +b.dataset.n!; S.x = +b.dataset.x!; syncs.forEach((f) => f()); save(); draw(); });
+  const ch = new Chart(q('.lgx'), {
+    h: 260,
+    pick: (v) => { S.x = Math.max(-1, Math.min(1, +v.toFixed(3))); syncs.forEach((f) => f()); save(); draw(); },
+    hover: (v) => { if (v < -1 || v > 1) return null; const p = LG.legendreP(S.n, v); return { x: v, pts: [{ y: p, cls: 'dot1' }], rows: [`x = ${sig(v, 4)}`, `<i>P</i><sub>${S.n}</sub> ${sig(p, 5)}`] }; },
+  }, q('.lgx').nextElementSibling as HTMLElement);
+  let lastN = -1;
+  function draw() {
+    const xs = Array.from({ length: 601 }, (_, i) => -1 + (2 * i) / 600);
+    const g = S.n > 0 ? LG.gaussLegendre(S.n) : null;
+    ch.set({
+      xd: [-1, 1], yd: [-1.05, 1.05], xl: 'x',
+      series: [
+        ...Array.from({ length: Math.min(S.n, 5) }, (_, k) => ({ pts: xs.map((x) => [x, LG.legendreP(S.n - 1 - k, x)] as [number, number]), cls: 'sm' })).reverse(),
+        { pts: xs.map((x) => [x, LG.legendreP(S.n, x)] as [number, number]), cls: 's1' },
+      ],
+      dots: g ? Array.from(g.x).map((x) => ({ x, y: 0, cls: 'dotm', r: S.n > 20 ? 2 : 3 })) : [],
+      vlines: [{ x: S.x, cls: 'cross' }],
+    });
+    const d = digitsNow(), [p, dp] = LG.legendrePD(S.n, S.x);
+    q('.big').innerHTML = `P<sub>${S.n}</sub>(${sig(S.x, 6)}) = ${sig(p, d)}`;
+    const nodes = g ? Array.from(g.x).filter((x) => x >= 0) : [], ws = g ? Array.from(g.w).slice(g.x.length - nodes.length) : [];
+    q('dl').innerHTML = `<dt>P<sub>${S.n}</sub>′(x)</dt><dd>${sig(dp, d)}</dd>`
+      + `<dt>θ = arccos x</dt><dd>${sig(Math.acos(S.x) / DEG, 5)}°</dd>`
+      + (g ? `<dt>Zeros ≥ 0 (Gauss nodes)</dt><dd>${nodes.slice(0, 5).map((v) => sig(v, 8)).join(', ')}${nodes.length > 5 ? ' …' : ''}</dd>`
+        + `<dt>Their weights</dt><dd>${ws.slice(0, 5).map((v) => sig(v, 8)).join(', ')}${ws.length > 5 ? ' …' : ''}</dd>` : '')
+      + `<dt>∫P<sub>n</sub>² dx = 2/(2n+1)</dt><dd>${sig(2 / (2 * S.n + 1), 6)}</dd>`;
+    if (S.n !== lastN) { paintSphere(q<HTMLCanvasElement>('.sph'), S.n); lastN = S.n; }
+  }
+  draw();
+  const repaint = () => paintSphere(q<HTMLCanvasElement>('.sph'), S.n);
+  const ro = observeResize(q('.sph'), repaint), off = onTheme(repaint);
+  const undig = bindDigits(q('.evalbox'), draw);
+  return () => { undig(); ro.disconnect(); off(); ch.destroy(); };
+};
+
+/* ====================================================================== */
+/* Gauss race                                                              */
+/* ====================================================================== */
+interface Integrand { label: string; f: (x: number) => number; exact: number; note: string }
+const INTS: Record<string, Integrand> = {
+  smooth: { label: 'eˣ cos 4x (smooth)', f: (x) => Math.exp(x) * Math.cos(4 * x), exact: ((Math.exp(1) * (Math.cos(4) + 4 * Math.sin(4))) - (Math.exp(-1) * (Math.cos(-4) + 4 * Math.sin(-4)))) / 17, note: 'Analytic everywhere: Gauss gains digits faster and faster.' },
+  runge: { label: '1/(1 + 25x²) (Runge)', f: (x) => 1 / (1 + 25 * x * x), exact: 0.4 * Math.atan(5), note: 'Smooth on the line but with poles at ±i/5: Gauss still converges geometrically, about 1.22<sup>−2n</sup>.' },
+  peak: { label: 'e^{−100x²} (a narrow peak)', f: (x) => Math.exp(-100 * x * x), exact: Math.sqrt(Math.PI) / 10 * erfApprox(10), note: 'Smooth but narrow: every method needs enough points to see the peak first.' },
+  kink: { label: '|x| (a kink)', f: Math.abs, exact: 1, note: 'A kink in the middle: Gauss loses its advantage and falls to about n⁻² for even n; odd n puts a node right on the kink.' },
+  circle: { label: '√(1 − x²) (vertical ends)', f: (x) => Math.sqrt(Math.max(0, 1 - x * x)), exact: Math.PI / 2, note: 'Infinite slope at both ends: all three converge only algebraically, Gauss as n⁻³.' },
+};
+function erfApprox(x: number) { // erf for the exact value of the Gaussian integral; erf(10) = 1 to 44 digits
+  return x > 6 ? 1 : NaN;
+}
+type GSt = { fn: string; n: number };
+const GN: CtlSpec = { key: 'n', label: 'Number of function evaluations', unit: '', min: 2, max: 60, step: 1 };
+
+export const mountGaussRace: MountFn = (el, _p, ctx) => {
+  const P = ctx.params;
+  const S: GSt = { fn: P.str('fn', 'smooth'), n: Math.round(P.num('n', 7)) };
+  if (!INTS[S.fn]) S.fn = 'smooth';
+  el.innerHTML = `<div class="inst"><div class="figs">
+      <figure class="fig" data-dock="primary"><figcaption><span><b>Error against number of samples</b> · relative, log scale</span>${legend([['s1', 'Gauss–Legendre'], ['sr', 'Simpson'], ['sm', 'trapezium'], ['dotr', 'this n']])}</figcaption><div style="position:relative"><svg class="chart gr" role="img" aria-label="Integration error against number of function evaluations"></svg><div class="tip"></div></div></figure>
+      <dl class="readouts key4"></dl>
+      <figure class="fig" style="margin-top:18px"><figcaption><span><b>Where each rule samples</b> the integrand</span>${legend([['dot1', 'Gauss nodes (size ∝ weight)'], ['dotm', 'equally spaced (trapezium, Simpson)']])}</figcaption><div style="position:relative"><svg class="chart gn" role="img" aria-label="The integrand with the sample points of each rule"></svg><div class="tip"></div></div></figure>
+    </div>
+    <div class="ctl"><div class="c"><label for="gr-fn"><span>Integrand on [−1, 1]</span></label><select id="gr-fn">${Object.entries(INTS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}</select></div>
+      ${ctlHtml(GN, 'gr')}
+      <p class="note gr-note"></p></div></div>`;
+  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const sel = q<HTMLSelectElement>('#gr-fn'); sel.value = S.fn;
+  const save = () => P.set({ ...S });
+  bindCtl(el, GN, 'gr', () => S.n, (v) => { S.n = Math.round(v); save(); update(); });
+  sel.addEventListener('change', () => { S.fn = sel.value; save(); update(); });
+  const lt = (v: number) => (Math.abs(v - Math.round(v)) > 1e-9 ? '' : `10<tspan dy="-5" font-size="10">${Math.round(v)}</tspan>`);
+  const err = (it: Integrand, kind: 'g' | 's' | 't', n: number) => {
+    const v = kind === 'g' ? LG.gaussIntegrate(it.f, -1, 1, n) : kind === 's' ? LG.simpson(it.f, -1, 1, n % 2 ? n - 1 : n - 2) : LG.trapezoid(it.f, -1, 1, n - 1);
+    return Math.max(1e-17, Math.abs(v / it.exact - 1));
+  };
+  const gr = new Chart(q('.gr'), { h: 250, yf: lt, hover: (v) => { const n = Math.round(v); if (n < 2 || n > 60) return null; const it = INTS[S.fn]; return { x: n, pts: [{ y: Math.log10(err(it, 'g', n)), cls: 'dot1' }], rows: [`${n} evaluations`, `Gauss ${sig(err(it, 'g', n), 2)}`, `Simpson ${sig(err(it, 's', n), 2)}`, `trapezium ${sig(err(it, 't', n), 2)}`] }; } }, q('.gr').nextElementSibling as HTMLElement);
+  const gn = new Chart(q('.gn'), { h: 200 }, q('.gn').nextElementSibling as HTMLElement);
+  function update() {
+    const it = INTS[S.fn], ns = Array.from({ length: 59 }, (_, i) => i + 2);
+    const line = (k: 'g' | 's' | 't') => ns.filter((n) => k !== 's' || n >= 3).map((n) => [n, Math.log10(err(it, k, n))] as [number, number]);
+    gr.set({ xd: [2, 60], yd: [-16.5, 0.5], xl: 'function evaluations', yl: 'relative error', series: [{ pts: line('t'), cls: 'sm' }, { pts: line('s'), cls: 'sr' }, { pts: line('g'), cls: 's1' }], dots: [{ x: S.n, y: Math.log10(err(it, 'g', S.n)), cls: 'dotr' }] });
+    const xs = Array.from({ length: 401 }, (_, i) => -1 + i / 200), ys = xs.map(it.f), lo = Math.min(0, ...ys), hi = Math.max(...ys);
+    const g = LG.gaussLegendre(S.n), wmax = Math.max(...g.w);
+    gn.set({ xd: [-1, 1], yd: [lo - 0.15 * (hi - lo), hi + 0.1 * (hi - lo)], xl: 'x', series: [{ pts: xs.map((x, i) => [x, ys[i]] as [number, number]), cls: 's1' }],
+      dots: [...Array.from(g.x).map((x, i) => ({ x, y: it.f(x), cls: 'dot1', r: 2 + 4 * Math.sqrt(g.w[i] / wmax) })), ...Array.from({ length: S.n }, (_, i) => { const x = -1 + (2 * i) / (S.n - 1); return { x, y: lo - 0.08 * (hi - lo), cls: 'dotm', r: 2.5 }; })] });
+    const fmt = (v: number) => (v <= 1e-16 ? '< 10<sup>−16</sup>' : sig(v, 2));
+    q('.key4').innerHTML = roHtml([
+      [`Gauss–Legendre, ${S.n} nodes`, fmt(err(it, 'g', S.n)), true],
+      [`Simpson, ${S.n % 2 ? S.n : S.n - 1} points`, fmt(err(it, 's', S.n)), true],
+      [`Trapezium, ${S.n} points`, fmt(err(it, 't', S.n))],
+      ['Gauss is exact for polynomials up to degree', String(2 * S.n - 1)],
+    ]);
+    q('.gr-note').innerHTML = it.note;
+  }
+  update();
+  return () => { gr.destroy(); gn.destroy(); };
+};
+
+/* ====================================================================== */
+/* Sun-synchronous orbits                                                  */
+/* ====================================================================== */
+const OS: Record<string, CtlSpec> = {
+  h: { key: 'h', label: 'Altitude', unit: 'km', min: 200, max: 6000, log: true },
+  i: { key: 'i', label: 'Inclination i', unit: '°', min: 0, max: 180, step: 0.01 },
+};
+type OSt = { h: number; i: number };
+const OP: Record<string, OSt & { label: string }> = {
+  landsat: { label: 'Landsat 8: 705 km, 98.2°', h: 705, i: 98.2 },
+  sentinel: { label: 'Sentinel-2: 786 km, 98.62°', h: 786, i: 98.62 },
+  iss: { label: 'ISS: about 420 km, 51.64°', h: 420, i: 51.64 },
+  polar: { label: 'Exactly polar, 705 km, 90°', h: 705, i: 90 },
+};
+
+/** A year seen from above the ecliptic: Earth at 8 positions round the Sun, each with the orbit plane's edge drawn as a line through it. */
+function yearScene(nodeDeg: (dayOfYear: number) => number, phase: number): string {
+  const W = 640, H = 330, cx = 320, cy = 165, Rorb = 125;
+  let g = `<circle cx="${cx}" cy="${cy}" r="${Rorb}" fill="none" stroke="var(--rule)" stroke-dasharray="3 5"/>`;
+  g += `<circle cx="${cx}" cy="${cy}" r="18" fill="#f2b705"/><text x="${cx}" y="${cy + 38}" text-anchor="middle" fill="var(--mute)" font-size="15" font-family="var(--sans)">Sun</text>`;
+  const t0 = phase * 365.2422;
+  for (let k = 0; k < 8; k++) {
+    const day = (k * 365.2422) / 8 + t0, ang = (2 * Math.PI * day) / 365.2422, ex = cx + Rorb * Math.cos(ang), ey = cy - Rorb * Math.sin(ang);
+    // the orbit plane seen edge-on from above the pole is the line of nodes rotated by 90°: it contains the orbit normal's projection
+    const om = nodeDeg(day) * DEG, L = 34, dx = Math.cos(om + Math.PI / 2) * L, dy = -Math.sin(om + Math.PI / 2) * L;
+    // angle between that plane and the Sun direction, to colour it: in the plane of the terminator (dawn–dusk) or facing the Sun
+    const sunDir = ang + Math.PI, rel = Math.abs(Math.sin(om + Math.PI / 2 - sunDir));
+    g += `<line x1="${ex - dx}" y1="${ey - dy}" x2="${ex + dx}" y2="${ey + dy}" stroke="${k === 0 ? 'var(--red)' : 'var(--blue)'}" stroke-width="3" stroke-linecap="round" opacity="${0.55 + 0.45 * rel}"/>`;
+    g += `<circle cx="${ex}" cy="${ey}" r="9" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.3"/>`;
+    g += `<path d="M${ex},${ey - 9} A9,9 0 0,${Math.cos(ang) > 0 ? 1 : 0} ${ex},${ey + 9}" fill="none"/>`;
+  }
+  g += `<text x="10" y="22" fill="var(--mute)" font-size="15" font-family="var(--sans)">Seen from above the North Pole; lines: each orbit's plane, edge-on</text>`;
+  g += `<text x="10" y="${H - 10}" fill="var(--mute)" font-size="15" font-family="var(--sans)">red: now · the planes keep facing the Sun only if they turn 360° a year</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Earth at eight points of its year, each with the satellite's orbit plane drawn edge-on" style="display:block">${g}</svg>`;
+}
+
+export const mountSunSync: MountFn = (el, _p, ctx) => {
+  const P = ctx.params, d0 = OP.landsat;
+  const S: OSt = { h: P.num('h', d0.h), i: P.num('i', d0.i) };
+  el.innerHTML = `<div class="inst"><div class="figs">
+      <figure class="fig"><figcaption><span><b>A year of the orbit plane</b> · its angle to the Sun</span></figcaption><div class="scene"></div></figure>
+      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Local time at the ascending node</b> over a year</span>${legend([['s1', 'this orbit'], ['sm dash', 'Sun-synchronous (constant)']])}</figcaption><div style="position:relative"><svg class="chart ltan" role="img" aria-label="Local solar time of the ascending node across a year"></svg><div class="tip"></div></div></figure>
+      <dl class="readouts key4"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
+    </div>
+    <div class="ctl"><div class="quick" role="group" aria-label="Examples">${Object.entries(OP).map(([k, p]) => `<button type="button" data-p="${k}">${p.label}</button>`).join('')}</div>
+      ${ctlHtml(OS.h, 'ss')}${ctlHtml(OS.i, 'ss')}
+      <button type="button" class="ghost mk">Make it Sun-synchronous</button>
+      <p class="note">Circular orbit, Earth's J₂ only (first order, secular rates). Real missions also trim for drag, the Sun and Moon, and higher harmonics.</p>
+      <button type="button" class="ghost reset">Reset</button></div></div>`;
+  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const save = () => P.set({ ...S });
+  const syncs = Object.values(OS).map((sp) => bindCtl(el, sp, 'ss', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
+  const setAll = (o: OSt) => { Object.assign(S, o); syncs.forEach((f) => f()); save(); update(); };
+  q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; const { label: _l, ...p } = OP[b.dataset.p!]; setAll(p); });
+  q('.reset').addEventListener('click', () => { const { label: _l, ...p } = d0; setAll(p); });
+  q('.mk').addEventListener('click', () => { const i = OR.sunSyncInclination(OR.RE + S.h); if (Number.isFinite(i)) setAll({ ...S, i: +(i / DEG).toFixed(2) }); });
+  const ch = new Chart(q('.ltan'), { h: 230, yf: (v) => (Math.abs(v - Math.round(v)) > 1e-9 || Math.round(v) % 3 ? '' : `${String(((Math.round(v) % 24) + 24) % 24).padStart(2, '0')}:00`) }, q('.ltan').nextElementSibling as HTMLElement);
+  let raf = 0;
+  function update() {
+    const a = OR.RE + S.h, inc = S.i * DEG, rate = OR.nodalRate(a, 0, inc) * OR.DAY / DEG, sun = OR.SUN_RATE * OR.DAY / DEG, iss = OR.sunSyncInclination(a);
+    const drift = rate - sun; // degrees per day of the node relative to the Sun; 15° = 1 hour of local time
+    const ltan = (day: number) => 10.5 + (drift * day) / 15; // start at 10:30
+    const days = Array.from({ length: 366 }, (_, k) => k);
+    const wrapPts = days.map((d) => [d, ltan(d)] as [number, number]);
+    const ylo = Math.min(...wrapPts.map(([, y]) => y)), yhi = Math.max(...wrapPts.map(([, y]) => y));
+    ch.set({ xd: [0, 365], yd: [Math.floor(Math.min(ylo, 10.5) - 1), Math.ceil(Math.max(yhi, 10.5) + 1)], xl: 'day of the year', yl: 'local time of the node', series: [{ pts: [[0, 10.5], [365, 10.5]], cls: 'sm dash' }, { pts: wrapPts, cls: 's1' }] });
+    cancelAnimationFrame(raf);
+    const node = (day: number) => 90 + rate * day; // start with the plane facing the Sun at 06:00/18:00? no: start node 90° ahead of the Sun line
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let t0 = 0;
+    const frame = (t: number) => { if (!t0) t0 = t; q('.scene').innerHTML = yearScene(node, reduce ? 0 : ((t - t0) / 12000) % 1); if (!reduce && el.isConnected) raf = requestAnimationFrame(frame); };
+    if (reduce) frame(0); else raf = requestAnimationFrame(frame);
+    q('.key4').innerHTML = roHtml([
+      ['Node drift dΩ/dt', `${sig(rate, 4)}<small>°/day</small>`, true],
+      ['Sun-synchronous inclination at this altitude', Number.isFinite(iss) ? `${sig(iss / DEG, 5)}°` : '— (too high: J₂ is too weak)', true],
+      ['Node drift relative to the Sun', `${sig(drift, 3)} °/day = ${sig((drift * 365.2422) / 15, 3)} h of local time a year`],
+      ['Period', `${sig(OR.period(a) / 60, 4)} min`],
+    ]);
+    q('.rest').innerHTML = roHtml([
+      ['Perigee drift dω/dt (for a slightly elliptic orbit)', `${sig(OR.apsidalRate(a, 0, inc) * OR.DAY / DEG, 4)} °/day`],
+      ['Sun’s apparent motion', `${sig(sun, 6)} °/day (360° per tropical year)`],
+      ['Critical inclination (perigee frozen)', `${sig(OR.CRITICAL_INCLINATION / DEG, 6)}° and ${sig(180 - OR.CRITICAL_INCLINATION / DEG, 6)}°`],
+      ['Highest Sun-synchronous circular orbit', `${sig(OR.sunSyncMaxA() - OR.RE, 4)} km (needs i = 180°)`],
+    ]);
+  }
+  update();
+  return () => { cancelAnimationFrame(raf); ch.destroy(); };
+};
+
+/* keep tree-shaking honest for the helper colour mixer */
+void mix;
