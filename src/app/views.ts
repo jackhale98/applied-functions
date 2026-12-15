@@ -42,7 +42,7 @@ export function homeView(lib: Library): string {
       <a class="more" href="#/d/${d.id}">${planned ? `${planned} more planned · ` : ''}all of ${esc(d.title.toLowerCase())} →</a></li>`;
   }).join('');
   const recent = RECENT.map((id) => lib.byId.get(id)).filter((t): t is IndexEntry => !!t && t.live);
-  const tries = ['quenching a steel bar', 'heat sink fin', 'beam vibration', 'digital filter design', 'skin effect', 'blood flow', 'robot path planning'];
+  const tries = ['quenching a steel bar', 'rainbow', 'beam vibration', 'pipe friction', 'flagpole height', 'digital filter design', 'robot path planning'];
   return `<section class="hero">
     <div>
       <h1>What are you trying to work out?</h1>
@@ -54,8 +54,8 @@ export function homeView(lib: Library): string {
       </div>
       <div class="tries" aria-label="Example searches">${tries.map((t) => `<button type="button" data-try="${esc(t)}">${esc(t)}</button>`).join('')}</div>
     </div>
-    <figure class="heroFig"><canvas id="heroCanvas" aria-label="Wall, cylinder and sphere cross-sections coloured by temperature during cooling"></canvas>
-      <figcaption>One equation, three shapes: a wall, a cylinder and a sphere at the same Fourier number. The functions differ: cosines, Bessel J<sub>0</sub>, and sin x/x.</figcaption></figure>
+    <figure class="heroFig" id="heroFig"><div class="heroTabs" role="group" aria-label="Examples from different fields"></div><canvas id="heroCanvas" role="img"></canvas>
+      <figcaption></figcaption></figure>
   </section>
   <ul class="stats" aria-label="What is here">
     <li><b>${liveApps.length}</b><span>problems you can work</span></li>

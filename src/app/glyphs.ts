@@ -117,7 +117,8 @@ export function glyphSvg(g: string | undefined, w = 72, h = 44): string {
   if (!g || !(GLYPHS as readonly string[]).includes(g)) return `<svg class="glyph" width="${w}" height="${h}" aria-hidden="true"></svg>`;
   const key = `${g}${w}${h}`;
   if (cache.has(key)) return cache.get(key)!;
-  const { s, zero, dots } = series(g as Glyph);
+  const raw = series(g as Glyph), zero = raw.zero, dots = raw.dots;
+  const s = raw.s.map((p) => p.filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y))); // a stray NaN would blank the whole path
   const ys = s.flat().map(([, y]) => y);
   const lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), pad = 4;
   const X = (x: number) => pad + x * (w - 2 * pad), Y = (y: number) => h - pad - ((y - lo) / (hi - lo || 1)) * (h - 2 * pad);

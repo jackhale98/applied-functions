@@ -463,6 +463,28 @@ test('pipe friction, diode, well and needle probe: worked numbers on the pages',
   await expect(n.locator('.key4 dd').nth(1)).toContainText('+30 %');
 });
 
+test('home: the showcase switches between fields, and the self-buckling and rainbow sliders change the readouts', async ({ page }) => {
+  await page.goto('./#/');
+  const tabs = page.locator('#heroFig .heroTabs button');
+  await expect(tabs).toHaveCount(4);
+  for (const [t, href] of [['Vibration', 'membrane-vibration'], ['Light', 'rainbow'], ['Magnetism', 'current-loop-field'], ['Heat', 'cylinder-conduction']]) {
+    await tabs.filter({ hasText: t }).click();
+    await expect(page.locator('#heroFig figcaption a')).toHaveAttribute('href', new RegExp(href));
+    await expect(tabs.filter({ hasText: t })).toHaveAttribute('aria-pressed', 'true');
+  }
+  await expect(page.locator('.tiles a[href*="lambert-w"] path').first()).toHaveAttribute('d', /L/);
+  await page.goto('./#/t/self-buckling-column');
+  const h = page.locator('.widget[data-widget="self-buckling"]');
+  await expect(h.locator('.key4 dd').nth(2)).toContainText('4.00');
+  await h.locator('#hc-P-n').fill('1000'); await h.locator('#hc-P-n').press('Enter');
+  await expect(h.locator('.key4 dd').nth(2)).toContainText('buckles');
+  await page.goto('./#/t/rainbow');
+  const r = page.locator('.widget[data-widget="rainbow"]');
+  const top = await r.locator('.key4 dd').nth(3).textContent();
+  await r.locator('#rb-sun-n').fill('30'); await r.locator('#rb-sun-n').press('Enter');
+  await expect(r.locator('.key4 dd').nth(3)).not.toHaveText(top!);
+});
+
 test('Airy pages: explorer values, rainbow angles, self-buckling height, neutron levels', async ({ page }) => {
   await page.goto('./#/t/airy-functions');
   const a = page.locator('.widget[data-widget="airy-explorer"]');

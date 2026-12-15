@@ -224,9 +224,10 @@ export const mountRainbow: MountFn = (el, _p, ctx) => {
       ['Bright peak (550 nm)', `${sig((Math.PI - b.maxima[0]) / DEG, 4)}°`, true],
       ['Geometric angle (550 nm)', `${sig((Math.PI - b.geometric) / DEG, 4)}°`, true],
       ['First supernumerary', `${sig(b.spacing / DEG, 3)}° inside the peak`],
-      ['Red–blue width (geometric, 650–450 nm)', `${sig((red - blue) / DEG, 3)}°`],
+      ['Top of the bow above the horizon', (Math.PI - b.maxima[0]) / DEG > S.sun ? `${sig((Math.PI - b.maxima[0]) / DEG - S.sun, 3)}° (bow radius − sun’s height)` : 'below the horizon: the sun is too high'],
     ]);
     q('.rest').innerHTML = roHtml([
+      ['Red–blue width (geometric, 650–450 nm)', `${sig((red - blue) / DEG, 3)}°`],
       ['Size parameter ka at 550 nm', sig(ka, 4)],
       ['Peak moved in from Descartes’ angle', `${sig((b.maxima[0] - b.geometric) / DEG, 3)}° = 1.0188/(2(ka)²/D″)^{1/3}`],
       ['Supernumerary spacing compared with the sun', `${sig(b.spacing / DEG / 0.53, 3)} × the sun’s diameter`],
@@ -338,10 +339,11 @@ export const mountSelfBuckling: MountFn = (el, _p, ctx) => {
     q('.key4').innerHTML = roHtml([
       ['Self-buckling height (no top load)', `${sig(Lg, 3)}<small>m</small>`, true],
       ['Critical top load at this height', Number.isFinite(Pc) ? `${sig(Pc, 3)}<small>N</small>` : '— (too tall)', true],
+      ['Critical load ÷ top load', !Number.isFinite(Pc) ? '— (buckles under its own weight)' : S.P > 0 ? `${sig(Pc / S.P, 3)}${Pc < S.P ? ' — buckles' : ''}` : 'no top load'],
       ['wL³/EI (7.837 at self-buckling)', sig(qd, 4)],
-      ['Euler load ignoring the weight', `${sig((Math.PI ** 2 * s.EI) / (4 * S.L * S.L), 3)} N`],
     ]);
     q('.rest').innerHTML = roHtml([
+      ['Euler load ignoring the weight', `${sig((Math.PI ** 2 * s.EI) / (4 * S.L * S.L), 3)} N`],
       ['Weight of the pole', `${sig(s.w * S.L, 3)} N (${sig((s.w * S.L) / 9.81, 3)} kg)`],
       ['Bending stiffness EI', `${sig(s.EI, 3)} N m²`],
       ['Timoshenko’s estimate P ≈ π²EI/4L² − 0.3wL', `${sig((Math.PI ** 2 * s.EI) / (4 * S.L * S.L) - 0.3 * s.w * S.L, 3)} N`],
