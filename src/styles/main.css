@@ -260,6 +260,10 @@ a[data-dlmf] { font-family: var(--sans); font-size: 0.88em; }
 .ro dd small { font-size: calc(14px * var(--fs)); font-weight: 400; color: var(--mute); margin-left: 3px; }
 .ro.key dd { color: var(--red); }
 .ctl fieldset { border: 0; padding: 0; margin: 0 0 14px; }
+.ctl fieldset.hzb { border-top: 1px solid var(--rule); padding-top: 8px; }
+.ctl fieldset.hzb legend { font-weight: 600; padding: 0 6px 0 0; }
+.ctl .row2 { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; align-items: start; }
+.ctl .row2 > select { margin-top: 26px; }
 .ctl legend { font: 600 calc(15px * var(--fs)) var(--serif); padding: 0; margin: 0 0 4px; }
 .c { padding: 6px 0; }
 .c label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: calc(14px * var(--fs)); }
@@ -373,10 +377,10 @@ article h2 + .takeaway { margin-top: 0; }
 :root {
   --d-thermal: light-dark(#f47230, #e76624); --d-structures: light-dark(#257de0, #338ced); --d-dynamics: light-dark(#00b894, #00a888);
   --d-electrical: light-dark(#f2a600, #d28e05); --d-control: light-dark(#ee7fac, #e24d8b); --d-fluids: light-dark(#008a17, #0aac23);
-  --d-waves: light-dark(#8a56e8, #9d74f2);
+  --d-waves: light-dark(#8a56e8, #9d74f2); --d-reliability: light-dark(#9a6b45, #c08a5e);
 }
 [data-d="thermal"] { --dc: var(--d-thermal); } [data-d="structures"] { --dc: var(--d-structures); } [data-d="dynamics"] { --dc: var(--d-dynamics); }
-[data-d="electrical"] { --dc: var(--d-electrical); } [data-d="control"] { --dc: var(--d-control); } [data-d="fluids"] { --dc: var(--d-fluids); } [data-d="waves"] { --dc: var(--d-waves); }
+[data-d="electrical"] { --dc: var(--d-electrical); } [data-d="control"] { --dc: var(--d-control); } [data-d="fluids"] { --dc: var(--d-fluids); } [data-d="waves"] { --dc: var(--d-waves); } [data-d="reliability"] { --dc: var(--d-reliability); }
 
 /* ---------- map ---------- */
 .mapbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 10px; }

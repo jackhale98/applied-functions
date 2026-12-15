@@ -200,3 +200,13 @@
 - { dlmf: "3.11.11", checked: 2026-12-14, note: "f(x) = sum' c_n T_n(x), uniformly convergent for f in C^1[-1,1]" }
 - { dlmf: "3.11.15", checked: 2026-12-14, note: "Clenshaw: u_k = 2x u_{k+1} - u_{k+2} + c_k; sum = (u_0 - u_2)/2" }
 - { dlmf: "3.11", checked: 2026-12-14, note: "§3.11(i): equioscillation (n+2 alternation points) sufficient for minimax polynomial" }
+- { dlmf: "8.2.4", checked: 2026-12-15, note: "P(a,z) = gamma(a,z)/Gamma(a), Q(a,z) = Gamma(a,z)/Gamma(a)" }
+- { dlmf: "8.2.5", checked: 2026-12-15, note: "P(a,z) + Q(a,z) = 1" }
+- { dlmf: "8.4.4", checked: 2026-12-15, note: "Gamma(0,z) = E1(z)" }
+- { dlmf: "8.4.5", checked: 2026-12-15, note: "Gamma(1,z) = e^{-z}" }
+- { dlmf: "8.4.6", checked: 2026-12-15, note: "Gamma(1/2, z^2) = sqrt(pi) erfc z" }
+- { dlmf: "8.4.10", checked: 2026-12-15, note: "Q(n+1,z) = e^{-z} e_n(z), e_n = sum_{k<=n} z^k/k!" }
+- { dlmf: "8.7.1", checked: 2026-12-15, note: "gamma*(a,z) = e^{-z} sum z^k/Gamma(a+k+1) = (1/Gamma(a)) sum (-z)^k/(k!(a+k))" }
+- { dlmf: "8.9.2", checked: 2026-12-15, note: "continued fraction for z^{-a} e^z Gamma(a,z), |ph z| < pi" }
+- { dlmf: "19.5.1", checked: 2026-12-15, note: "K(k) = (pi/2) sum ((1/2)_m)^2/(m!)^2 k^{2m}" }
+- { dlmf: "19.5.2", checked: 2026-12-15, note: "E(k) = (pi/2) sum (-1/2)_m (1/2)_m/(m!)^2 k^{2m}" }

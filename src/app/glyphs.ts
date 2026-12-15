@@ -12,12 +12,13 @@ import { e1 } from '../numerics/expint';
 import { ai, bi } from '../numerics/airy';
 import { legendreP } from '../numerics/legendre';
 import { chebT } from '../numerics/chebyshev';
+import { gammaP, poissonCdf } from '../numerics/incgamma';
 import { bucklingMode, GREENHILL_Q } from '../numerics/heavyColumn';
 
 export const GLYPHS = [
   'cos', 'j0', 'sinc', 'exp-decay', 'exp-rise', 'cosh', 'damped', 'erfc', 'deflection', 'beam-mode', 'log', 'inv-square', 'kirsch',
   'pendulum', 'contact', 'bode', 'step2', 'square', 'gauss', 'linear', 'skin', 'loop-field', 'sampled', 'gamma', 'spread',
-  'lambert-w', 'expint', 'friction', 'diode', 'drawdown', 'line-source', 'airy', 'rainbow', 'heavy-column', 'airy-well', 'legendre', 'orbit', 'chebyshev', 'lowpass',
+  'lambert-w', 'expint', 'friction', 'diode', 'drawdown', 'line-source', 'airy', 'rainbow', 'heavy-column', 'airy-well', 'legendre', 'orbit', 'chebyshev', 'lowpass', 'incgamma', 'oc-curve',
   'modes', 'orthogonal', 'envelope', 'quadrature', 'root', 'staircase', 'membrane', 'modified-bessel', 'helix', 'resonance', 'kelvin', 'torque-speed', 'spec-box', 'ellip-ke', 'womersley', 'cornu', 'curvature-ramp',
 ] as const;
 export type Glyph = (typeof GLYPHS)[number];
@@ -91,6 +92,10 @@ function series(g: Glyph): { s: Pts[]; zero: boolean; dots?: Pts } {
     case 'chebyshev': return { s: [span(90, (x) => Math.max(-1.6, Math.min(1.6, chebT(5, -1.08 + 2.16 * x))) / 1.6)], zero: true };
     // Butterworth and Chebyshev gain against log frequency: flat, then falling, the Chebyshev with ripple and a steeper edge
     case 'lowpass': return { s: [span(80, (x) => Math.max(-1, 0.5 * Math.log10(1 / (1 + (10 ** (2 * x - 1)) ** 8)) / 2 + 0.6)), span(80, (x) => Math.max(-1, 0.5 * Math.log10(1 / (1 + 0.25 * chebT(4, 10 ** (2 * x - 1)) ** 2)) / 2 + 0.6))], zero: false };
+    // P(3, x) rising and Q(3, x) falling: the two tails of the gamma distribution
+    case 'incgamma': return { s: [span(80, (x) => 1.7 * gammaP(3, 9 * x) - 0.85), span(80, (x) => 0.85 - 1.7 * gammaP(3, 9 * x))], zero: false };
+    // chance of passing a demonstration test against the true life: no failures allowed, and three
+    case 'oc-curve': return { s: [span(80, (x) => 1.7 * poissonCdf(0, 2.303 / 10 ** (2 * x - 0.6)) - 0.85), span(80, (x) => 1.7 * poissonCdf(3, 6.681 / 10 ** (2 * x - 0.6)) - 0.85)], zero: false };
     case 'envelope': return { s: [span(120, (x) => besselJ(0, 30 * x)), span(60, (x) => Math.min(1, Math.sqrt(2 / (Math.PI * 30 * Math.max(x, 0.02)))), 0.05, 1)], zero: true };
     case 'quadrature': return { s: [span(60, (x) => Math.sin(Math.PI * x) * 0.9)], zero: true, dots: [0.0469, 0.2308, 0.5, 0.7692, 0.9531].map((x) => [x, Math.sin(Math.PI * x) * 0.9]) };
     case 'root': return { s: [span(60, (x) => 0.9 * Math.sin(Math.PI * (x - 0.3)))], zero: true, dots: [[0.3, 0]] };

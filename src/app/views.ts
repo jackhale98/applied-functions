@@ -24,7 +24,7 @@ export function topicItem(lib: Library, t: IndexEntry, showArea = false): string
 
 /* ---------------- home ---------------- */
 /** Most recently added pages, newest first (kept by hand when pages ship). */
-const RECENT = ['lowpass-filters', 'chebyshev-polynomials', 'sun-synchronous-orbit', 'gauss-quadrature', 'legendre-polynomials', 'rainbow', 'quantum-linear-well', 'self-buckling-column', 'airy-functions'];
+const RECENT = ['hertz-contact', 'reliability-demonstration', 'incomplete-gamma', 'lowpass-filters', 'chebyshev-polynomials', 'sun-synchronous-orbit', 'gauss-quadrature', 'legendre-polynomials'];
 const REPO = 'https://github.com/jackhale98/applied-functions';
 
 export function homeView(lib: Library): string {

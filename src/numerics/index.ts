@@ -37,3 +37,6 @@ export * as legendreFns from './legendre';
 export * as orbitFns from './orbit';
 export * as chebyshevFns from './chebyshev';
 export * as filterFns from './filters';
+export * as incGammaFns from './incgamma';
+export * as reliabilityFns from './reliability';
+export * as hertzFns from './hertz';

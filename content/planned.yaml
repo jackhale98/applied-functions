@@ -64,16 +64,6 @@
   summary: Kirsch solution for an infinite plate in tension; peak stress is three times the remote stress for uniaxial load.
   keywords: [stress concentration factor, Kirsch, bolt hole, Kt]
   facets: { equation: [laplace], geometry: [slab] }
-- id: hertz-contact
-  glyph: contact
-  title: Hertzian contact
-  type: application
-  domains: [structures]
-  group: Stress concentration and contact
-  summary: Contact pressure between curved bodies such as bearing balls and gear teeth; elliptical contacts need complete elliptic integrals.
-  keywords: [bearing, gear contact, contact pressure, rolling element]
-  facets: { equation: [algebraic], geometry: [sphere, cylinder] }
-  relations: [{ type: uses, target: elliptic-integrals }]
 
 # ---------------- Vibration and dynamics ----------------
 - id: circular-plate-vibration

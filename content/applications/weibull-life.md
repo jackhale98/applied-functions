@@ -5,7 +5,7 @@ short: Weibull life
 glyph: gamma
 type: application
 status: checked
-domains: [structures, electrical]
+domains: [structures, electrical, reliability]
 group: Fatigue and life
 summary: "How long parts last when their lives scatter: bearings, gears, fatigue specimens, electronics. A Weibull distribution's mean life is ηΓ(1 + 1/β), and the shape β tells you whether failures come early, at random or from wear-out."
 keywords: [Weibull distribution, reliability, B10 life, L10, mean time to failure, MTTF, hazard rate, bathtub curve, fatigue life, bearing life, Weibull slope, survival function]

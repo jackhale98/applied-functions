@@ -29,6 +29,10 @@ domains:
     title: Light, waves and quantum
     summary: Waves at the edge of where they can go — rainbows and caustics, and particles confined by a steady force.
     groups: [Optics, Quantum confinement]
+  - id: reliability
+    title: Reliability and testing
+    summary: How long parts last, how to prove it with a test, and how many spares to keep.
+    groups: [Test planning and spares]
 
 # Facets cut across domains. The governing equation and the geometry decide
 # which functions appear, so they are the most useful filters.

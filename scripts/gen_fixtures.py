@@ -422,3 +422,64 @@ mp.mp.dps = 40
 with open("src/numerics/__fixtures__/reference.json", "w") as f_:
     json.dump(out, f_)
 print("chebyshev fixtures")
+
+# ---------------- incomplete gamma (DLMF 8.2.4) ----------------
+mp.mp.dps = 60
+def igPQ(A, X):
+    if A < 1000:
+        return mp.gammainc(A, 0, X, regularized=True), mp.gammainc(A, X, mp.inf, regularized=True)
+    with mp.workdps(400):  # Kummer: P = x^a e^-x / Gamma(a+1) * 1F1(1; a+1; x)
+        P = mp.exp(A * mp.log(X) - X - mp.loggamma(A + 1)) * mp.hyp1f1(1, A + 1, X, maxterms=10**7)
+        return +P, 1 - P
+ig = {"PQ": [], "inv": []}
+for a in ["1e-3", "0.01", "0.1", "0.5", "1", "1.5", "2.5", "5", "10", "17.5", "50", "100", "1000", "1e4", "1e5"]:
+    A = mp.mpf(a)
+    for r in ["1e-6", "0.01", "0.1", "0.5", "0.9", "0.99", "1", "1.01", "1.1", "1.5", "2", "3", "5"]:
+        X = A * mp.mpf(r)
+        if float(A) >= 100 and r not in ["0.5", "0.9", "0.99", "1", "1.01", "1.1", "1.5"]:
+            continue
+        P, Q = igPQ(A, X)
+        if P > mp.mpf('1e-300') and Q > mp.mpf('1e-300'):
+            ig["PQ"].append([float(A), float(X), float(P), float(Q)])
+    for x in ["0.001", "0.3", "1", "1.4", "4", "20", "60"]:
+        X = mp.mpf(x)
+        if float(A) > 100: continue
+        P = mp.gammainc(A, 0, X, regularized=True); Q = mp.gammainc(A, X, mp.inf, regularized=True)
+        if P > mp.mpf('1e-300') and Q > mp.mpf('1e-300'):
+            ig["PQ"].append([float(A), float(X), float(P), float(Q)])
+# chi-squared upper-tail percentage points: x with Q(nu/2, x/2) = q
+for nu in [1, 2, 3, 4, 6, 10, 20, 50, 200]:
+    for q in ["0.5", "0.1", "0.05", "0.01", "1e-6"]:
+        Qt = mp.mpf(q); a = mp.mpf(nu) / 2
+        x = mp.findroot(lambda t: mp.log(mp.gammainc(a, t, mp.inf, regularized=True)) - mp.log(Qt), (mp.mpf('1e-6'), mp.mpf(nu) * 20 + 100), solver='illinois')
+        ig["inv"].append([nu, float(Qt), float(2 * x)])
+out["incgamma"] = ig
+mp.mp.dps = 40
+with open("src/numerics/__fixtures__/reference.json", "w") as f_:
+    json.dump(out, f_)
+print("incgamma fixtures", len(ig["PQ"]), len(ig["inv"]))
+
+# ---------------- Hertz contact (complete elliptic integrals; Boussinesq on the axis) ----------------
+mp.mp.dps = 30
+hz = {"shape": [], "axis": []}
+for kp_ in ['0.999', '0.9', '0.7', '0.5', '0.3', '0.1', '0.01', '0.001']:
+    kp_ = mp.mpf(kp_); m_ = 1 - kp_**2; K_ = mp.ellipk(m_); E_ = mp.ellipe(m_)
+    hz["shape"].append([float(kp_), float((E_/(1-m_) - K_)/(K_ - E_)), float((K_ - E_)/m_), float(K_), float(E_)])
+def hz_axis(a, b, nu, z):
+    def f(u, ph, which):
+        x = a*mp.sin(u)*mp.cos(ph); y = b*mp.sin(u)*mp.sin(ph)
+        F = a*b*mp.sin(u)*mp.cos(u)**2*4
+        rho2 = x*x+y*y; r = mp.sqrt(rho2+z*z)
+        c2 = (x*x-y*y)/rho2; sx2 = x*x/rho2; sy2 = y*y/rho2
+        k1 = (1-2*nu)/(r*(r+z))
+        if which == 0: return F/(2*mp.pi)*(k1*c2 + (1-2*nu)*z*sy2/r**3 - 3*z*x*x/r**5)
+        if which == 1: return F/(2*mp.pi)*(-k1*c2 + (1-2*nu)*z*sx2/r**3 - 3*z*y*y/r**5)
+        return -3*F*z**3/(2*mp.pi*r**5)
+    return [float(mp.quad(lambda u, ph: f(u, ph, w), [0, mp.pi/4, mp.pi/2], [0, mp.pi/2])) for w in range(3)]
+for z_ in ['0.05', '0.15', '0.3', '0.6']:
+    hz["axis"].append([1.0, 0.3, 0.3, float(z_)] + hz_axis(mp.mpf(1), mp.mpf('0.3'), mp.mpf('0.3'), mp.mpf(z_)))
+out["hertz"] = hz
+mp.mp.dps = 40
+with open("src/numerics/__fixtures__/reference.json", "w") as f_:
+    json.dump(out, f_)
+print("hertz fixtures")
