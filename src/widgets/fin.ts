@@ -5,7 +5,8 @@
    ========================================================================== */
 import { finFns as F } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, onTheme, readColours, sig } from './chart';
+import { finScene } from './scenes';
 import { MATERIALS } from './materials';
 
 type Kind = 'pin' | 'plate';
@@ -34,7 +35,8 @@ export const mountStraightFin: MountFn = (el, _p, ctx) => {
   if (!TIPS.some(([k]) => k === S.tip)) S.tip = 'convective';
   if (!MATERIALS.some((m) => m.id === S.mat)) S.mat = 'al';
   el.innerHTML = `<div class="inst"><div class="figs">
-      <figure class="fig" data-dock="primary"><figcaption><span><b>Temperature along the fin</b> (above the air)</span>${legend([['s1', 'this fin'], ['sm dash', 'infinitely long fin']])}</figcaption><div style="position:relative"><svg class="chart pr" role="img" aria-label="Temperature excess along the fin"></svg><div class="tip"></div></div></figure>
+      <figure class="fig"><figcaption><span><b>The fin</b> · coloured by temperature; arrows show the heat leaving each part</span></figcaption><div class="scene"></div></figure>
+      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Temperature along the fin</b> (above the air)</span>${legend([['s1', 'this fin'], ['sm dash', 'infinitely long fin']])}</figcaption><div style="position:relative"><svg class="chart pr" role="img" aria-label="Temperature excess along the fin"></svg><div class="tip"></div></div></figure>
       <dl class="readouts key4"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
       <figure class="fig" style="margin-top:18px"><figcaption><span><b>Heat carried against fin length</b></span>${legend([['s1', 'this tip condition'], ['sm dash', 'infinitely long fin']])}</figcaption><div style="position:relative"><svg class="chart ql" role="img" aria-label="Heat flow from the fin against its length"></svg><div class="tip"></div></div></figure>
     </div>
@@ -65,8 +67,10 @@ export const mountStraightFin: MountFn = (el, _p, ctx) => {
   const pr = new Chart(q('.pr'), { h: 240, hover: (xmm) => { const r = F.solveFin(fin()); if (xmm < 0 || xmm > S.L) return null; const v = r.theta(xmm / 1000) * S.dT; return { x: xmm, pts: [{ y: v, cls: 'dot1' }], rows: [`x = ${sig(xmm, 3)} mm`, `<i>θ</i> ${sig(v, 3)} K`] }; } }, q('.pr').nextElementSibling as HTMLElement);
   const ql = new Chart(q('.ql'), { h: 230, hover: (Lmm) => { if (Lmm <= 0) return null; const r = F.solveFin(fin(Lmm / 1000)); return { x: Lmm, pts: [{ y: r.q * S.dT, cls: 'dot1' }], rows: [`L = ${sig(Lmm, 3)} mm`, `<i>q</i> ${sig(r.q * S.dT, 3)} W`, `<i>η</i> ${sig(100 * r.eta, 3)} %`] }; } }, q('.ql').nextElementSibling as HTMLElement);
 
+  let C = readColours();
   function update() {
     const r = F.solveFin(fin()), xs = Array.from({ length: 161 }, (_, i) => (S.L * i) / 160);
+    q('.scene').innerHTML = finScene({ C, L: S.L / 1000, thick: (S.kind === 'pin' ? S.D : S.t) / 1000, kind: S.kind, theta: S.tip === 'infinite' ? (x: number) => Math.exp(-r.m * x) : r.theta, thetaB: S.dT, tipLoses: S.tip === 'convective' });
     pr.set({ xd: [0, S.L], yd: [0, S.dT * 1.05], xl: 'distance from the base (mm)', yl: 'θ (K)',
       series: [{ pts: xs.map((x) => [x, S.dT * Math.exp((-r.m * x) / 1000)] as [number, number]), cls: 'sm dash' }, { pts: xs.map((x) => [x, S.dT * r.theta(x / 1000)] as [number, number]), cls: 's1' }],
       dots: S.tip !== 'infinite' ? [{ x: S.L, y: S.dT * r.tipTheta, cls: 'dotr' }] : [] });
@@ -92,5 +96,6 @@ export const mountStraightFin: MountFn = (el, _p, ctx) => {
     ].map(([k, v]) => `<div class="ro"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   }
   showKind(); update();
-  return () => { pr.destroy(); ql.destroy(); };
+  const offTheme = onTheme(() => { C = readColours(); update(); });
+  return () => { offTheme(); pr.destroy(); ql.destroy(); };
 };

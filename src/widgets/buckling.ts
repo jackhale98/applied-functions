@@ -9,6 +9,7 @@ import type { Section } from '../numerics/beam';
 import type { MountFn } from '../app/params';
 import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
 import { MATERIALS } from './materials';
+import { columnScene } from './scenes';
 
 type Kind = 'rod' | 'tube' | 'rect';
 const SPEC: Record<string, CtlSpec> = {
@@ -36,7 +37,8 @@ export const mountBuckling: MountFn = (el, _p, ctx) => {
   if (!B.ENDS.includes(S.ends)) S.ends = 'pinned-pinned';
   if (!mats.some((m) => m.id === S.mat)) S.mat = 'steel';
   el.innerHTML = `<div class="inst"><div class="figs">
-      <figure class="fig" data-dock="primary"><figcaption><span><b>Critical stress against slenderness KL/r</b></span>${legend([['s1', 'Euler'], ['s2', 'Johnson (short columns)'], ['sm dash', 'yield']])}</figcaption><div style="position:relative"><svg class="chart sc" role="img" aria-label="Critical stress against slenderness, with this column marked"></svg><div class="tip"></div></div></figure>
+      <figure class="fig"><figcaption><span><b>The column</b> · its ends, the load, and how far it bows</span></figcaption><div class="scene"></div><p class="note" style="margin:4px 0 0">Drawn with an initial crookedness of L/1000, a common straightness tolerance. Under load the bow grows by 1/(1 − P/P<sub>E</sub>), where P<sub>E</sub> is the Euler load: slowly at first, without limit near P<sub>E</sub>.</p></figure>
+      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Critical stress against slenderness KL/r</b></span>${legend([['s1', 'Euler'], ['s2', 'Johnson (short columns)'], ['sm dash', 'yield']])}</figcaption><div style="position:relative"><svg class="chart sc" role="img" aria-label="Critical stress against slenderness, with this column marked"></svg><div class="tip"></div></div></figure>
       <dl class="readouts key4"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
       <figure class="fig" style="margin-top:18px"><figcaption><span><b>Buckled shape</b> (first mode, scaled)</span></figcaption><div style="position:relative"><svg class="chart ms" role="img" aria-label="Buckled shape of the column"></svg><div class="tip"></div></div></figure>
     </div>
@@ -62,6 +64,11 @@ export const mountBuckling: MountFn = (el, _p, ctx) => {
   const sc = new Chart(q('.sc'), { h: 250 }), ms = new Chart(q('.ms'), { h: 200 });
   function update() {
     const m = mats.find((x) => x.id === S.mat)!, r = B.buckle({ E: m.E, sy: m.sy, L: S.L / 1000, section: section(), ends: S.ends });
+    {
+      // initial bow e₀ = L/1000 in the shape of the first mode, amplified by 1/(1 − P/P_E) (exact for a bow of that shape)
+      const PE = r.euler, Pn = S.P * 1e3, ratio = Pn / r.Pcr, amp = Pn < PE ? 1 / (1 - Pn / PE) : Infinity, e0 = S.L / 1000 / 1000;
+      q('.scene').innerHTML = columnScene({ shape: B.modeShape(S.ends), ends: S.ends, K: r.K, bow: e0 * amp, ampPx: Math.min(64, 8 * amp), ratio });
+    }
     const smax = Math.max(2.2 * r.slenderT, 1.3 * r.slender), ss = Array.from({ length: 301 }, (_, i) => (smax * i) / 300);
     const MPa = (v: number) => v / 1e6;
     sc.set({ xd: [0, smax], yd: [0, MPa(m.sy) * 1.1], xl: 'slenderness KL/r', yl: 'critical stress (MPa)',

@@ -7,6 +7,7 @@ import { beamFns as Bm } from '../numerics';
 import type { MountFn } from '../app/params';
 import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
 import { MATERIALS } from './materials';
+import { animate, armScene } from './scenes';
 
 type Kind = 'tube' | 'rod' | 'rect';
 const SPEC: Record<string, CtlSpec> = {
@@ -32,7 +33,8 @@ export const mountCantilever: MountFn = (el, _p, ctx) => {
   if (!SHOW[S.kind]) S.kind = 'tube';
   if (!MATERIALS.some((m) => m.id === S.mat)) S.mat = 'al';
   el.innerHTML = `<div class="inst"><div class="figs">
-      <figure class="fig" data-dock="primary"><figcaption><span><b>Mode shapes</b> (largest deflection scaled to 1)</span>${legend([1, 2, 3, 4].map((n, i) => [MODE_CLS[i], `mode ${n}`] as [string, string]))}</figcaption><div style="position:relative"><svg class="chart ms" role="img" aria-label="First four mode shapes along the beam"></svg><div class="tip"></div></div></figure>
+      <figure class="fig"><figcaption><span><b>The arm</b> · swinging in one mode</span><span class="seg" role="group" aria-label="Mode shown">${[1, 2, 3, 4].map((n) => `<button type="button" data-mode="${n}" aria-pressed="${n === 1}">${n}</button>`).join('')}</span></figcaption><div class="scene"></div></figure>
+      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Mode shapes</b> (largest deflection scaled to 1)</span>${legend([1, 2, 3, 4].map((n, i) => [MODE_CLS[i], `mode ${n}`] as [string, string]))}</figcaption><div style="position:relative"><svg class="chart ms" role="img" aria-label="First four mode shapes along the beam"></svg><div class="tip"></div></div></figure>
       <dl class="readouts key4"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
       <figure class="fig" style="margin-top:18px"><figcaption><span><b>First frequency against payload</b></span>${legend([['s1', 'exact'], ['sr dash', 'Rayleigh estimate']])}</figcaption><div style="position:relative"><svg class="chart pl" role="img" aria-label="First natural frequency against tip payload"></svg><div class="tip"></div></div></figure>
     </div>
@@ -63,8 +65,11 @@ export const mountCantilever: MountFn = (el, _p, ctx) => {
   const ms = new Chart(q('.ms'), { h: 250 });
   const pl = new Chart(q('.pl'), { h: 230, hover: (Mx) => { if (Mx < 0) return null; const r = Bm.cantileverFrequencies({ ...beam(), tipMass: Mx }, 1); return { x: Mx, rows: [`M = ${sig(Mx, 3)} kg`, `<i>exact</i> ${sig(r.f[0], 3)} Hz`, `<i>Rayleigh</i> ${sig(r.rayleigh, 3)} Hz`] }; } }, q('.pl').nextElementSibling as HTMLElement);
 
+  let shown = 1, arm: Parameters<typeof armScene>[0] | null = null;
+  q('.seg').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-mode]'); if (!b) return; shown = +b.dataset.mode!; q('.seg').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); update(); });
   function update() {
     const c = beam(), r = Bm.cantileverFrequencies(c, 4);
+    { const l = r.lam[shown - 1], tip = Bm.modeShape(l, 1) || 1; arm = { shape: (xi) => Bm.modeShape(l, xi) / Math.abs(tip) * Math.sign(tip) / Math.max(1, ...Array.from({ length: 51 }, (_, i) => Math.abs(Bm.modeShape(l, i / 50) / tip))), payload: S.M, beamMass: r.beamMass, f: r.f[shown - 1], mode: shown }; }
     // mode shapes, each scaled to unit maximum, along x in mm
     const xs = Array.from({ length: 201 }, (_, i) => i / 200);
     ms.set({ xd: [0, S.L], yd: [-1.1, 1.1], xl: 'distance from the clamp (mm)', yl: 'relative deflection',
@@ -96,5 +101,6 @@ export const mountCantilever: MountFn = (el, _p, ctx) => {
     ].map(([k, v, u]) => `<div class="ro"><dt>${k}</dt><dd>${v}${u ? `<small>${u}</small>` : ''}</dd></div>`).join('');
   }
   showKind(); update();
-  return () => { ms.destroy(); pl.destroy(); };
+  const stopAnim = animate(q('.scene'), (ph) => (arm ? armScene(arm, ph) : ''));
+  return () => { stopAnim(); ms.destroy(); pl.destroy(); };
 };

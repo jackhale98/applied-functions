@@ -5,7 +5,8 @@
    ========================================================================== */
 import { erfFns as E } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, fT, fTime, legend, sig } from './chart';
+import { Chart, bindCtl, ctlHtml, type CtlSpec, fT, fTime, legend, onTheme, readColours, sig } from './chart';
+import { thickScene } from './scenes';
 import { MATERIALS } from './materials';
 import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
@@ -78,7 +79,8 @@ export const mountSemiInfinite: MountFn = (el, _p, ctx) => {
   if (!SHOW[S.bc]) S.bc = 'temperature';
   if (!MATERIALS.some((m) => m.id === S.mat)) S.mat = 'steel';
   el.innerHTML = `<div class="inst"><div class="figs">
-      <figure class="fig" data-dock="primary"><figcaption><span><b>Temperature against depth</b></span>${legend([['s1', 't'], ['sm', 't/4'], ['sm dash', '4t']])}</figcaption><div style="position:relative"><svg class="chart prof" role="img" aria-label="Temperature against depth"></svg><div class="tip"></div></div></figure>
+      <figure class="fig"><figcaption><span><b>The body below the surface</b> · at time t, coloured by temperature</span></figcaption><div class="scene"></div></figure>
+      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Temperature against depth</b></span>${legend([['s1', 't'], ['sm', 't/4'], ['sm dash', '4t']])}</figcaption><div style="position:relative"><svg class="chart prof" role="img" aria-label="Temperature against depth"></svg><div class="tip"></div></div></figure>
       <dl class="readouts key4"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
       <figure class="fig" style="margin-top:18px"><figcaption><span><b>Temperature against time</b></span>${legend([['s1', 'surface'], ['s2', 'probe depth']])}</figcaption><div style="position:relative"><svg class="chart hist" role="img" aria-label="Surface and probe temperature against time"></svg><div class="tip"></div></div></figure>
     </div>
@@ -113,10 +115,12 @@ export const mountSemiInfinite: MountFn = (el, _p, ctx) => {
     return { x: tt, rows: [`t = ${fTime(ts)}`, `<i>surface</i> ${fT(E.temperatureSI(b, s, 0, ts))} °C`, `<i>probe</i> ${fT(E.temperatureSI(b, s, S.xp / 1000, ts))} °C`] };
   } }, q('.hist').nextElementSibling as HTMLElement);
 
+  let COL = readColours();
   function update() {
     const b = body(), s = surf(), a = E.alphaOf(b), t = S.t;
     const delta = E.penetrationDepth(b, s, t), delta4 = E.penetrationDepth(b, s, 4 * t);
     dMax = Math.max(1.15 * delta4, 1.1 * S.xp / 1000) * 1000; // mm
+    q('.scene').innerHTML = thickScene({ C: COL, bc: S.bc, T: (d) => E.temperatureSI(b, s, d, t), depthMax: Math.max(1.15 * delta, 1.1 * S.xp / 1000), Ti: S.Ti, Tdrive: S.bc === 'temperature' ? S.Ts : S.bc === 'convection' ? S.Tf : E.temperatureSI(b, s, 0, t), q0: S.q0 * 1000, probe: S.xp / 1000, delta, t: fTime(t) });
     const xs = Array.from({ length: 241 }, (_, i) => (dMax * i) / 240);
     const curve = (tt: number) => xs.map((xm) => [xm, E.temperatureSI(b, s, xm / 1000, tt)] as [number, number]);
     const c1 = curve(t), c4 = curve(t / 4), c16 = curve(4 * t);
@@ -152,5 +156,6 @@ export const mountSemiInfinite: MountFn = (el, _p, ctx) => {
     ].map(ro).join('');
   }
   showBC(); update();
-  return () => { prof.destroy(); hist.destroy(); };
+  const offTheme = onTheme(() => { COL = readColours(); update(); });
+  return () => { offTheme(); prof.destroy(); hist.destroy(); };
 };

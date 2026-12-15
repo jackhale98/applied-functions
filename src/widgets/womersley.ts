@@ -2,6 +2,7 @@
 import { kelvinFns, womersley as W } from '../numerics';
 import type { MountFn } from '../app/params';
 import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, minus, sig } from './chart';
+import { pipeScene } from './scenes';
 
 const FLUIDS: Record<string, { label: string; nu: number; rho: number }> = {
   water: { label: 'Water, 20 °C', nu: 1.0e-6, rho: 998 },
@@ -23,7 +24,8 @@ export const mountPulsatile: MountFn = (el, _p, ctx) => {
   const S = { R: P.num('R', 10), f: P.num('f', 1.2), A: P.num('A', 1000), fl: P.str('fl', 'blood') };
   let wt = Math.PI / 2, raf = 0, last = 0;
   el.innerHTML = `<div class="inst"><div class="figs">
-      <figure class="fig" data-dock="primary"><figcaption><span><b>Velocity across the pipe</b></span>${legend([['s1', 'now'], ['sm thin', 'other moments in the cycle'], ['sm dash', 'quasi-steady parabola']])}</figcaption><div style="position:relative"><svg class="chart pr" role="img" aria-label="Velocity profile across the pipe"></svg><div class="tip"></div></div></figure>
+      <figure class="fig"><figcaption><span><b>The pipe</b> · cut along its axis; arrows are the velocity now (press play below)</span></figcaption><div class="pipe"></div></figure>
+      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Velocity across the pipe</b></span>${legend([['s1', 'now'], ['sm thin', 'other moments in the cycle'], ['sm dash', 'quasi-steady parabola']])}</figcaption><div style="position:relative"><svg class="chart pr" role="img" aria-label="Velocity profile across the pipe"></svg><div class="tip"></div></div></figure>
       <p class="qnote small mute" style="margin:4px 0 0"></p><div class="timebar"><button class="play" type="button" aria-label="Play"></button><span class="small">Phase of the pressure gradient</span><span class="tval"></span></div>
       <dl class="readouts key4"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
     </div>
@@ -61,6 +63,10 @@ export const mountPulsatile: MountFn = (el, _p, ctx) => {
     pr.set({ xd: [-1, 1], yd: [-top, top], xl: 'position across the pipe, r/R', yl: `velocity (${unit})`, series: [...ghosts, ...(showQ ? [{ pts: qs, cls: 'sm dash' }] : []), { pts: now, cls: 's1' }] });
     q('.qnote').textContent = showQ ? '' : `Quasi-steady parabola off scale: its peak would be ${sig(qpk / m, 2)}× the largest velocity shown.`;
     q('.tval').textContent = `${Math.round(((wt * 180) / Math.PI) % 360)}°`;
+    { // arrows scaled by the largest speed anywhere in the cycle, so they grow and shrink as the cycle goes round
+      let um = 0; for (let k = 0; k < 16; k++) for (let i = 0; i <= 20; i++) um = Math.max(um, Math.abs(W.velocityAt(a, i / 20, (k * Math.PI) / 8)));
+      q('.pipe').innerHTML = pipeScene((s) => W.velocityAt(a, Math.abs(s), wt) / (um || 1), ((wt * 180) / Math.PI) % 360, `α = ${sig(a, 3)}`);
+    }
   }
   function update() {
     const a = alpha(), nu = FLUIDS[S.fl].nu, f = W.flowVsPoiseuille(a), pv = plug();

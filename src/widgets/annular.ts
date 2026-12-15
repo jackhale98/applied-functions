@@ -6,7 +6,8 @@
    ========================================================================== */
 import { finFns as F } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, onTheme, readColours, sig } from './chart';
+import { annularScene } from './scenes';
 import { MATERIALS } from './materials';
 
 const SPEC: Record<string, CtlSpec> = {
@@ -28,7 +29,8 @@ export const mountAnnularFin: MountFn = (el, _p, ctx) => {
   const S: St = { mat: P.str('mat', d0.mat), Di: P.num('Di', d0.Di), Do: P.num('Do', d0.Do), t: P.num('t', d0.t), h: P.num('h', d0.h), dT: P.num('dT', d0.dT), rim: P.str('rim', '0') === '1' };
   if (!MATERIALS.some((m) => m.id === S.mat)) S.mat = 'al';
   el.innerHTML = `<div class="inst"><div class="figs">
-      <figure class="fig" data-dock="primary"><figcaption><span><b>Temperature across the fin</b> (above the air)</span>${legend([['s1', 'annular fin'], ['sm dash', 'straight fin, same length']])}</figcaption><div style="position:relative"><svg class="chart pr" role="img" aria-label="Temperature excess along the fin radius"></svg><div class="tip"></div></div></figure>
+      <figure class="fig"><figcaption><span><b>The fin, seen along the tube</b> · coloured by temperature</span></figcaption><div class="scene"></div></figure>
+      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Temperature across the fin</b> (above the air)</span>${legend([['s1', 'annular fin'], ['sm dash', 'straight fin, same length']])}</figcaption><div style="position:relative"><svg class="chart pr" role="img" aria-label="Temperature excess along the fin radius"></svg><div class="tip"></div></div></figure>
       <dl class="readouts key4"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
       <figure class="fig" style="margin-top:18px"><figcaption><span><b>Efficiency against fin size</b> (this tube, thickness and h)</span>${legend([['s1', 'annular'], ['sm dash', 'straight, same length']])}</figcaption><div style="position:relative"><svg class="chart ef" role="img" aria-label="Fin efficiency against outside diameter"></svg><div class="tip"></div></div></figure>
     </div>
@@ -53,8 +55,10 @@ export const mountAnnularFin: MountFn = (el, _p, ctx) => {
   const pr = new Chart(q('.pr'), { h: 240 });
   const ef = new Chart(q('.ef'), { h: 230, hover: (D) => { if (D <= S.Di) return null; const r = F.solveAnnular(fin(D)); return { x: D, pts: [{ y: 100 * r.eta, cls: 'dot1' }], rows: [`D = ${sig(D, 3)} mm`, `<i>annular</i> ${sig(100 * r.eta, 3)} %`, `<i>straight</i> ${sig(100 * r.etaStraight, 3)} %`, `<i>q</i> ${sig(r.q * S.dT, 3)} W`] }; } }, q('.ef').nextElementSibling as HTMLElement);
 
+  let C = readColours();
   function update() {
     const f = fin(), r = F.solveAnnular(f), r1 = f.r1 * 1000, r2 = f.r2 * 1000, L = (r.r2c - f.r1);
+    q('.scene').innerHTML = annularScene({ C, r1: f.r1, r2: f.r2, theta: r.theta, thetaB: S.dT });
     const rs = Array.from({ length: 121 }, (_, i) => r1 + ((r2 - r1) * i) / 120);
     const straight = (x: number) => Math.cosh(r.m * (L - x)) / Math.cosh(r.m * L);
     pr.set({ xd: [r1, r2], yd: [0, S.dT * 1.05], xl: 'radius (mm)', yl: 'θ (K)',
@@ -81,5 +85,6 @@ export const mountAnnularFin: MountFn = (el, _p, ctx) => {
     ].map(([k, v]) => `<div class="ro"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   }
   sync(); update();
-  return () => { pr.destroy(); ef.destroy(); };
+  const offTheme = onTheme(() => { C = readColours(); update(); });
+  return () => { offTheme(); pr.destroy(); ef.destroy(); };
 };

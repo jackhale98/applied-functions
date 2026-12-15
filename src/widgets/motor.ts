@@ -4,6 +4,7 @@
    ========================================================================== */
 import { motor as Mo, osc } from '../numerics';
 import type { MountFn } from '../app/params';
+import { animate, stageScene } from './scenes';
 import { Chart, bindCtl, css, ctlHtml, type CtlSpec, legend, minus, onTheme, readColours, sig, sizeCanvas } from './chart';
 import { observeResize } from '../app/resize';
 
@@ -156,7 +157,8 @@ export const mountStepDesign: MountFn = (el, _p, ctx) => {
         <div class="c"><label for="sd-ts-n"><span>Required settling time (2 %)</span><span class="num"><input type="number" id="sd-ts-n" min="0.2" max="20" step="any"><span class="u">s</span></span></label><input type="range" id="sd-ts-r" min="0.2" max="20" step="0.1" aria-label="Settling time"></div>
         <figure class="fig"><figcaption><span><b>Drag the pole</b> into the shaded region</span>${legend([['fillb', 'meets both specs'], ['sr', 'your poles']]).replace('<line class="fillb"', '<line class="s1" style="stroke-width:8;opacity:.2"')}</figcaption>
           <svg class="splane" style="width:100%;display:block;touch-action:none;cursor:grab" role="img" aria-label="Complex plane with draggable poles"></svg></figure></div>
-      <div><figure class="fig"><figcaption><span><b>Step response</b> of the poles you placed</span>${legend([['s1', 'response'], ['sr dash', 'limits']])}</figcaption><svg class="chart st" role="img" aria-label="Step response"></svg></figure>
+      <div><figure class="fig"><figcaption><span><b>The axis</b> · a positioning stage commanded to move</span></figcaption><div class="stage"></div></figure>
+        <figure class="fig" style="margin-top:18px"><figcaption><span><b>Step response</b> of the poles you placed</span>${legend([['s1', 'response'], ['sr dash', 'limits']])}</figcaption><svg class="chart st" role="img" aria-label="Step response"></svg></figure>
         <dl class="readouts verdict"></dl></div></div>`;
   const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
   const st = new Chart(q('.st'), { h: 260 });
@@ -209,6 +211,8 @@ export const mountStepDesign: MountFn = (el, _p, ctx) => {
     ].map(ro).join('');
   }
   draw();
-  return () => { roS.disconnect(); st.destroy(); };
+  // the stage replays the response once every 3 s: 85 % of the loop for the move (over the chart's time span), then a pause on target
+  const stopAnim = animate(q('.stage'), (ph) => { const wn = Math.hypot(S.sg, S.wd), sys = { wn, zeta: -S.sg / wn }, T = Math.max(S.ts * 1.6, osc.metrics(sys).settling2 * 1.1), f = Math.min(1, ph / (2 * Math.PI) / 0.85), t = f * T; return stageScene(f === 0 ? 0 : osc.step(sys, t), fmtT(t), 1 + S.os / 100); }, 3000);
+  return () => { stopAnim(); roS.disconnect(); st.destroy(); };
 };
 export { minus };

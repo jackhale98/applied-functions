@@ -400,6 +400,35 @@ test('elastic foundation: a 98 kN wheel deflects the rail 1.55 mm; a second whee
   await expect(w.locator('.scene svg')).toBeVisible();
 });
 
+test('application pages show a drawing of the real object as well as plots', async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', (e) => { if (!/sw\.js/.test(e.message)) errors.push(e.message); });
+  const pages: [string, string][] = [
+    ['straight-fin', '.scene svg'], ['annular-fin', '.scene svg'], ['column-buckling', '.scene svg'], ['cantilever-natural-frequencies', '.scene svg'],
+    ['convective-cooling-biot', 'canvas.body'], ['semi-infinite-heating', '.scene svg'], ['weibull-life', '.scene svg'], ['step-response', '.stage svg'],
+    ['kaiser-window-filter', '.scope svg'], ['pulsatile-pipe-flow', '.pipe svg'], ['beam-deflection', '.scene svg'], ['beam-elastic-foundation', '.scene svg'],
+  ];
+  for (const [id, sel] of pages) {
+    await page.goto(`./#/t/${id}`);
+    // measured in one step: the animated drawings replace their markup many times a second
+    await expect.poll(() => page.evaluate((q) => document.querySelector(q)?.getBoundingClientRect().height ?? 0, `article[data-topic="${id}"] .widget ${sel}`), { message: id }).toBeGreaterThan(80);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('drawings follow the controls: the column bows more as the load rises; the cantilever shows the chosen mode', async ({ page }) => {
+  await page.goto('./#/t/column-buckling');
+  const w = page.locator('.widget[data-widget="buckling"]');
+  await expect(w.locator('.scene')).toContainText('largest bow');
+  const bow = async () => Number((await w.locator('.scene text').filter({ hasText: 'largest bow' }).textContent())!.match(/[\d.]+/)![0]);
+  const b0 = await bow();
+  await page.fill('#bk-P-n', '12'); await page.dispatchEvent('#bk-P-n', 'change');
+  await expect.poll(bow).toBeGreaterThan(b0 * 1.5);
+  await page.goto('./#/t/cantilever-natural-frequencies');
+  const c = page.locator('.widget[data-widget="cantilever"]');
+  await c.locator('.seg button', { hasText: '3' }).click();
+  await expect(c.locator('.scene')).toContainText('mode 3');
+});
+
 test('step design: dragging the pole updates the verdict', async ({ page, hasTouch }) => {
   await page.goto('./#/t/step-response');
   const w = page.locator('.widget[data-widget="step-design"]');

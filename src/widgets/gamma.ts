@@ -5,6 +5,7 @@
 import { gammaFns as G } from '../numerics';
 import type { MountFn } from '../app/params';
 import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { batchScene } from './scenes';
 import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
 /* ---------------- Γ explorer ---------------- */
@@ -71,7 +72,8 @@ export const mountWeibull: MountFn = (el, _p, ctx) => {
   const P = ctx.params, d0 = WP.wear;
   const S = { b: P.num('b', d0.b), eta: P.num('eta', d0.eta), t: P.num('t', d0.t) };
   el.innerHTML = `<div class="inst"><div class="figs">
-      <figure class="fig" data-dock="primary"><figcaption><span><b>Survival R(t)</b>: the fraction still working</span>${legend([['s1', 'R(t)'], ['sm dash', 'exponential with the same mean']])}</figcaption><div style="position:relative"><svg class="chart sv" role="img" aria-label="Survival curve"></svg><div class="tip"></div></div></figure>
+      <figure class="fig"><figcaption><span><b>A batch of 100 units</b> · at the mission time</span></figcaption><div class="scene"></div></figure>
+      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Survival R(t)</b>: the fraction still working</span>${legend([['s1', 'R(t)'], ['sm dash', 'exponential with the same mean']])}</figcaption><div style="position:relative"><svg class="chart sv" role="img" aria-label="Survival curve"></svg><div class="tip"></div></div></figure>
       <dl class="readouts key4"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
       <figure class="fig" style="margin-top:18px"><figcaption><span><b>Hazard rate h(t)</b>: failures per hour among survivors</span></figcaption><div style="position:relative"><svg class="chart hz" role="img" aria-label="Hazard rate"></svg><div class="tip"></div></div></figure>
     </div>
@@ -84,6 +86,7 @@ export const mountWeibull: MountFn = (el, _p, ctx) => {
   const sv = new Chart(q('.sv'), { h: 240, hover: (t) => (t >= 0 ? { x: t, rows: [`t = ${sig(t, 3)} h`, `<i>R</i> ${sig(G.weibullSurvival(t, S.b, S.eta), 4)}`] } : null) }, q('.sv').nextElementSibling as HTMLElement);
   const hz = new Chart(q('.hz'), { h: 200 }, q('.hz').nextElementSibling as HTMLElement);
   function update() {
+    q('.scene').innerHTML = batchScene(1 - Math.exp(-((S.t / S.eta) ** S.b)), `${sig(S.t, 3)} h`);
     const w = G.weibull(S.b, S.eta), T = Math.max(3 * S.eta, 1.5 * S.t), ts = Array.from({ length: 241 }, (_, i) => (T * i) / 240);
     sv.set({ xd: [0, T], yd: [0, 1.02], xl: 'time (h)', yl: 'R(t)', series: [{ pts: ts.map((t) => [t, Math.exp(-t / w.mean)] as [number, number]), cls: 'sm dash' }, { pts: ts.map((t) => [t, G.weibullSurvival(t, S.b, S.eta)] as [number, number]), cls: 's1' }],
       dots: [{ x: S.t, y: G.weibullSurvival(S.t, S.b, S.eta), cls: 'dotr' }], vlines: [{ x: w.b10, cls: 'cross' }] });

@@ -7,6 +7,7 @@
 import { kaiserFns as K } from '../numerics';
 import type { MountFn } from '../app/params';
 import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { scopeScene } from './scenes';
 
 const SPEC: Record<string, CtlSpec> = {
   fs: { key: 'fs', label: 'Sample rate', unit: 'Hz', min: 10, max: 1e6, log: true },
@@ -26,7 +27,8 @@ export const mountKaiserFilter: MountFn = (el, _p, ctx) => {
   const P = ctx.params, d0 = PRESETS.vib;
   const S: St = { fs: P.num('fs', d0.fs), fp: P.num('fp', d0.fp), fst: P.num('fst', d0.fst), A: P.num('A', d0.A), margin: P.str('mg', '0') === '1' };
   el.innerHTML = `<div class="inst"><div class="figs">
-      <figure class="fig" data-dock="primary"><figcaption><span><b>Frequency response</b> (dB)</span>${legend([['s1', 'designed filter'], ['sr dash', 'specification']])}</figcaption><div style="position:relative"><svg class="chart fr" role="img" aria-label="Magnitude response of the designed filter in decibels"></svg><div class="tip"></div></div></figure>
+      <figure class="fig"><figcaption><span><b>The signal</b> · a wanted tone with interference above the stop band, before and after the filter</span></figcaption><div class="scope"></div></figure>
+      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Frequency response</b> (dB)</span>${legend([['s1', 'designed filter'], ['sr dash', 'specification']])}</figcaption><div style="position:relative"><svg class="chart fr" role="img" aria-label="Magnitude response of the designed filter in decibels"></svg><div class="tip"></div></div></figure>
       <dl class="readouts key4"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
       <figure class="fig" style="margin-top:18px"><figcaption><span><b>Kaiser window and impulse response</b></span>${legend([['sm', 'window w[n]'], ['s1', 'taps h[n] (scaled to peak 1)']])}</figcaption><div style="position:relative"><svg class="chart wn" role="img" aria-label="Kaiser window and the filter taps"></svg><div class="tip"></div></div></figure>
     </div>
@@ -56,6 +58,12 @@ export const mountKaiserFilter: MountFn = (el, _p, ctx) => {
     const Mneed = K.kaiserOrder(Ad, ws - wp), M = Math.min(MMAX, Mneed); // past MMAX the page would stall; the readouts say so
     const d = (cur = K.designLowpass(wp, ws, S.A, { beta: K.kaiserBeta(Ad), M }));
     const m = K.measure(d), floor = -Math.max(S.A + 40, 80);
+    { // a wanted tone at half the pass-band edge plus interference in the middle of the stop band, filtered sample by sample
+      const fw = fp / 2, fi = (fst + nyq) / 2, nShow = Math.max(80, Math.min(600, Math.ceil((3 * S.fs) / fw))), N = M + nShow;
+      const x = Array.from({ length: N }, (_, n) => Math.sin((2 * Math.PI * fw * n) / S.fs) + 0.8 * Math.sin((2 * Math.PI * fi * n) / S.fs + 0.7));
+      const y = x.map((_, n) => { let acc = 0; for (let k = 0; k <= M && k <= n; k++) acc += d.h[k] * x[n - k]; return acc; });
+      q('.scope').innerHTML = scopeScene(x.slice(M), y.slice(M), S.fs, `tone ${fmtHz(fw)}, interference ${fmtHz(fi)}`);
+    }
     const N = Math.min(4000, Math.max(800, 8 * M)), fs = Array.from({ length: N + 1 }, (_, i) => (nyq * i) / N);
     fr.set({ xd: [0, nyq], yd: [floor, 5], xl: 'frequency (Hz)', yl: 'dB',
       series: [{ pts: fs.map((f) => [f, Math.max(floor, 20 * Math.log10(Math.max(Math.abs(K.amplitude(d.h, (2 * Math.PI * f) / S.fs)), 1e-300)))] as [number, number]), cls: 's1' },

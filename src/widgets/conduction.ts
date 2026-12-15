@@ -72,7 +72,7 @@ export function interp(arr: Float64Array, rho: number): number {
 }
 
 /* ---------- drawing ---------- */
-function drawSection(ctx: CanvasRenderingContext2D, C_: Colours, g: G, prof: Float64Array, hot: boolean, x0: number, y0: number, w: number, h: number, dpr: number) {
+export function drawSection(ctx: CanvasRenderingContext2D, C_: Colours, g: G, prof: Float64Array, hot: boolean, x0: number, y0: number, w: number, h: number, dpr: number) {
   const img = ctx.getImageData(x0, y0, w, h), d = img.data;
   const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 3 * dpr;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {

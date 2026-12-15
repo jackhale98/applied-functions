@@ -6,7 +6,8 @@
    ========================================================================== */
 import { besselJ, biotFns as Bt, conduction as Cd } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, fT, fTime, legend, sig } from './chart';
+import { Chart, bindCtl, css, ctlHtml, type CtlSpec, fT, fTime, legend, onTheme, readColours, sig, sizeCanvas } from './chart';
+import { drawSection, NR } from './conduction';
 import { MATERIALS } from './materials';
 
 type G = Cd.Geometry;
@@ -40,7 +41,8 @@ export const mountBiotCooling: MountFn = (el, props, ctx) => {
   const profFig = `<figure class="fig"${focusLumped ? '' : ' data-dock="primary"'}><figcaption><span><b>Temperature through the body</b> at t</span>${legend([['s1', 'surface coefficient h'], ['sm dash', 'surface held at T<sub>∞</sub>'], ['sr dash', 'lumped']])}</figcaption><div style="position:relative"><svg class="chart prof" role="img" aria-label="Temperature profile"></svg><div class="tip"></div></div></figure>`;
   const histFig = `<figure class="fig"${focusLumped ? ' data-dock="primary"' : ''}><figcaption><span><b>Temperature against time</b></span>${legend([['s1', 'centre'], ['s2', 'surface'], ['s3', 'mean'], ['sr dash', 'lumped']])}</figcaption><div style="position:relative"><svg class="chart hist" role="img" aria-label="Centre, surface, mean and lumped temperature against time"></svg><div class="tip"></div></div></figure>`;
   el.innerHTML = `<div class="inst"><div class="figs">
-      ${focusLumped ? histFig : profFig}
+      <figure class="fig"><figcaption><span><b>The body at time t</b> · in the fluid; colour runs from the fluid temperature to the starting one</span></figcaption><canvas class="body" role="img" aria-label="Section through the body coloured by temperature, surrounded by the cooling fluid" style="width:100%;max-width:460px;display:block;margin:0 auto"></canvas></figure>
+      <div style="margin-top:18px">${focusLumped ? histFig : profFig}</div>
       <dl class="readouts key4"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
       <div style="margin-top:18px">${focusLumped ? profFig : histFig}</div>
     </div>
@@ -72,8 +74,42 @@ export const mountBiotCooling: MountFn = (el, props, ctx) => {
   } }, q('.hist').nextElementSibling as HTMLElement);
   function cur() { const m = mat(), a = m.k / (m.rho * m.cp), Lm = S.L / 1000; return { m, a, Lm, Bi: (S.h * Lm) / m.k }; }
 
+  /* the body itself: a section coloured by temperature, the fluid around it, arrows for the heat leaving the surface */
+  const bodyCv = q<HTMLCanvasElement>('.body');
+  let COL = readColours(), body: { prof: Float64Array; hot: boolean; tc: number; ts: number } | null = null;
+  function paintBody() {
+    const w = bodyCv.clientWidth; if (!w || !body) return;
+    const z = sizeCanvas(bodyCv, w / 1.6); if (!z) return;
+    const { ctx, dpr, h } = z, W = w * dpr, H = h * dpr;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = css(COL.bg); ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = `rgba(${COL.blue.join(',')},0.10)`; ctx.fillRect(0, 0, W, H); // the fluid
+    const s = Math.round(Math.min(H * 0.74, W * 0.48)), x0 = Math.round(W * 0.06), y0 = Math.round((H - s) / 2);
+    drawSection(ctx, COL, S.g, body.prof, body.hot, x0, y0, s, s, dpr);
+    // heat leaving (or entering) the surface: arrows with length ∝ the surface excess temperature
+    const cx = x0 + s / 2, cy = y0 + s / 2, R0 = s / 2 - 3 * dpr, len = (14 + 26 * Math.abs(body.prof[NR - 1])) * dpr, out = body.hot;
+    ctx.strokeStyle = ctx.fillStyle = css(out ? COL.red : COL.blue); ctx.lineWidth = 1.6 * dpr;
+    const dirs = S.g === 'slab' ? [0, Math.PI].flatMap((a) => [-0.3, 0, 0.3].map((dy) => ({ a, dy }))) : Array.from({ length: 10 }, (_, i) => ({ a: (i * 2 * Math.PI) / 10, dy: 0 }));
+    for (const { a, dy } of dirs) {
+      const ux = Math.cos(a), uy = Math.sin(a), bx = S.g === 'slab' ? cx + ux * R0 : cx + ux * R0, by = S.g === 'slab' ? cy + dy * s : cy + uy * R0;
+      const sx = bx + ux * 4 * dpr, sy = by + uy * 4 * dpr, ex = sx + ux * len, ey = sy + uy * len;
+      const [tx, ty, fx, fy] = out ? [ex, ey, sx, sy] : [sx, sy, ex, ey];
+      ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(tx, ty); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx - (ux * 7 - uy * 4) * dpr * (out ? 1 : -1), ty - (uy * 7 + ux * 4) * dpr * (out ? 1 : -1)); ctx.lineTo(tx - (ux * 7 + uy * 4) * dpr * (out ? 1 : -1), ty - (uy * 7 - ux * 4) * dpr * (out ? 1 : -1)); ctx.closePath(); ctx.fill();
+    }
+    // labels
+    const lx = x0 + s + 40 * dpr; let ly = y0 + 18 * dpr;
+    const line = (k: string, v: string, col = COL.ink) => { ctx.fillStyle = css(COL.mute); ctx.font = `${13 * dpr}px "IBM Plex Sans", sans-serif`; ctx.fillText(k, lx, ly); ctx.fillStyle = css(col); ctx.font = `600 ${17 * dpr}px "IBM Plex Sans", sans-serif`; ctx.fillText(v, lx, ly + 20 * dpr); ly += 50 * dpr; };
+    ctx.textAlign = 'start';
+    line(S.g === 'slab' ? 'mid-plane' : 'centre', `${fT(body.tc)} °C`);
+    line('surface', `${fT(body.ts)} °C`);
+    line('fluid', `${fT(S.Tf)} °C`, COL.blue);
+    ctx.fillStyle = css(COL.mute); ctx.font = `${13 * dpr}px "IBM Plex Sans", sans-serif`; ctx.fillText(`after ${fTime(S.t)}`, lx, ly);
+  }
   function update() {
     const { m, a, Lm, Bi } = cur(), g = S.g, Fo = (a * S.t) / (Lm * Lm), dT = S.Ti - S.Tf, T = (th: number) => S.Tf + dT * th;
+    body = { prof: Float64Array.from({ length: NR }, (_, i) => Bt.biotTheta(g, Bi, i / (NR - 1), Fo)), hot: dT >= 0, tc: T(Bt.biotTheta(g, Bi, 0, Fo)), ts: T(Bt.biotTheta(g, Bi, 1, Fo)) };
+    paintBody();
     // profile at t: convective, fixed-surface limit, lumped (uniform)
     const rs = Array.from({ length: 121 }, (_, i) => i / 120);
     const NI = Cd.termsForTolerance(g, Fo, 1e-10);
@@ -118,7 +154,9 @@ export const mountBiotCooling: MountFn = (el, props, ctx) => {
     ].map(ro).join('');
   }
   syncSel(); update();
-  return () => { prof.destroy(); hist.destroy(); };
+  const offTheme = onTheme(() => { COL = readColours(); paintBody(); });
+  const roB = new ResizeObserver(() => requestAnimationFrame(paintBody)); roB.observe(bodyCv);
+  return () => { offTheme(); roB.disconnect(); prof.destroy(); hist.destroy(); };
 };
 
 /* ---------------- Eigenvalue explorer ---------------- */
