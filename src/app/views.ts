@@ -54,8 +54,8 @@ export function homeView(lib: Library): string {
       </div>
       <div class="tries" aria-label="Example searches">${tries.map((t) => `<button type="button" data-try="${esc(t)}">${esc(t)}</button>`).join('')}</div>
     </div>
-    <figure class="heroFig" id="heroFig"><div class="heroTabs" role="group" aria-label="Examples from different fields"></div><canvas id="heroCanvas" role="img"></canvas>
-      <figcaption></figcaption></figure>
+    <figure class="heroFig"><div class="heroGrid" id="heroGrid"></div>
+      <figcaption>Four problems, four kinds of function, each drawn by the code of its own page.</figcaption></figure>
   </section>
   <ul class="stats" aria-label="What is here">
     <li><b>${liveApps.length}</b><span>problems you can work</span></li>

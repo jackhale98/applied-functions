@@ -6,28 +6,43 @@
      vibration  — a drum's first modes, Bessel J_m(j r) cos mθ (membrane.ts)
      light      — a rainbow with supernumerary arcs, Airy's Ai² (rainbow.ts)
      magnetism  — the field of a current loop, from elliptic integrals (elliptic.ts)
-   Tabs switch scenes; it advances by itself every few seconds while visible,
-   unless the reader prefers reduced motion or has picked a scene.
+   All four are shown at once, as a compact 2 × 2 grid of links.
    ========================================================================== */
 import { airyFns as A, ellip as EL, membraneFns as MB, rainbowFns as RB } from '../numerics';
 import { observeResize } from '../app/resize';
 import { css, onTheme, readColours, sizeCanvas } from './chart';
-import { heroFigure } from './conduction';
+import { drawSection, profile, refN } from './conduction';
+import { conduction as CD } from '../numerics';
 
-interface Scene { id: string; tab: string; caption: string; href: string; aria: string; draw?: (cv: HTMLCanvasElement) => void; mount?: (cv: HTMLCanvasElement) => () => void }
 
 const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const label = (ctx: CanvasRenderingContext2D, s: string, x: number, y: number, dpr: number, col: string) => {
-  ctx.fillStyle = col; ctx.font = `${13 * dpr}px "IBM Plex Sans", sans-serif`; ctx.textAlign = 'center'; ctx.fillText(s, x, y);
+  ctx.fillStyle = col; ctx.font = `${11 * dpr}px "IBM Plex Sans", sans-serif`; ctx.textAlign = 'center'; ctx.fillText(s, x, y);
 };
+
+/* ---- heat: a wall, a cylinder and a sphere cooling, at the same Fourier number ---- */
+let heatProfs: Float64Array[] | null = null;
+function drawHeat(cv: HTMLCanvasElement) {
+  const z = sizeCanvas(cv, cv.clientWidth / ASPECT); if (!z) return;
+  const Cs = readColours(), { ctx, dpr } = z, W = cv.width, H = cv.height;
+  const Fo = 0.08;
+  heatProfs ??= CD.GEOMETRIES.map((g) => profile(g, Fo, refN(g, Fo)));
+  ctx.clearRect(0, 0, W, H);
+  const cell = Math.floor(W / 3), size = Math.min(cell - 8 * dpr, H - 24 * dpr);
+  CD.GEOMETRIES.forEach((g, i) => {
+    const x = Math.round(i * cell + (cell - size) / 2), y = Math.round(4 * dpr);
+    drawSection(ctx, Cs, g, heatProfs![i], true, x, y, Math.round(size), Math.round(size), dpr);
+    label(ctx, ['wall', 'cylinder', 'sphere'][i], x + size / 2, y + size + 16 * dpr, dpr, css(Cs.mute));
+  });
+}
 
 /* ---- vibration: three drum modes, coloured up/down ---- */
 function drawDrum(cv: HTMLCanvasElement) {
-  const z = sizeCanvas(cv, cv.clientWidth / 2.4); if (!z) return;
+  const z = sizeCanvas(cv, cv.clientWidth / ASPECT); if (!z) return;
   const Cs = readColours(), { ctx, dpr } = z, W = cv.width, H = cv.height;
   ctx.clearRect(0, 0, W, H);
   const ms = MB.modes(12), pick = [ms.find((m) => m.n === 0 && m.m === 1)!, ms.find((m) => m.n === 1 && m.m === 1)!, ms.find((m) => m.n === 2 && m.m === 1)!];
-  const cell = Math.floor(W / 3), size = Math.min(cell - 16 * dpr, H - 30 * dpr), R = size / 2;
+  const cell = Math.floor(W / 3), size = Math.min(cell - 8 * dpr, H - 24 * dpr), R = size / 2;
   pick.forEach((md, i) => {
     const cx = i * cell + cell / 2, cy = 4 * dpr + R, n = Math.round(size), img = ctx.createImageData(n, n);
     for (let py = 0; py < n; py++) for (let px = 0; px < n; px++) {
@@ -39,7 +54,7 @@ function drawDrum(cv: HTMLCanvasElement) {
     }
     ctx.putImageData(img, Math.round(cx - n / 2), Math.round(cy - n / 2));
     ctx.strokeStyle = css(Cs.ink); ctx.lineWidth = 1.2 * dpr; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.stroke();
-    label(ctx, md.n === 0 ? `(${md.n}, ${md.m}) · f₀₁` : `(${md.n}, ${md.m}) · ${md.ratio.toFixed(2)} f₀₁`, cx, cy + R + 20 * dpr, dpr, css(Cs.mute));
+    label(ctx, md.n === 0 ? 'f₀₁' : `${md.ratio.toFixed(2)} f₀₁`, cx, cy + R + 16 * dpr, dpr, css(Cs.mute));
   });
 }
 
@@ -68,10 +83,10 @@ function bowColours() {
   return bowCache;
 }
 function drawBow(cv: HTMLCanvasElement) {
-  const z = sizeCanvas(cv, cv.clientWidth / 2.4); if (!z) return;
+  const z = sizeCanvas(cv, cv.clientWidth / ASPECT); if (!z) return;
   const { ctx } = z, W = cv.width, H = cv.height, Cs = readColours(), dark = Cs.bg[0] + Cs.bg[1] + Cs.bg[2] < 384;
   const { rho, rgb } = bowColours(), img = ctx.createImageData(W, H);
-  const pxDeg = H / 30, cx = W / 2, cy = H + 18 * pxDeg; // antisolar point 18° below the bottom edge
+  const pxDeg = H / 12, cx = W / 2, cy = H + 31 * pxDeg; // antisolar point 27° below the bottom edge: the top of the bow fills the tile
   const s0 = dark ? [0.03, 0.05, 0.09] : [0.33, 0.41, 0.53], s1 = dark ? [0.015, 0.02, 0.04] : [0.2, 0.25, 0.33];
   for (let py = 0; py < H; py++) {
     const t = py / H;
@@ -90,10 +105,10 @@ function drawBow(cv: HTMLCanvasElement) {
 
 /* ---- magnetism: |B| around a current loop, with field lines ---- */
 function drawCoil(cv: HTMLCanvasElement) {
-  const z = sizeCanvas(cv, cv.clientWidth / 2.4); if (!z) return;
+  const z = sizeCanvas(cv, cv.clientWidth / ASPECT); if (!z) return;
   const Cs = readColours(), { ctx, dpr } = z, W = cv.width, H = cv.height;
   // a section through the loop axis: horizontal = radius ρ (−ρ on the left), vertical = z; loop radius 1 at (±1, 0)
-  const xr = 2.4, zr = xr / (W / H); // half-widths in loop radii
+  const xr = 2.2, zr = xr / (W / H); // half-widths in loop radii
   const toX = (rho: number) => W / 2 + (rho / xr) * (W / 2), toY = (zz: number) => H / 2 - (zz / zr) * (H / 2);
   const B = (rho: number, zz: number) => { const s = Math.sign(rho) || 1, f = EL.loopField(1, 1, Math.max(1e-6, Math.abs(rho)), zz); return { Br: s * f.Br, Bz: f.Bz }; };
   const nx = Math.round(W / (1.5 * dpr)), ny = Math.round(H / (1.5 * dpr)), img = ctx.createImageData(nx, ny);
@@ -122,35 +137,24 @@ function drawCoil(cv: HTMLCanvasElement) {
   }
   ctx.globalAlpha = 1;
   // the wire, cut in two places
-  for (const s of [-1, 1]) { ctx.fillStyle = css(Cs.red); ctx.beginPath(); ctx.arc(toX(s), toY(0), 5 * dpr, 0, 2 * Math.PI); ctx.fill(); }
-  label(ctx, 'current out', toX(-1), toY(0) + 30 * dpr, dpr, css(Cs.ink)); label(ctx, 'current in', toX(1), toY(0) + 30 * dpr, dpr, css(Cs.ink));
+  for (const s of [-1, 1]) { ctx.fillStyle = css(Cs.red); ctx.beginPath(); ctx.arc(toX(s), toY(0), 4 * dpr, 0, 2 * Math.PI); ctx.fill(); }
 }
 
-const SCENES: Scene[] = [
-  { id: 'heat', tab: 'Heat', href: '#/t/cylinder-conduction', aria: 'Wall, cylinder and sphere cross-sections coloured by temperature during cooling', caption: 'One equation, three shapes: a wall, a cylinder and a sphere cooling, at the same Fourier number. Cosines, Bessel J<sub>0</sub> and sin x/x.', mount: heroFigure },
-  { id: 'vibration', tab: 'Vibration', href: '#/t/membrane-vibration', aria: 'The first three vibration modes of a drum, coloured up and down', caption: 'A drum’s first three modes: Bessel J<sub>0</sub>, J<sub>1</sub> and J<sub>2</sub> across the radius, and why a drum is not in tune.', draw: drawDrum },
-  { id: 'light', tab: 'Light', href: '#/t/rainbow', aria: 'A rainbow with supernumerary arcs inside it', caption: 'A rainbow from drops 0.15 mm in radius, with faint supernumerary arcs inside: Airy’s Ai² for each colour.', draw: drawBow },
-  { id: 'magnetism', tab: 'Magnetism', href: '#/t/current-loop-field', aria: 'The magnetic field of a current loop, with field lines', caption: 'The field of a single current loop, in section: elliptic integrals K and E give it everywhere, not just on the axis.', draw: drawCoil },
+const ASPECT = 2.1;
+interface Tile { tab: string; sub: string; href: string; aria: string; draw: (cv: HTMLCanvasElement) => void }
+const TILES: Tile[] = [
+  { tab: 'Heat', sub: 'cooling: cos, J₀, sin x/x', href: '#/t/cylinder-conduction', aria: 'Wall, cylinder and sphere cross-sections coloured by temperature during cooling', draw: drawHeat },
+  { tab: 'Vibration', sub: 'drum: J₀, J₁, J₂', href: '#/t/membrane-vibration', aria: 'The first three vibration modes of a drum, coloured up and down', draw: drawDrum },
+  { tab: 'Light', sub: 'rainbow: Airy Ai²', href: '#/t/rainbow', aria: 'A rainbow with supernumerary arcs inside it', draw: drawBow },
+  { tab: 'Magnetism', sub: 'coil field: K and E', href: '#/t/current-loop-field', aria: 'The magnetic field of a current loop, with field lines', draw: drawCoil },
 ];
 
-/** Builds the showcase inside `fig` (a figure with a canvas and a caption). Returns a cleanup function. */
-export function heroShowcase(fig: HTMLElement): () => void {
-  const cv = fig.querySelector('canvas') as HTMLCanvasElement, cap = fig.querySelector('figcaption') as HTMLElement, tabs = fig.querySelector('.heroTabs') as HTMLElement;
-  let idx = new Date().getDate() % SCENES.length, unmount: (() => void) | null = null, auto = !matchMedia('(prefers-reduced-motion: reduce)').matches, timer = 0, visible = true;
-  tabs.innerHTML = SCENES.map((s, i) => `<button type="button" data-i="${i}" aria-pressed="false">${s.tab}</button>`).join('');
-  const show = (i: number) => {
-    idx = i; unmount?.(); unmount = null;
-    const s = SCENES[i];
-    cv.setAttribute('aria-label', s.aria);
-    cap.innerHTML = `${s.caption} <a href="${s.href}">Open the page →</a>`;
-    tabs.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
-    if (s.mount) unmount = s.mount(cv);
-    else { const draw = () => s.draw!(cv); draw(); const ro = observeResize(cv, draw), off = onTheme(draw); unmount = () => { ro.disconnect(); off(); }; }
-  };
-  tabs.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; auto = false; show(+b.dataset.i!); });
-  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
-  io.observe(fig);
-  timer = window.setInterval(() => { if (auto && visible && document.visibilityState === 'visible') show((idx + 1) % SCENES.length); }, 7000);
-  show(idx);
-  return () => { clearInterval(timer); io.disconnect(); unmount?.(); };
+/** Builds the four-panel showcase inside `grid`. Returns a cleanup function. */
+export function heroShowcase(grid: HTMLElement): () => void {
+  grid.innerHTML = TILES.map((t) => `<a class="heroTile" href="${t.href}"><canvas role="img" aria-label="${t.aria}"></canvas><span><b>${t.tab}</b> · ${t.sub}</span></a>`).join('');
+  const cvs = [...grid.querySelectorAll('canvas')] as HTMLCanvasElement[];
+  const drawAll = () => cvs.forEach((cv, i) => TILES[i].draw(cv));
+  drawAll();
+  const ro = observeResize(grid, drawAll), off = onTheme(drawAll);
+  return () => { ro.disconnect(); off(); };
 }

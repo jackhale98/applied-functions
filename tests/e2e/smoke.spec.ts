@@ -475,15 +475,16 @@ test('a control being used stays put when readouts above it change height (Safar
   }
 });
 
-test('home: the showcase switches between fields, and the self-buckling and rainbow sliders change the readouts', async ({ page }) => {
+test('home: the showcase shows four fields at once, compactly, and the self-buckling and rainbow sliders change the readouts', async ({ page }) => {
   await page.goto('./#/');
-  const tabs = page.locator('#heroFig .heroTabs button');
-  await expect(tabs).toHaveCount(4);
-  for (const [t, href] of [['Vibration', 'membrane-vibration'], ['Light', 'rainbow'], ['Magnetism', 'current-loop-field'], ['Heat', 'cylinder-conduction']]) {
-    await tabs.filter({ hasText: t }).click();
-    await expect(page.locator('#heroFig figcaption a')).toHaveAttribute('href', new RegExp(href));
-    await expect(tabs.filter({ hasText: t })).toHaveAttribute('aria-pressed', 'true');
+  const tiles = page.locator('#heroGrid .heroTile');
+  await expect(tiles).toHaveCount(4);
+  for (const [i, href] of [[0, 'cylinder-conduction'], [1, 'membrane-vibration'], [2, 'rainbow'], [3, 'current-loop-field']] as [number, string][]) {
+    await expect(tiles.nth(i)).toHaveAttribute('href', new RegExp(href));
+    await expect.poll(() => tiles.nth(i).locator('canvas').evaluate((c: HTMLCanvasElement) => c.width)).toBeGreaterThan(50); // drawn
   }
+  const g = (await page.locator('#heroGrid').boundingBox())!, vp = page.viewportSize()!;
+  expect(g.height).toBeLessThan(vp.width < 600 ? 0.45 * vp.height : 400); // all four at once, without a long page
   await expect(page.locator('.tiles a[href*="lambert-w"] path').first()).toHaveAttribute('d', /L/);
   await page.goto('./#/t/self-buckling-column');
   const h = page.locator('.widget[data-widget="self-buckling"]');
