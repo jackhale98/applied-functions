@@ -463,6 +463,27 @@ test('pipe friction, diode, well and needle probe: worked numbers on the pages',
   await expect(n.locator('.key4 dd').nth(1)).toContainText('+30 %');
 });
 
+test('phone sliders: a tap on the track sets the value, a sideways drag moves it, a vertical drag scrolls and leaves it alone', async ({ page, context, hasTouch, browserName }) => {
+  test.skip(!hasTouch || browserName !== 'chromium', 'touch dispatch through CDP (Chromium phone profile)');
+  await page.goto('./#/t/theis-well');
+  const r = page.locator('#tw-Q-r'); await r.scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, -100));
+  const cdp = await context.newCDPSession(page);
+  const touch = async (pts: { x: number; y: number }[]) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pts[0]] });
+    for (const q of pts.slice(1)) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [q] }); await page.waitForTimeout(16); }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(200);
+  };
+  const b = (await r.boundingBox())!, y = b.y + b.height / 2;
+  await touch([{ x: b.x + b.width * 0.15, y }]);
+  expect(+(await r.inputValue())).toBeLessThan(200);
+  await touch(Array.from({ length: 10 }, (_, i) => ({ x: b.x + b.width * (0.15 + i * 0.07), y })));
+  expect(+(await r.inputValue())).toBeGreaterThan(700);
+  const v = await r.inputValue(), sy = await page.evaluate(() => scrollY), b2 = (await r.boundingBox())!;
+  await touch(Array.from({ length: 10 }, (_, i) => ({ x: b2.x + b2.width * 0.3, y: b2.y + b2.height / 2 - i * 25 })));
+  expect(await r.inputValue()).toBe(v);
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(sy + 100);
+});
+
 test('a control being used stays put when readouts above it change height (Safari has no scroll anchoring)', async ({ page }) => {
   await page.addInitScript(() => { const st = document.createElement('style'); st.textContent = '*{overflow-anchor:none !important}'; document.addEventListener('DOMContentLoaded', () => document.head.appendChild(st)); });
   await page.goto('./#/t/theis-well');

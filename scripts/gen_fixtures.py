@@ -401,3 +401,24 @@ mp.mp.dps = 40
 with open("src/numerics/__fixtures__/reference.json", "w") as f_:
     json.dump(out, f_)
 print("legendre fixtures")
+
+# ---- Chebyshev polynomials T_n, U_n at 50 digits, inside and outside [-1, 1] ----
+mp.mp.dps = 50
+cb = {"T": [], "U": []}
+for n in [0, 1, 2, 3, 5, 8, 13, 50, 200, 1000]:
+    for x in [-1, -0.999999, -0.5, 0, 0.3, 0.9, 0.999999, 1, 1.0001, 1.5, 3, -2.5, 10]:
+        X = mp.mpf(x)
+        # closed forms at 50 digits (DLMF 18.5.1-18.5.2): cos(n acos x), cosh(n acosh|x|); U from sin((n+1)t)/sin t
+        if abs(X) <= 1:
+            th = mp.acos(X); t = mp.cos(n * th)
+            u = (n + 1) * (1 if X > 0 or n % 2 == 0 else -1) if abs(X) == 1 else mp.sin((n + 1) * th) / mp.sin(th)
+            cb["U"].append([n, x, float(u)])
+        else:
+            t = mp.cosh(n * mp.acosh(abs(X))) * (-1 if (X < 0 and n % 2) else 1)
+        if abs(t) < mp.mpf('1e300'):
+            cb["T"].append([n, x, float(t)])
+out["chebyshev"] = cb
+mp.mp.dps = 40
+with open("src/numerics/__fixtures__/reference.json", "w") as f_:
+    json.dump(out, f_)
+print("chebyshev fixtures")
