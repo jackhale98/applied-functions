@@ -29,3 +29,7 @@ export * as lambertFns from './lambertw';
 export * as expintFns from './expint';
 export * as colebrookFns from './colebrook';
 export * as diodeFns from './diode';
+export * as airyFns from './airy';
+export * as rainbowFns from './rainbow';
+export * as heavyColumnFns from './heavyColumn';
+export * as quantumWellFns from './quantumWell';

@@ -340,3 +340,38 @@ mp.mp.dps = 40
 with open("src/numerics/__fixtures__/reference.json", "w") as f_:
     json.dump(out, f_)
 print("colebrook/diode fixtures", len(cb), len(dd))
+
+# ---- Airy functions (DLMF ch. 9) at 50 digits; scaled forms for x > 0; zeros; Greenhill's J_{-1/3} root ----
+mp.mp.dps = 50
+ay = {"vals": [], "scaled": [], "zeros": {}}
+XS = [-2800, -1000, -300, -100, -50.5, -20, -11.3, -10, -7.25, -5, -4.0879, -3, -2.338, -2.0001, -2, -1.9999, -1.5, -1, -0.5, -1e-5, 0, 1e-5, 0.3, 0.5, 0.9999, 1, 1.0001, 1.5, 2, 3, 4.5, 6, 9.9999, 10, 10.0001, 15, 25, 50, 100, 103]
+for x in XS:
+    X = mp.mpf(x)
+    ay["vals"].append([x, float(mp.airyai(X)), float(mp.airyai(X, 1)), float(mp.airybi(X)), float(mp.airybi(X, 1))])
+for x in [0.5, 1, 1.0001, 2, 5, 10, 10.0001, 30, 100, 104, 200, 1000, 1e4, 1e5]:
+    X = mp.mpf(x); Z = mp.mpf(2) / 3 * X ** mp.mpf(1.5)
+    ay["scaled"].append([x, float(mp.airyai(X) * mp.exp(Z)), float(mp.airyai(X, 1) * mp.exp(Z)), float(mp.airybi(X) * mp.exp(-Z)), float(mp.airybi(X, 1) * mp.exp(-Z))])
+ay["zeros"]["ai"] = [float(mp.airyaizero(k)) for k in range(1, 21)] + [float(mp.airyaizero(100)), float(mp.airyaizero(1000))]
+ay["zeros"]["aip"] = [float(mp.airyaizero(k, 1)) for k in range(1, 21)] + [float(mp.airyaizero(100, 1)), float(mp.airyaizero(1000, 1))]
+ay["zeros"]["bi"] = [float(mp.airybizero(k)) for k in range(1, 21)] + [float(mp.airybizero(100)), float(mp.airybizero(1000))]
+# random oscillatory points, for an error measured against the local amplitude M(x) = sqrt(Ai² + Bi²)
+import random
+random.seed(9)
+ay["rand"] = []
+for _ in range(300):
+    x = -10 ** random.uniform(-1, 3.4)
+    X = mp.mpf(x)
+    ay["rand"].append([x, float(mp.airyai(X)), float(mp.airyai(X, 1)), float(mp.airybi(X)), float(mp.airybi(X, 1))])
+for _ in range(200):
+    x = 10 ** random.uniform(-1, 2.3)
+    X = mp.mpf(x); Z = mp.mpf(2) / 3 * X ** mp.mpf(1.5)
+    ay["rand"].append([x, float(mp.airyai(X) * mp.exp(Z)), float(mp.airyai(X, 1) * mp.exp(Z)), float(mp.airybi(X) * mp.exp(-Z)), float(mp.airybi(X, 1) * mp.exp(-Z))])
+# Greenhill's heavy column: first zero of J_{-1/3}, and y with (2/3) y^{3/2} = j
+j = mp.findroot(lambda t: mp.besselj(mp.mpf(-1) / 3, t), 1.87)
+yg = (mp.mpf(3) / 2 * j) ** (mp.mpf(2) / 3)
+ay["greenhill"] = [float(j), float(yg), float(yg ** 3)]
+out["airy"] = ay
+mp.mp.dps = 40
+with open("src/numerics/__fixtures__/reference.json", "w") as f_:
+    json.dump(out, f_)
+print("airy fixtures", float(yg), float(yg ** 3))

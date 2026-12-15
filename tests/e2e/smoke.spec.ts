@@ -57,7 +57,7 @@ test('domain page filters by geometry', async ({ page }) => {
 });
 
 test('every live page renders math and mounts its widgets', async ({ page }) => {
-  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies', 'beam-equation', 'hyperbolic-functions', 'straight-fin', 'modified-bessel', 'annular-fin', 'kaiser-window-filter', 'gamma-function', 'weibull-life', 'column-buckling', 'membrane-vibration', 'bessel-y', 'beam-deflection', 'beam-elastic-foundation', 'lambert-w', 'exponential-integral', 'colebrook-friction', 'diode-resistor', 'theis-well', 'needle-probe']) {
+  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies', 'beam-equation', 'hyperbolic-functions', 'straight-fin', 'modified-bessel', 'annular-fin', 'kaiser-window-filter', 'gamma-function', 'weibull-life', 'column-buckling', 'membrane-vibration', 'bessel-y', 'beam-deflection', 'beam-elastic-foundation', 'lambert-w', 'exponential-integral', 'colebrook-friction', 'diode-resistor', 'theis-well', 'needle-probe', 'airy-functions', 'rainbow', 'self-buckling-column', 'quantum-linear-well']) {
     await page.goto(`./#/t/${id}`);
     await expect(page.locator(`article[data-topic="${id}"] .katex`).first(), `${id} renders math`).toBeVisible(); // this page's article, not the previous one
     await expect(page.locator('.widget-loading')).toHaveCount(0);
@@ -298,7 +298,7 @@ test('header: the full name fits beside the icon buttons, and search opens as a 
 test('home: stats, new pages and problem areas link to live pages', async ({ page }) => {
   await page.goto('./#/');
   await expect(page.locator('.stats li').first()).toContainText('problems you can work');
-  await expect(page.locator('.tiles.recent a').first()).toHaveAttribute('href', /needle-probe/);
+  await expect(page.locator('.tiles.recent a').first()).toHaveAttribute('href', /rainbow/);
   await page.locator('.areas2 a', { hasText: 'Straight fin' }).click();
   await expect(page.locator('.widget[data-widget="straight-fin"]')).toBeVisible();
 });
@@ -406,7 +406,7 @@ test('application pages show a drawing of the real object as well as plots', asy
     ['straight-fin', '.scene svg'], ['annular-fin', '.scene svg'], ['column-buckling', '.scene svg'], ['cantilever-natural-frequencies', '.scene svg'],
     ['convective-cooling-biot', 'canvas.body'], ['semi-infinite-heating', '.scene svg'], ['weibull-life', '.scene svg'], ['step-response', '.stage svg'],
     ['kaiser-window-filter', '.scope svg'], ['pulsatile-pipe-flow', '.pipe svg'], ['beam-deflection', '.scene svg'], ['beam-elastic-foundation', '.scene svg'],
-    ['colebrook-friction', '.scene svg'], ['diode-resistor', '.scene svg'], ['theis-well', '.scene svg'], ['needle-probe', '.scene svg'],
+    ['colebrook-friction', '.scene svg'], ['diode-resistor', '.scene svg'], ['theis-well', '.scene svg'], ['needle-probe', '.scene svg'], ['rainbow', 'canvas.sky'], ['self-buckling-column', '.scene svg'], ['quantum-linear-well', '.scene svg'],
   ];
   for (const [id, sel] of pages) {
     await page.goto(`./#/t/${id}`);
@@ -461,6 +461,32 @@ test('pipe friction, diode, well and needle probe: worked numbers on the pages',
   await expect(n.locator('.key4 dd').nth(1)).toContainText('+0.45 %');
   await n.locator('.quick button', { hasText: 'too early' }).click();
   await expect(n.locator('.key4 dd').nth(1)).toContainText('+30 %');
+});
+
+test('Airy pages: explorer values, rainbow angles, self-buckling height, neutron levels', async ({ page }) => {
+  await page.goto('./#/t/airy-functions');
+  const a = page.locator('.widget[data-widget="airy-explorer"]');
+  await a.getByRole('button', { name: 'x = 0', exact: true }).click();
+  await expect(a.locator('.big')).toContainText('0.355028');
+  await expect(a.locator('.big')).toContainText('0.614927');
+  await page.goto('./#/t/rainbow');
+  const r = page.locator('.widget[data-widget="rainbow"]');
+  await expect(r.locator('.key4 dd').nth(1)).toContainText('41.89°');
+  await expect(r.locator('.key4 dd').nth(2)).toContainText('0.677°');
+  await r.locator('.quick button', { hasText: 'Fogbow' }).click();
+  await expect(r.locator('.key4 dd').nth(2)).not.toContainText('0.677°');
+  await page.goto('./#/t/self-buckling-column');
+  const h = page.locator('.widget[data-widget="self-buckling"]');
+  await expect(h.locator('.key4 dd').first()).toContainText('20.2');
+  await expect(h.locator('.key4 dd').nth(1)).toContainText('600');
+  await h.locator('.quick button', { hasText: 'Timber pole' }).click();
+  await expect(h.locator('.key4 dd').first()).toContainText('21.5');
+  await page.goto('./#/t/quantum-linear-well');
+  const q = page.locator('.widget[data-widget="quantum-well"]');
+  await expect(q.locator('.key4 dd').first()).toContainText('1.407');
+  await expect(q.locator('.key4 dd').nth(1)).toContainText('13.72');
+  await q.locator('.quick button[data-p="si10"]').click();
+  await expect(q.locator('.key4 dd').first()).toContainText('174.5');
 });
 
 test('step design: dragging the pole updates the verdict', async ({ page, hasTouch }) => {

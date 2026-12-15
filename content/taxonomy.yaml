@@ -25,6 +25,10 @@ domains:
     title: Fluids and hydraulics
     summary: Flow in pipes and hydraulic lines, pressure pulses and viscous losses.
     groups: [Pipe flow, Hydraulic lines and actuators, Groundwater]
+  - id: waves
+    title: Light, waves and quantum
+    summary: Waves at the edge of where they can go — rainbows and caustics, and particles confined by a steady force.
+    groups: [Optics, Quantum confinement]
 
 # Facets cut across domains. The governing equation and the geometry decide
 # which functions appear, so they are the most useful filters.

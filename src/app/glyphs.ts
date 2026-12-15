@@ -9,11 +9,13 @@ import { squareWavePartial } from '../numerics/series';
 import { kelvin } from '../numerics/kelvin';
 import { lambertW0, lambertWm1 } from '../numerics/lambertw';
 import { e1 } from '../numerics/expint';
+import { ai, bi } from '../numerics/airy';
+import { bucklingMode, GREENHILL_Q } from '../numerics/heavyColumn';
 
 export const GLYPHS = [
   'cos', 'j0', 'sinc', 'exp-decay', 'exp-rise', 'cosh', 'damped', 'erfc', 'deflection', 'beam-mode', 'log', 'inv-square', 'kirsch',
   'pendulum', 'contact', 'bode', 'step2', 'square', 'gauss', 'linear', 'skin', 'loop-field', 'sampled', 'gamma', 'spread',
-  'lambert-w', 'expint', 'friction', 'diode', 'drawdown', 'line-source',
+  'lambert-w', 'expint', 'friction', 'diode', 'drawdown', 'line-source', 'airy', 'rainbow', 'heavy-column', 'airy-well',
   'modes', 'orthogonal', 'envelope', 'quadrature', 'root', 'staircase', 'membrane', 'modified-bessel', 'helix', 'resonance', 'kelvin', 'torque-speed', 'spec-box', 'ellip-ke', 'womersley', 'cornu', 'curvature-ramp',
 ] as const;
 export type Glyph = (typeof GLYPHS)[number];
@@ -70,6 +72,14 @@ function series(g: Glyph): { s: Pts[]; zero: boolean; dots?: Pts } {
     case 'drawdown': return { s: [span(80, (x) => -Math.min(1, e1(Math.max(1e-6, (6 * (x - 0.5)) ** 2) * 0.4 + 1e-9) / 2.2))], zero: true };
     // temperature rise of a line source against log time: E₁ climbing to the straight line
     case 'line-source': return { s: [span(80, (x) => e1(10 ** (1 - 4 * x)) / 6.4), span(2, (x) => (-0.5772156649 - Math.log(10 ** (1 - 4 * (0.35 + 0.65 * x)))) / 6.4, 0.35, 1)], zero: true };
+    // Ai and Bi: Ai oscillating on the left and dying away on the right, Bi climbing
+    case 'airy': return { s: [span(120, (x) => 2.2 * ai(-10 + 13 * x)), span(120, (x) => Math.min(1, 1.3 * bi(-10 + 13 * x)), 0, 0.97)], zero: true };
+    // rainbow intensity against angle: Ai²(−x) with the bright first peak and supernumeraries, dark band outside
+    case 'rainbow': return { s: [span(120, (x) => 3.4 * ai(-(9 - 12 * x)) ** 2 - 0.9)], zero: false };
+    // a clamped pole bowing under its own weight: Greenhill's mode, base on the left, free top on the right
+    case 'heavy-column': { const m = bucklingMode(GREENHILL_Q, 0, 60); return { s: [m.y.map((yv, i) => [1 - m.xi[i], -0.75 + 1.5 * yv] as [number, number]).reverse()], zero: false }; }
+    // a linear well V = z with its first three Airy states drawn at their energies (z = 7x)
+    case 'airy-well': return { s: [span(2, (x) => -0.9 + 1.9 * x), ...[2.338, 4.088, 5.521].map((a) => { const E = -0.9 + (1.9 * a) / 7; return span(70, (x) => E + 0.3 * (ai(7 * x - a) / 0.54), 0, Math.min(1, (a + 1.6) / 7)); })], zero: false };
     case 'envelope': return { s: [span(120, (x) => besselJ(0, 30 * x)), span(60, (x) => Math.min(1, Math.sqrt(2 / (Math.PI * 30 * Math.max(x, 0.02)))), 0.05, 1)], zero: true };
     case 'quadrature': return { s: [span(60, (x) => Math.sin(Math.PI * x) * 0.9)], zero: true, dots: [0.0469, 0.2308, 0.5, 0.7692, 0.9531].map((x) => [x, Math.sin(Math.PI * x) * 0.9]) };
     case 'root': return { s: [span(60, (x) => 0.9 * Math.sin(Math.PI * (x - 0.3)))], zero: true, dots: [[0.3, 0]] };

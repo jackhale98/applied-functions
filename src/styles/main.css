@@ -297,6 +297,10 @@ select { width: 100%; min-height: 44px; font-size: calc(16px * var(--fs)); paddi
 .sr { stroke: var(--red); fill: none; stroke-width: 1.75; }
 .sm { stroke: var(--mute); fill: none; stroke-width: 1.5; }
 .sk { stroke: var(--ink); fill: none; stroke-width: 2.5; }
+/* spectral lines (rainbow): fixed hues, since the colour is the meaning */
+.sl-r { stroke: light-dark(#d1342b, #f0645a); fill: none; stroke-width: 2; }
+.sl-g { stroke: light-dark(#2f9a3a, #4fc45a); fill: none; stroke-width: 2; }
+.sl-b { stroke: light-dark(#2f5fd6, #6b93f2); fill: none; stroke-width: 2; }
 .dash { stroke-dasharray: 5 4; }
 .thin { stroke-width: 1.25; }
 .fillb { fill: var(--blue); opacity: 0.12; stroke: none; }
@@ -355,9 +359,10 @@ article h2 + .takeaway { margin-top: 0; }
 :root {
   --d-thermal: light-dark(#f47230, #e76624); --d-structures: light-dark(#257de0, #338ced); --d-dynamics: light-dark(#00b894, #00a888);
   --d-electrical: light-dark(#f2a600, #d28e05); --d-control: light-dark(#ee7fac, #e24d8b); --d-fluids: light-dark(#008a17, #0aac23);
+  --d-waves: light-dark(#8a56e8, #9d74f2);
 }
 [data-d="thermal"] { --dc: var(--d-thermal); } [data-d="structures"] { --dc: var(--d-structures); } [data-d="dynamics"] { --dc: var(--d-dynamics); }
-[data-d="electrical"] { --dc: var(--d-electrical); } [data-d="control"] { --dc: var(--d-control); } [data-d="fluids"] { --dc: var(--d-fluids); }
+[data-d="electrical"] { --dc: var(--d-electrical); } [data-d="control"] { --dc: var(--d-control); } [data-d="fluids"] { --dc: var(--d-fluids); } [data-d="waves"] { --dc: var(--d-waves); }
 
 /* ---------- map ---------- */
 .mapbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 10px; }

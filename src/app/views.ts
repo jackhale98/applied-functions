@@ -24,7 +24,7 @@ export function topicItem(lib: Library, t: IndexEntry, showArea = false): string
 
 /* ---------------- home ---------------- */
 /** Most recently added pages, newest first (kept by hand when pages ship). */
-const RECENT = ['needle-probe', 'theis-well', 'diode-resistor', 'colebrook-friction', 'exponential-integral', 'lambert-w', 'beam-elastic-foundation', 'beam-deflection'];
+const RECENT = ['rainbow', 'quantum-linear-well', 'self-buckling-column', 'airy-functions', 'needle-probe', 'theis-well', 'diode-resistor', 'colebrook-friction'];
 const REPO = 'https://github.com/jackhale98/applied-functions';
 
 export function homeView(lib: Library): string {
