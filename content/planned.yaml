@@ -46,24 +46,6 @@
   summary: Shear stress grows linearly with radius; angle of twist from the polar second moment of area.
   keywords: [torque, drive shaft, polar moment, angle of twist, gearbox]
   facets: { equation: [algebraic], geometry: [cylinder] }
-- id: thick-walled-cylinder
-  glyph: inv-square
-  title: Thick-walled cylinder and press fit (Lamé)
-  type: application
-  domains: [structures]
-  group: Pressure vessels and fits
-  summary: Radial and hoop stress vary as A ± B/r²; interference fits of hubs and bearings on shafts.
-  keywords: [Lamé equations, interference fit, hydraulic cylinder, hoop stress]
-  facets: { equation: [algebraic], geometry: [cylinder] }
-- id: hole-stress-concentration
-  glyph: kirsch
-  title: Stress around a circular hole
-  type: application
-  domains: [structures]
-  group: Stress concentration and contact
-  summary: Kirsch solution for an infinite plate in tension; peak stress is three times the remote stress for uniaxial load.
-  keywords: [stress concentration factor, Kirsch, bolt hole, Kt]
-  facets: { equation: [laplace], geometry: [slab] }
 
 # ---------------- Vibration and dynamics ----------------
 - id: circular-plate-vibration
@@ -76,16 +58,6 @@
   keywords: [plate modes, MEMS diaphragm, ultrasonic transducer]
   facets: { equation: [beam], geometry: [disc] }
   relations: [{ type: uses, target: bessel-j }, { type: uses, target: modified-bessel }, { type: generalization-of, target: membrane-vibration }]
-- id: shaft-critical-speed
-  glyph: resonance
-  title: Critical speed of a rotating shaft
-  type: application
-  domains: [dynamics]
-  group: Rotating machinery
-  summary: Whirling resonance when running speed meets a bending natural frequency; Jeffcott rotor model.
-  keywords: [whirl, critical speed, rotor, Jeffcott, spindle]
-  facets: { equation: [ode2], geometry: [beam] }
-  relations: [{ type: analogous-to, target: mass-spring-damper }]
 - id: manipulator-dynamics
   glyph: step2
   title: Rigid-body dynamics of a robot arm
@@ -108,26 +80,6 @@
   keywords: [time constant, capacitor charging, inductor current, snubber]
   facets: { equation: [ode1], geometry: [lumped] }
   relations: [{ type: uses, target: exponential-function }, { type: analogous-to, target: lumped-capacitance }]
-- id: bode-plot
-  glyph: bode
-  title: Frequency response and Bode plots
-  type: application
-  domains: [control]
-  group: Frequency domain
-  summary: Gain and phase of a transfer function along the imaginary axis; asymptotes, margins and resonance peaks.
-  keywords: [gain margin, phase margin, transfer function, frequency response]
-  facets: { equation: [ode2], geometry: [lumped] }
-  relations: [{ type: uses, target: laplace-transform }]
-- id: sampling-aliasing
-  glyph: sampled
-  title: Sampling and aliasing of sensor signals
-  type: application
-  domains: [control]
-  group: Filtering and sampling
-  summary: What a sampled encoder or accelerometer signal can and cannot represent; Nyquist limit and Fourier series.
-  keywords: [Nyquist, aliasing, sample rate, ADC, encoder]
-  facets: { equation: [algebraic], geometry: [lumped] }
-  relations: [{ type: uses, target: fourier-series }]
 - id: kalman-filter
   glyph: gauss
   title: State estimation with a Kalman filter

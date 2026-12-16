@@ -57,7 +57,7 @@ test('domain page filters by geometry', async ({ page }) => {
 });
 
 test('every live page renders math and mounts its widgets', async ({ page }) => {
-  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies', 'beam-equation', 'hyperbolic-functions', 'straight-fin', 'modified-bessel', 'annular-fin', 'kaiser-window-filter', 'gamma-function', 'weibull-life', 'column-buckling', 'membrane-vibration', 'bessel-y', 'beam-deflection', 'beam-elastic-foundation', 'lambert-w', 'exponential-integral', 'colebrook-friction', 'diode-resistor', 'theis-well', 'needle-probe', 'airy-functions', 'rainbow', 'self-buckling-column', 'quantum-linear-well', 'legendre-polynomials', 'gauss-quadrature', 'sun-synchronous-orbit', 'chebyshev-polynomials', 'lowpass-filters', 'incomplete-gamma', 'reliability-demonstration', 'hertz-contact', 'jacobian-elliptic', 'knife-edge-diffraction']) {
+  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies', 'beam-equation', 'hyperbolic-functions', 'straight-fin', 'modified-bessel', 'annular-fin', 'kaiser-window-filter', 'gamma-function', 'weibull-life', 'column-buckling', 'membrane-vibration', 'bessel-y', 'beam-deflection', 'beam-elastic-foundation', 'lambert-w', 'exponential-integral', 'colebrook-friction', 'diode-resistor', 'theis-well', 'needle-probe', 'airy-functions', 'rainbow', 'self-buckling-column', 'quantum-linear-well', 'legendre-polynomials', 'gauss-quadrature', 'sun-synchronous-orbit', 'chebyshev-polynomials', 'lowpass-filters', 'incomplete-gamma', 'reliability-demonstration', 'hertz-contact', 'jacobian-elliptic', 'knife-edge-diffraction', 'sampling-aliasing', 'bode-plot', 'hole-stress-concentration', 'thick-walled-cylinder', 'shaft-critical-speed', 'fourier-series', 'heat-equation', 'separation-of-variables']) {
     await page.goto(`./#/t/${id}`);
     await expect(page.locator(`article[data-topic="${id}"] .katex`).first(), `${id} renders math`).toBeVisible(); // this page's article, not the previous one
     await expect(page.locator('.widget-loading')).toHaveCount(0);
@@ -406,7 +406,7 @@ test('application pages show a drawing of the real object as well as plots', asy
     ['straight-fin', '.scene svg'], ['annular-fin', '.scene svg'], ['column-buckling', '.scene svg'], ['cantilever-natural-frequencies', '.scene svg'],
     ['convective-cooling-biot', 'canvas.body'], ['semi-infinite-heating', '.scene svg'], ['weibull-life', '.scene svg'], ['step-response', '.stage svg'],
     ['kaiser-window-filter', '.scope svg'], ['pulsatile-pipe-flow', '.pipe svg'], ['beam-deflection', '.scene svg'], ['beam-elastic-foundation', '.scene svg'],
-    ['colebrook-friction', '.scene svg'], ['diode-resistor', '.scene svg'], ['theis-well', '.scene svg'], ['needle-probe', '.scene svg'], ['rainbow', 'canvas.sky'], ['self-buckling-column', '.scene svg'], ['quantum-linear-well', '.scene svg'], ['sun-synchronous-orbit', '.scene svg'], ['lowpass-filters', '.scene svg'], ['reliability-demonstration', '.scene svg'], ['hertz-contact', '.scene svg'], ['knife-edge-diffraction', '.scene svg'],
+    ['colebrook-friction', '.scene svg'], ['diode-resistor', '.scene svg'], ['theis-well', '.scene svg'], ['needle-probe', '.scene svg'], ['rainbow', 'canvas.sky'], ['self-buckling-column', '.scene svg'], ['quantum-linear-well', '.scene svg'], ['sun-synchronous-orbit', '.scene svg'], ['lowpass-filters', '.scene svg'], ['reliability-demonstration', '.scene svg'], ['hertz-contact', '.scene svg'], ['knife-edge-diffraction', '.scene svg'], ['bode-plot', '.scene svg'], ['shaft-critical-speed', '.scene svg'],
   ];
   for (const [id, sel] of pages) {
     await page.goto(`./#/t/${id}`);
@@ -896,4 +896,22 @@ test('knife-edge diffraction: microwave link loses 7.77 dB; Wi-Fi over a roof 27
   await expect(w.locator('.key4 dd').first()).toContainText('27.3');
   const f = page.locator('.widget[data-widget="edge-fringes"]');
   await expect(f.locator('.key4 dd').first()).toContainText('0.685');
+});
+
+test('backlog pages: aliasing 1.2 kHz → 200 Hz; Bode K = 10 gives 47.4° margin; Kirsch K_t = 3; press fit 58.2 MPa; fan critical 1526 rpm', async ({ page }) => {
+  await page.goto('./#/t/sampling-aliasing');
+  await expect(page.locator('.widget[data-widget="aliasing"] .key4 dd').first()).toContainText('200 Hz');
+  await page.locator('.widget[data-widget="aliasing"] .quick button', { hasText: 'Wagon wheel' }).click();
+  await expect(page.locator('.widget[data-widget="aliasing"] .wtxt')).toContainText('backwards');
+  await page.goto('./#/t/bode-plot');
+  await expect(page.locator('.widget[data-widget="bode"] .key4 dd').first()).toContainText('47.4');
+  await page.goto('./#/t/hole-stress-concentration');
+  const k = page.locator('.widget[data-widget="kirsch"]');
+  await expect(k.locator('.key4 dd').nth(1)).toContainText('3');
+  await k.locator('.quick button', { hasText: 'Pure shear' }).click();
+  await expect(k.locator('.key4 dd').nth(1)).toContainText('4');
+  await page.goto('./#/t/thick-walled-cylinder');
+  await expect(page.locator('.widget[data-widget="lame"] .key4 dd').first()).toContainText('58.2');
+  await page.goto('./#/t/shaft-critical-speed');
+  await expect(page.locator('.widget[data-widget="jeffcott"] .key4 dd').first()).toContainText('1526');
 });

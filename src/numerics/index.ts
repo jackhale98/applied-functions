@@ -42,3 +42,7 @@ export * as reliabilityFns from './reliability';
 export * as hertzFns from './hertz';
 export * as jacobiFns from './jacobi';
 export * as diffractionFns from './diffraction';
+export * as samplingFns from './sampling';
+export * as bodeFns from './bode';
+export * as elasticityFns from './elasticity';
+export * as rotorFns from './rotor';

@@ -24,7 +24,7 @@ export function topicItem(lib: Library, t: IndexEntry, showArea = false): string
 
 /* ---------------- home ---------------- */
 /** Most recently added pages, newest first (kept by hand when pages ship). */
-const RECENT = ['knife-edge-diffraction', 'jacobian-elliptic', 'lowpass-filters', 'pendulum-large-amplitude', 'hertz-contact', 'reliability-demonstration', 'incomplete-gamma', 'chebyshev-polynomials'];
+const RECENT = ['shaft-critical-speed', 'hole-stress-concentration', 'thick-walled-cylinder', 'bode-plot', 'sampling-aliasing', 'knife-edge-diffraction', 'jacobian-elliptic', 'lowpass-filters'];
 const REPO = 'https://github.com/jackhale98/applied-functions';
 
 export function homeView(lib: Library): string {

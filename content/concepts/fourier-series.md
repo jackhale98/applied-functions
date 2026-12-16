@@ -3,7 +3,7 @@ id: fourier-series
 title: Fourier series
 glyph: square
 type: concept
-status: draft
+status: checked
 summary: Writing a function on an interval as a sum of sines and cosines. The tool behind modes, spectra and the plane-wall temperature solution.
 keywords: [harmonics, cosine series, sine series, spectrum, Gibbs phenomenon, Parseval, periodic signal]
 relations:
@@ -13,7 +13,7 @@ relations:
 references:
   - { label: DLMF 1.8.1, url: "https://dlmf.nist.gov/1.8", kind: dlmf }
   - { label: DLMF 6.16.2, url: "https://dlmf.nist.gov/6.16", kind: dlmf }
-verification: The Gibbs overshoot value is checked numerically in src/numerics/series.test.ts. Other statements are cited to DLMF §1.8 but not yet machine-checked.
+verification: "Checked in src/numerics/series.test.ts: the Gibbs constant (2/π)Si(π) = 1.17898 by quadrature, and square-wave partial sums approaching it next to the jump; convergence to the midpoint at the jump; the coefficients of f = x computed by quadrature of DLMF 1.8.2; Parseval's identity for f = x; the 1/n decay with a jump and 1/n² with a corner; and the plane-wall cosine series overshooting to the same 1.18 at t = 0."
 ---
 ::widget{name="fourier-partial-sums"}
 

@@ -3,7 +3,7 @@ id: separation-of-variables
 title: Separation of variables
 glyph: modes
 type: method
-status: draft
+status: checked
 summary: Solving a linear PDE by looking for solutions whose shape stays fixed while their size changes, then adding them up.
 keywords: [product solution, eigenvalue problem, Sturm–Liouville, modes, boundary-value problem]
 relations:
@@ -11,7 +11,7 @@ relations:
   - { type: solves, target: wave-equation }
   - { type: uses, target: eigenfunction-expansion }
   - { type: uses, target: orthogonality }
-verification: The worked plane-wall and cylinder results are the series checked in the conduction tests. The general statements have not yet been machine-checked.
+verification: "The worked examples are checked in src/numerics/series.test.ts: λₙ = (n − ½)π solve cos λ = 0; the cosine modes are orthogonal on [0, 1] and projecting θ = 1 onto them gives cₙ = 2(−1)ⁿ⁺¹/λₙ; the cylinder's J₀ modes are orthogonal with weight r and give 2/(λJ₁(λ)). The series built from them agree with an independent finite-volume solver (src/numerics/conduction.test.ts). The steps and their limits are the standard method."
 ---
 ::widget{name="mode-gallery"}
 
@@ -26,7 +26,7 @@ For the heat equation in dimensionless form, $\theta_t = \theta_{xx}$ with $t$ t
 1. **Guess a product:** $\theta = X(x)\,G(t)$.
 2. **Split:** $G'/G = X''/X = -\lambda^2$.
 3. **Shapes:** solve for $X$ with the boundary conditions; only some $\lambda$ work.
-4. **Time:** $G = e^{-\lambda^2 t}$ (in dimensional time, $e^{-\alpha\lambda^2 t}$ for a length scale of 1; for the wave equation $G'' = -c^2\lambda^2 G$ and the modes oscillate as cos and sin instead).
+4. **Time:** $G = e^{-\lambda^2 t}$ (in dimensional terms, $e^{-\lambda^2\alpha t/L^2}$ with λ dimensionless and $\alpha t/L^2$ the Fourier number; for the wave equation $G'' = -c^2\lambda^2 G$ and the modes oscillate as cos and sin instead).
 5. **Add up:** $\theta = \sum c_n X_n G_n$.
 6. **Fit the start** using [[orthogonality]].
 
