@@ -246,3 +246,15 @@
 - { dlmf: "11.4.32", checked: 2026-12-15, note: "H_0' = 2/pi - H_1" }
 - { dlmf: "11.5.2", checked: 2026-12-15, note: "Laplace integral for K_nu, Re z > 0" }
 - { dlmf: "11.6.1", checked: 2026-12-15, note: "large-z expansion of K_nu" }
+- { dlmf: "28.2.1", checked: 2026-12-15, note: "Mathieu's equation" }
+- { dlmf: "28.2.16", checked: 2026-12-15, note: "cos(pi nu) = w_I(pi; a, q)" }
+- { dlmf: "28.2.23", checked: 2026-12-15, note: "a_n(0) = n^2" }
+- { dlmf: "28.2.24", checked: 2026-12-15, note: "b_n(0) = n^2" }
+- { dlmf: "28.2.25", checked: 2026-12-15, note: "ordering of a_n, b_n for q > 0 and q < 0" }
+- { dlmf: "28.2.26", checked: 2026-12-15, note: "a_2n(-q) = a_2n(q)" }
+- { dlmf: "28.2.27", checked: 2026-12-15, note: "a_2n+1(-q) = b_2n+1(q)" }
+- { dlmf: "28.2.28", checked: 2026-12-15, note: "b_2n+2(-q) = b_2n+2(q)" }
+- { dlmf: "28.2.30", checked: 2026-12-15, note: "normalisation: integral of ce_n^2 over 0..2pi = pi" }
+- { dlmf: "28.33.4", checked: 2026-12-15, note: "pendulum of periodically varying length reduces to Mathieu" }
+- { dlmf: "28.2.11", checked: 2026-12-16, note: "half-period relations for w_I(pi), w_II'(pi)" }
+- { dlmf: "28.2.29", checked: 2026-12-16, note: "ce_n, se_n at q = 0; sign by continuity" }

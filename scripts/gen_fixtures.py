@@ -546,3 +546,50 @@ out["struve"] = st
 with open("src/numerics/__fixtures__/reference.json", "w") as f_:
     json.dump(out, f_)
 print("struve fixtures", len(st["H"]), len(st["L"]), len(st["piston"]))
+
+# ---- Mathieu (DLMF ch 28): characteristic values and Fourier coefficients from mpmath's own symmetric
+# eigensolver at 30 digits (independent of the bisection in mathieu.ts), Floquet traces from mpmath's ODE solver ----
+mt = {"char": [], "fn": [], "floquet": []}
+with mp.workdps(30):
+    def fam_matrix(fam, q, N):
+        M = mp.zeros(N, N)
+        for m in range(N):
+            k = 2*m if fam == 'ae' else (2*m+2 if fam == 'be' else 2*m+1)
+            M[m, m] = k*k
+            if m+1 < N: M[m, m+1] = M[m+1, m] = q
+        if fam == 'ae': M[0, 1] = M[1, 0] = mp.sqrt(2)*q
+        if fam == 'ao': M[0, 0] += q
+        if fam == 'bo': M[0, 0] -= q
+        return M
+    def fam_eigs(fam, q, N=70):
+        E_, Q_ = mp.eigsy(fam_matrix(fam, q, N))
+        idx = sorted(range(N), key=lambda i: E_[i])
+        return [E_[i] for i in idx], [[Q_[r, i] for r in range(N)] for i in idx]
+    for q_ in ['0', '0.1', '1', '5', '10', '25', '50', '100', '-1', '-5']:
+        q = mp.mpf(float(q_))
+        ev = {f: fam_eigs(f, q) for f in ('ae', 'ao', 'bo', 'be')}
+        A_ = [ev['ae'][0][n//2] if n % 2 == 0 else ev['ao'][0][(n-1)//2] for n in range(9)]
+        B_ = [ev['bo'][0][(n-1)//2] if n % 2 == 1 else ev['be'][0][n//2-1] for n in range(1, 9)]
+        mt["char"].append([float(q)] + [float(v) for v in A_] + [float(v) for v in B_])
+        if q_ in ('1', '5', '25'):
+            for (kind, n) in [('ce', 0), ('ce', 1), ('ce', 2), ('ce', 5), ('se', 1), ('se', 2), ('se', 4)]:
+                fam = ('ae' if n % 2 == 0 else 'ao') if kind == 'ce' else ('bo' if n % 2 else 'be')
+                j = n//2 if kind == 'ce' else ((n-1)//2 if n % 2 else n//2-1)
+                vec = ev[fam][1][j]
+                ks = [2*m if fam == 'ae' else (2*m+2 if fam == 'be' else 2*m+1) for m in range(len(vec))]
+                co = list(vec)
+                if fam == 'ae': co[0] = co[0]/mp.sqrt(2)
+                s0 = sum(co) if kind == 'ce' else sum(k*c for k, c in zip(ks, co))
+                if s0 < 0: co = [-c for c in co]
+                for z_ in ['0', '0.3', '0.785', '1.2', '1.5707963267948966', '2.9']:
+                    z = mp.mpf(float(z_))
+                    val = sum(c*(mp.cos(k*z) if kind == 'ce' else mp.sin(k*z)) for c, k in zip(co, ks))
+                    mt["fn"].append([kind, n, float(q), float(z), float(val)])
+    for (a_, q_) in [('1', '0.1'), ('1.2', '0.3'), ('-0.002', '0.1'), ('-0.002', '0.05'), ('0.3', '0.5'), ('4', '1'), ('10', '3'), ('-5', '8'), ('25', '10'), ('0.5', '0.95')]:
+        a = mp.mpf(float(a_)); q = mp.mpf(float(q_))
+        sol = mp.odefun(lambda z, y: [y[1], -(a - 2*q*mp.cos(2*z))*y[0]], 0, [1, 0])
+        mt["floquet"].append([float(a), float(q), float(sol(mp.pi)[0])])
+out["mathieu"] = mt
+with open("src/numerics/__fixtures__/reference.json", "w") as f_:
+    json.dump(out, f_)
+print("mathieu fixtures", len(mt["char"]), len(mt["fn"]), len(mt["floquet"]))

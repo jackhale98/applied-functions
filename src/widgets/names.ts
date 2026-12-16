@@ -68,6 +68,8 @@ export const WIDGET_NAMES = [
   'jeffcott',
   'struve-explorer',
   'piston',
+  'mathieu-explorer',
+  'parametric',
   'annular-fin',
   'kaiser-filter',
   'gamma-explorer',

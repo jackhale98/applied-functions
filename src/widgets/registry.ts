@@ -71,6 +71,8 @@ export const WIDGETS: Record<WidgetName, () => Promise<MountFn>> = {
   'jeffcott': () => import('./rotor').then((m) => m.mountJeffcott),
   'struve-explorer': () => import('./struve').then((m) => m.mountStruveExplorer),
   'piston': () => import('./struve').then((m) => m.mountPiston),
+  'mathieu-explorer': () => import('./mathieu').then((m) => m.mountMathieuExplorer),
+  'parametric': () => import('./mathieu').then((m) => m.mountParametric),
   'annular-fin': () => import('./annular').then((m) => m.mountAnnularFin),
   'kaiser-filter': () => import('./kaiser').then((m) => m.mountKaiserFilter),
   'gamma-explorer': () => import('./gamma').then((m) => m.mountGammaExplorer),

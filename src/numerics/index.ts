@@ -47,3 +47,4 @@ export * as bodeFns from './bode';
 export * as elasticityFns from './elasticity';
 export * as rotorFns from './rotor';
 export * as struveFns from './struve';
+export * as mathieuFns from './mathieu';

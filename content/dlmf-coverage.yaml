@@ -33,7 +33,7 @@
 - { ch: 25, title: Zeta and Related Functions, plan: reference, note: "Sums of inverse powers; occasional closed forms for series solutions.", keywords: [Riemann zeta, polylogarithm, Hurwitz zeta] }
 - { ch: 26, title: Combinatorial Analysis, plan: reference, note: "Counting: permutations, combinations, partitions.", keywords: [binomial coefficient, Stirling numbers, partitions, permutations] }
 - { ch: 27, title: Functions of Number Theory, plan: out-of-scope, note: "Primes and divisors; cryptography rather than mechanics." }
-- { ch: 28, title: Mathieu Functions and Hill’s Equation, plan: candidate, note: "Parametric resonance: pendulum with a vibrating pivot, pumped oscillators, ship roll, ion traps; vibration of elliptical membranes.", keywords: [Mathieu equation, Hill equation, parametric resonance, Floquet, inverted pendulum, Kapitza pendulum] }
+- { ch: 28, title: Mathieu Functions and Hill’s Equation, plan: planned, topics: [mathieu-functions], note: "Parametric resonance: pendulum with a vibrating pivot, pumped oscillators, ship roll, ion traps; vibration of elliptical membranes.", keywords: [Mathieu equation, Hill equation, parametric resonance, Floquet, inverted pendulum, Kapitza pendulum] }
 - { ch: 29, title: Lamé Functions, plan: reference, note: "Potential problems in ellipsoidal coordinates; specialist.", keywords: [Lamé function, ellipsoidal harmonics] }
 - { ch: 30, title: Spheroidal Wave Functions, plan: reference, note: "Waves and scattering around elongated or flattened bodies; specialist.", keywords: [spheroidal wave, prolate, oblate] }
 - { ch: 31, title: Heun Functions, plan: out-of-scope, note: "Generalizes the hypergeometric equation; research-level physics." }
