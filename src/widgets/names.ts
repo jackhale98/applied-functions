@@ -66,6 +66,8 @@ export const WIDGET_NAMES = [
   'kirsch',
   'lame',
   'jeffcott',
+  'struve-explorer',
+  'piston',
   'annular-fin',
   'kaiser-filter',
   'gamma-explorer',

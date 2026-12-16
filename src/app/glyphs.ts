@@ -15,12 +15,13 @@ import { chebT } from '../numerics/chebyshev';
 import { gammaP, poissonCdf } from '../numerics/incgamma';
 import { jacobi } from '../numerics/jacobi';
 import { knifeEdgeLoss } from '../numerics/diffraction';
+import { struveH, pistonImpedance } from '../numerics/struve';
 import { bucklingMode, GREENHILL_Q } from '../numerics/heavyColumn';
 
 export const GLYPHS = [
   'cos', 'j0', 'sinc', 'exp-decay', 'exp-rise', 'cosh', 'damped', 'erfc', 'deflection', 'beam-mode', 'log', 'inv-square', 'kirsch',
   'pendulum', 'contact', 'bode', 'step2', 'square', 'gauss', 'linear', 'skin', 'loop-field', 'sampled', 'gamma', 'spread',
-  'lambert-w', 'expint', 'friction', 'diode', 'drawdown', 'line-source', 'airy', 'rainbow', 'heavy-column', 'airy-well', 'legendre', 'orbit', 'chebyshev', 'lowpass', 'incgamma', 'oc-curve', 'jacobi-sn', 'knife-edge',
+  'lambert-w', 'expint', 'friction', 'diode', 'drawdown', 'line-source', 'airy', 'rainbow', 'heavy-column', 'airy-well', 'legendre', 'orbit', 'chebyshev', 'lowpass', 'incgamma', 'oc-curve', 'jacobi-sn', 'knife-edge', 'struve', 'piston',
   'modes', 'orthogonal', 'envelope', 'quadrature', 'root', 'staircase', 'membrane', 'modified-bessel', 'helix', 'resonance', 'kelvin', 'torque-speed', 'spec-box', 'ellip-ke', 'womersley', 'cornu', 'curvature-ramp',
 ] as const;
 export type Glyph = (typeof GLYPHS)[number];
@@ -101,6 +102,9 @@ function series(g: Glyph): { s: Pts[]; zero: boolean; dots?: Pts } {
     // sn at k = 0.99 against sin: the flattened, squarer wave
     case 'jacobi-sn': return { s: [span(90, (x) => 0.85 * jacobi(x * 4 * 3.3566, 0.99).sn), span(90, (x) => 0.85 * Math.sin((x * 4 * 3.3566 * Math.PI) / (2 * 3.3566)))], zero: true };
     // knife-edge loss against ν: a few ripples (gain) before the edge, then a steady climb
+    // H₀ and H₁ on 0 ≤ x ≤ 16; piston R₁ and X₁ against log ka from 0.05 to 20
+    case 'struve': return { s: [span(120, (x) => 0.8 * struveH(0, 16 * x)), span(120, (x) => 0.8 * struveH(1, 16 * x))], zero: true };
+    case 'piston': return { s: [span(100, (x) => 0.75 * pistonImpedance(0.05 * 400 ** x).R1), span(100, (x) => 0.75 * pistonImpedance(0.05 * 400 ** x).X1)], zero: true };
     case 'knife-edge': return { s: [span(90, (x) => 0.85 - 0.06 * knifeEdgeLoss(-3 + 8 * x))], zero: false };
     case 'envelope': return { s: [span(120, (x) => besselJ(0, 30 * x)), span(60, (x) => Math.min(1, Math.sqrt(2 / (Math.PI * 30 * Math.max(x, 0.02)))), 0.05, 1)], zero: true };
     case 'quadrature': return { s: [span(60, (x) => Math.sin(Math.PI * x) * 0.9)], zero: true, dots: [0.0469, 0.2308, 0.5, 0.7692, 0.9531].map((x) => [x, Math.sin(Math.PI * x) * 0.9]) };

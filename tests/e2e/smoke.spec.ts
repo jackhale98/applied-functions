@@ -57,7 +57,7 @@ test('domain page filters by geometry', async ({ page }) => {
 });
 
 test('every live page renders math and mounts its widgets', async ({ page }) => {
-  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies', 'beam-equation', 'hyperbolic-functions', 'straight-fin', 'modified-bessel', 'annular-fin', 'kaiser-window-filter', 'gamma-function', 'weibull-life', 'column-buckling', 'membrane-vibration', 'bessel-y', 'beam-deflection', 'beam-elastic-foundation', 'lambert-w', 'exponential-integral', 'colebrook-friction', 'diode-resistor', 'theis-well', 'needle-probe', 'airy-functions', 'rainbow', 'self-buckling-column', 'quantum-linear-well', 'legendre-polynomials', 'gauss-quadrature', 'sun-synchronous-orbit', 'chebyshev-polynomials', 'lowpass-filters', 'incomplete-gamma', 'reliability-demonstration', 'hertz-contact', 'jacobian-elliptic', 'knife-edge-diffraction', 'sampling-aliasing', 'bode-plot', 'hole-stress-concentration', 'thick-walled-cylinder', 'shaft-critical-speed', 'fourier-series', 'heat-equation', 'separation-of-variables']) {
+  for (const id of ['plane-wall-conduction', 'cylinder-conduction', 'heat-equation', 'separation-of-variables', 'fourier-series', 'bessel-j', 'mass-spring-damper', 'rlc-transient', 'second-order-ode', 'exponential-function', 'dc-motor-response', 'step-response', 'skin-effect', 'kelvin-functions', 'elliptic-integrals', 'current-loop-field', 'pendulum-large-amplitude', 'pulsatile-pipe-flow', 'fresnel-integrals', 'clothoid-paths', 'error-function', 'semi-infinite-heating', 'spherical-bessel', 'sphere-conduction', 'convective-cooling-biot', 'lumped-capacitance', 'root-finding', 'cantilever-natural-frequencies', 'beam-equation', 'hyperbolic-functions', 'straight-fin', 'modified-bessel', 'annular-fin', 'kaiser-window-filter', 'gamma-function', 'weibull-life', 'column-buckling', 'membrane-vibration', 'bessel-y', 'beam-deflection', 'beam-elastic-foundation', 'lambert-w', 'exponential-integral', 'colebrook-friction', 'diode-resistor', 'theis-well', 'needle-probe', 'airy-functions', 'rainbow', 'self-buckling-column', 'quantum-linear-well', 'legendre-polynomials', 'gauss-quadrature', 'sun-synchronous-orbit', 'chebyshev-polynomials', 'lowpass-filters', 'incomplete-gamma', 'reliability-demonstration', 'hertz-contact', 'jacobian-elliptic', 'knife-edge-diffraction', 'sampling-aliasing', 'bode-plot', 'hole-stress-concentration', 'thick-walled-cylinder', 'shaft-critical-speed', 'fourier-series', 'heat-equation', 'separation-of-variables', 'struve-functions', 'piston-radiation']) {
     await page.goto(`./#/t/${id}`);
     await expect(page.locator(`article[data-topic="${id}"] .katex`).first(), `${id} renders math`).toBeVisible(); // this page's article, not the previous one
     await expect(page.locator('.widget-loading')).toHaveCount(0);
@@ -298,7 +298,7 @@ test('header: the full name fits beside the icon buttons, and search opens as a 
 test('home: stats, new pages and problem areas link to live pages', async ({ page }) => {
   await page.goto('./#/');
   await expect(page.locator('.stats li').first()).toContainText('problems you can work');
-  await expect(page.locator('.tiles.recent a').first()).toHaveAttribute('href', /knife-edge-diffraction/);
+  await expect(page.locator('.tiles.recent a').first()).toHaveAttribute('href', /piston-radiation/);
   await page.locator('.areas2 a', { hasText: 'Straight fin' }).click();
   await expect(page.locator('.widget[data-widget="straight-fin"]')).toBeVisible();
 });
@@ -914,4 +914,20 @@ test('backlog pages: aliasing 1.2 kHz → 200 Hz; Bode K = 10 gives 47.4° margi
   await expect(page.locator('.widget[data-widget="lame"] .key4 dd').first()).toContainText('58.2');
   await page.goto('./#/t/shaft-critical-speed');
   await expect(page.locator('.widget[data-widget="jeffcott"] .key4 dd').first()).toContainText('1526');
+});
+
+test('Struve: H₁ at x = 5 and the method readout; piston: woofer 91 dB, sonar beam ±12.1°', async ({ page }) => {
+  await page.goto('./#/t/struve-functions');
+  const ev = page.locator('.widget[data-widget="struve-explorer"] .evalbox');
+  await expect(ev.locator('.big')).toContainText('0.807');   // H₁(5) = 0.80781…
+  await expect(ev.locator('dl')).toContainText('power series');
+  await page.locator('#sv-x-n').fill('300'); await page.locator('#sv-x-n').press('Enter');
+  await expect(ev.locator('dl')).toContainText('11.5.2');
+  await page.goto('./#/t/piston-radiation');
+  const w = page.locator('.widget[data-widget="piston"]');
+  await expect(w.locator('.key4')).toContainText('91.0 dB');
+  await w.locator('.quick button', { hasText: 'Sonar' }).click();
+  await expect(w.locator('.key4')).toContainText('±12.1°');
+  await expect(w.locator('.key4')).toContainText('re 1 µPa');
+  await expect(w.locator('canvas.pf')).toBeVisible();
 });

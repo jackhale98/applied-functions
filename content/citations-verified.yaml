@@ -233,3 +233,16 @@
 - { dlmf: "22.20.5", checked: 2026-12-15, note: "sn = sin phi0, cn = cos phi0, dn = cos phi0/cos(phi1-phi0)" }
 - { dlmf: "22.20.6", checked: 2026-12-15, note: "K = pi/(2M(1,k')), K' = pi/(2M(1,k))" }
 - { dlmf: "22.16.11", checked: 2026-12-15, note: "x = int_0^phi dtheta/sqrt(1 - k^2 sin^2 theta) = F(phi,k), phi = am(x,k)" }
+- { dlmf: "11.2.1", checked: 2026-12-15, note: "power series of H_nu" }
+- { dlmf: "11.2.2", checked: 2026-12-15, note: "L_nu: definition and power series" }
+- { dlmf: "11.2.5", checked: 2026-12-15, note: "K_nu = H_nu - Y_nu" }
+- { dlmf: "11.2.6", checked: 2026-12-15, note: "M_nu = L_nu - I_nu" }
+- { dlmf: "11.2.7", checked: 2026-12-15, note: "Struve's equation (inhomogeneous Bessel)" }
+- { dlmf: "11.4.5", checked: 2026-12-15, note: "H_1/2 = (2/pi z)^1/2 (1 - cos z)" }
+- { dlmf: "11.4.7", checked: 2026-12-15, note: "L_1/2 = (2/pi z)^1/2 (cosh z - 1)" }
+- { dlmf: "11.4.13", checked: 2026-12-15, note: "H_nu(x) >= 0 for x > 0, nu >= 1/2" }
+- { dlmf: "11.4.16", checked: 2026-12-15, note: "H_nu(z e^{m pi i}) = e^{m pi i (nu+1)} H_nu(z)" }
+- { dlmf: "11.4.23", checked: 2026-12-15, note: "recurrence H_{nu-1} + H_{nu+1}" }
+- { dlmf: "11.4.32", checked: 2026-12-15, note: "H_0' = 2/pi - H_1" }
+- { dlmf: "11.5.2", checked: 2026-12-15, note: "Laplace integral for K_nu, Re z > 0" }
+- { dlmf: "11.6.1", checked: 2026-12-15, note: "large-z expansion of K_nu" }

@@ -524,3 +524,25 @@ out["jacobi"] = jf
 with open("src/numerics/__fixtures__/reference.json", "w") as f_:
     json.dump(out, f_)
 print("jacobi fixtures", len(jf["real"]), len(jf["ellip"]))
+
+# ---- Struve functions (DLMF ch 11) and the baffled piston ----
+st = {"H": [], "L": [], "piston": [], "dir": []}
+for nu_ in ['0', '0.25', '0.5', '1', '1.5', '2', '3.7', '5', '10']:
+    nu = mp.mpf(float(nu_))
+    for x_ in ['0.001', '0.1', '0.5', '1', '2', '3', '4.5', '6', '8', '10', '12.5', '15', '20', '25', '30', '40', '60', '100', '200', '500']:
+        x = mp.mpf(float(x_))
+        st["H"].append([float(nu), float(x), float(mp.struveh(nu, x)), float(mp.bessely(nu, x))])
+    for x_ in ['0.001', '0.1', '1', '3', '7', '15', '30', '60', '120', '300', '600']:
+        x = mp.mpf(float(x_))
+        st["L"].append([float(nu), float(x), float(mp.struvel(nu, x))])
+for ka_ in ['0.001', '0.01', '0.05', '0.1185', '0.3', '0.5', '1', '1.5', '1.9', '2.5', '3.5', '5', '7.5', '10', '20', '50', '100']:
+    ka = mp.mpf(float(ka_)); x = 2*ka
+    st["piston"].append([float(ka), float(1 - 2*mp.besselj(1, x)/x), float(2*mp.struveh(1, x)/x)])
+for lev_ in ['0.7071067811865476', '0.5', '0.1']:
+    lev = mp.mpf(float(lev_))
+    u = mp.findroot(lambda u: 2*mp.besselj(1, u)/u - lev, 2.0)
+    st["dir"].append([float(lev), float(u)])
+out["struve"] = st
+with open("src/numerics/__fixtures__/reference.json", "w") as f_:
+    json.dump(out, f_)
+print("struve fixtures", len(st["H"]), len(st["L"]), len(st["piston"]))
