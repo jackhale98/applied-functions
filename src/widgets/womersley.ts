@@ -1,7 +1,7 @@
 /* Pulsatile (Womersley) pipe flow, with the skin-effect twin drawn from the electrical module. */
 import { kelvinFns, womersley as W } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, minus, sig } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, minus, sig, finder } from './chart';
 import { pipeScene } from './scenes';
 
 const FLUIDS: Record<string, { label: string; nu: number; rho: number }> = {
@@ -22,6 +22,7 @@ const SIGMA_CU = 5.8e7;
 export const mountPulsatile: MountFn = (el, _p, ctx) => {
   const P = ctx.params;
   const S = { R: P.num('R', 10), f: P.num('f', 1.2), A: P.num('A', 1000), fl: P.str('fl', 'blood') };
+  if (!FLUIDS[S.fl]) S.fl = 'blood';
   let wt = Math.PI / 2, raf = 0, last = 0;
   el.innerHTML = `<div class="inst"><div class="figs">
       <figure class="fig"><figcaption><span><b>The pipe</b> · cut along its axis; arrows are the velocity now (press play below)</span></figcaption><div class="pipe"></div></figure>
@@ -32,18 +33,23 @@ export const mountPulsatile: MountFn = (el, _p, ctx) => {
     <div class="ctl"><div class="c"><label for="pf-fl"><span>Fluid</span></label><select id="pf-fl">${Object.entries(FLUIDS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}</select></div>
       ${SPEC.map((s) => ctlHtml(s, 'pf')).join('')}
       <div class="quick" role="group" aria-label="Examples"><button type="button" data-ex="aorta">Aorta</button><button type="button" data-ex="line">Hydraulic line, pump ripple</button><button type="button" data-ex="slow">Slow pulsing, small tube</button></div>
-      <p class="note">Rigid pipe, laminar, fully developed. Fluid properties are typical values for illustration.</p></div></div>
+      <p class="note">Rigid pipe, laminar, fully developed. Fluid properties are typical values for illustration.</p>
+      <button type="button" class="ghost reset">Reset</button></div></div>
     <div class="pair" style="margin-top:20px">
-      <figure class="fig"><figcaption><span><b>The twin</b> · fluid and wire, computed by separate code</span>${legend([['s1', 'pipe: |u_plug − u| / |u_plug|'], ['sr dash', 'wire at x = α: |J| / |J_surface|']])}</figcaption><div style="position:relative"><svg class="chart tw" role="img" aria-label="Velocity deficit of the pipe flow and current density of the twin wire"></svg><div class="tip"></div></div></figure>
+      <figure class="fig"><figcaption><span><b>The twin</b> · fluid and wire, computed by separate code</span>${legend([['s1', 'pipe: |u<sub>plug</sub> − u| / |u<sub>plug</sub>|'], ['sr dash', 'wire at x = α: |J| / |J<sub>surface</sub>|']])}</figcaption><div style="position:relative"><svg class="chart tw" role="img" aria-label="Velocity deficit of the pipe flow and current density of the twin wire"></svg><div class="tip"></div></div></figure>
       <figure class="fig"><figcaption><span><b>Flow amplitude and lag</b> against α</span>${legend([['s1', 'flow / quasi-steady flow'], ['s2', 'lag ÷ 90°']])}</figcaption><div style="position:relative"><svg class="chart fa" role="img" aria-label="Flow amplitude ratio and phase lag against Womersley number"></svg><div class="tip"></div></div></figure>
     </div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const fl = q<HTMLSelectElement>('#pf-fl'); fl.value = S.fl;
   const save = () => P.set({ ...S });
+  clampTo(S, SPEC);
   const syncs = SPEC.map((sp) => bindCtl(el, sp, 'pf', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   fl.addEventListener('change', () => { S.fl = fl.value; save(); update(); });
   const EX: Record<string, Partial<typeof S>> = { aorta: { fl: 'blood', R: 12.5, f: 1.2, A: 1000 }, line: { fl: 'oil', R: 5, f: 300, A: 1e5 }, slow: { fl: 'water', R: 0.5, f: 0.2, A: 100 } };
   q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; Object.assign(S, EX[b.dataset.ex!]); fl.value = S.fl; syncs.forEach((f) => f()); save(); update(); });
+
+  const D0 = { R: 10, f: 1.2, A: 1000, fl: 'blood' };
+  q('.reset').addEventListener('click', () => { Object.assign(S, D0); fl.value = S.fl; syncs.forEach((f) => f()); save(); update(); });
 
   const alpha = () => W.womersleyNumber(S.R / 1000, S.f, FLUIDS[S.fl].nu);
   const plug = () => S.A / (2 * Math.PI * S.f * FLUIDS[S.fl].rho); // A/(ωρ)

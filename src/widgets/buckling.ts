@@ -7,7 +7,7 @@
 import { bucklingFns as B } from '../numerics';
 import type { Section } from '../numerics/beam';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, sig, finder } from './chart';
 import { MATERIALS } from './materials';
 import { columnScene } from './scenes';
 
@@ -43,15 +43,16 @@ export const mountBuckling: MountFn = (el, _p, ctx) => {
       <figure class="fig" style="margin-top:18px"><figcaption><span><b>Buckled shape</b> (first mode, scaled)</span></figcaption><div style="position:relative"><svg class="chart ms" role="img" aria-label="Buckled shape of the column"></svg><div class="tip"></div></div></figure>
     </div>
     <div class="ctl"><div class="quick" role="group" aria-label="Examples">${Object.entries(PRESETS).map(([k, p]) => `<button type="button" data-p="${k}">${p.label}</button>`).join('')}</div>
-      <div class="c"><label for="bk-mat"><span>Material</span></label><select id="bk-mat">${mats.map((m) => `<option value="${m.id}">${m.name} (σ<sub>y</sub> ≈ ${sig(m.sy / 1e6, 3)} MPa)</option>`).join('')}</select></div>
+      <div class="c"><label for="bk-mat"><span>Material</span></label><select id="bk-mat">${mats.map((m) => `<option value="${m.id}">${m.name} (yields at ${sig(m.sy / 1e6, 3)} MPa)</option>`).join('')}</select></div>
       <div class="c"><label for="bk-ends"><span>Ends</span></label><select id="bk-ends">${B.ENDS.map((e) => `<option value="${e}">${ENDS_LABEL[e]}</option>`).join('')}</select></div>
       <div class="c"><label for="bk-kind"><span>Cross-section</span></label><select id="bk-kind"><option value="rod">Solid round rod</option><option value="tube">Round tube</option><option value="rect">Rectangle</option></select></div>
       ${Object.values(SPEC).map((s) => `<div data-k="${s.key}">${ctlHtml(s, 'bk')}</div>`).join('')}
       <p class="note">Yield strengths are typical values; check the grade you use. Ideal ends and a perfectly straight column: real columns carry less (see Assumptions).</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const mSel = q<HTMLSelectElement>('#bk-mat'), eSel = q<HTMLSelectElement>('#bk-ends'), kSel = q<HTMLSelectElement>('#bk-kind');
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(SPEC));
   const syncs = Object.values(SPEC).map((sp) => bindCtl(el, sp, 'bk', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   const show = () => { for (const k of ['D', 't', 'b', 'h']) q(`[data-k="${k}"]`).hidden = !SHOW[S.kind].includes(k); kSel.value = S.kind; mSel.value = S.mat; eSel.value = S.ends; };
   kSel.addEventListener('change', () => { S.kind = kSel.value as Kind; show(); save(); update(); });
@@ -73,7 +74,7 @@ export const mountBuckling: MountFn = (el, _p, ctx) => {
     const MPa = (v: number) => v / 1e6;
     sc.set({ xd: [0, smax], yd: [0, MPa(m.sy) * 1.1], xl: 'slenderness KL/r', yl: 'critical stress (MPa)',
       series: [{ pts: [[0, MPa(m.sy)], [smax, MPa(m.sy)]], cls: 'sm dash' },
-        { pts: ss.filter((s) => s >= r.slenderT * 0.6).map((s) => [s, Math.min(MPa(m.sy) * 1.1, MPa((Math.PI ** 2 * m.E) / s ** 2))] as [number, number]), cls: 's1' },
+        { pts: ss.filter((s) => s >= r.slenderT * 0.6).map((s) => [s, MPa((Math.PI ** 2 * m.E) / s ** 2)] as [number, number]), cls: 's1' },
         { pts: ss.filter((s) => s <= r.slenderT).map((s) => [s, MPa(B.criticalStress(s, m.E, m.sy))] as [number, number]), cls: 's2' }],
       dots: [{ x: r.slender, y: MPa(r.sigmaCr), cls: 'dotr' }], vlines: [{ x: r.slenderT, cls: 'cross' }] });
     const w = B.modeShape(S.ends), xs = Array.from({ length: 121 }, (_, i) => i / 120);
@@ -86,9 +87,9 @@ export const mountBuckling: MountFn = (el, _p, ctx) => {
       ['Governed by', r.regime === 'Euler' ? 'Euler (elastic)' : 'Johnson (inelastic)'],
     ].map(([k, v, key]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
     q('.rest').innerHTML = [
-      ['Euler load π²EI/(KL)²', kN(r.euler)], ['Effective-length factor K', sig(r.K, 4)], ['Transition slenderness √(2π²E/σy)', sig(r.slenderT, 3)],
+      ['Euler load π²EI/(KL)²', kN(r.euler)], ['Effective-length factor K', sig(r.K, 4)], ['Transition slenderness √(2π²E/σ<sub>y</sub>)', sig(r.slenderT, 3)],
       ['Critical stress', `${sig(MPa(r.sigmaCr), 3)}<small>MPa</small>`], ['Radius of gyration r = √(I/A)', `${sig(r.r * 1000, 3)}<small>mm</small>`],
-      ['Load that would yield the section, σy A', kN(m.sy * r.A)],
+      ['Load that would yield the section, σ<sub>y</sub>A', kN(m.sy * r.A)],
     ].map(([k, v]) => `<div class="ro"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   }
   show(); update();

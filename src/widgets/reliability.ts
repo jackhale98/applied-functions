@@ -9,13 +9,13 @@
 import { incGammaFns as IG, reliabilityFns as RL } from '../numerics';
 import { gamma } from '../numerics/gammafn';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, sig, finder } from './chart';
 import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
 const roHtml = (rows: (string | boolean)[][]) => rows.map(([k, v, key]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 const txt = (x: number, y: number, s: string, anchor = 'start', fill = 'var(--ink)', size = 15, weight = 400) => `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${fill}" font-size="${size}" font-weight="${weight}" font-family="var(--sans)">${s}</text>`;
 const pct = (p: number) => (p > 0.9995 ? '> 99.9' : sig(100 * p, 3)) + ' %';
-const hrs = (h: number) => (h >= 1e5 ? sig(h, 3) : Math.round(h).toLocaleString('en-US')) + ' h';
+const hrs = (h: number) => (h >= 1e5 || h < 100 ? sig(h, 3) : Math.round(h).toLocaleString('en-US')) + ' h';
 
 /* ====================================================================== */
 /* Explorer                                                                */
@@ -33,8 +33,9 @@ export const mountIncGammaExplorer: MountFn = (el, _p, ctx) => {
         <div class="quick" role="group" aria-label="Examples"><button type="button" data-a="1" data-x="2">a = 1: e⁻ˣ</button><button type="button" data-a="0.5" data-x="1">a = ½: erfc √x</button><button type="button" data-a="5" data-x="2.5">Poisson: ≤ 4 events, mean 2.5</button><button type="button" data-a="0.001" data-x="1">a = 0.001: Q tiny</button></div></div>
         <div class="evalbox">${digitsHtml()}<div class="big"></div><dl></dl></div></div>
     </div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const save = () => P.set({ a: S.a, x: S.x });
+  clampTo(S, Object.values(ES));
   const syncs = Object.values(ES).map((sp) => bindCtl(el, sp, 'ig', () => (S as Record<string, number>)[sp.key], (v) => { (S as Record<string, number>)[sp.key] = v; save(); draw(); }));
   q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; S.a = +b.dataset.a!; S.x = +b.dataset.x!; syncs.forEach((f) => f()); save(); draw(); });
   const xMax = () => Math.max(4, S.a + 6 * Math.sqrt(S.a) + 4, S.x * 1.1);
@@ -49,7 +50,7 @@ export const mountIncGammaExplorer: MountFn = (el, _p, ctx) => {
     const d = digitsNow(), v = IG.gammaPQ(S.a, S.x);
     q('.big').innerHTML = `P(${sig(S.a, 4)}, ${sig(S.x, 5)}) = ${sig(v.P, d)}`;
     const n = S.a - 1, intA = Math.abs(S.a - Math.round(S.a)) < 1e-12 && S.a >= 1;
-    q('dl').innerHTML = `<dt>Q</dt><dd>${sig(v.Q, d)} (computed directly, not as 1 − P)</dd>`
+    q('dl').innerHTML = `<dt>Q</dt><dd>${sig(v.Q, d)} ${S.x >= S.a + 1 || (S.a < 1 && S.x < 1.5) ? '(computed directly, not as 1 − P)' : '(as 1 − P: here P is the smaller, and is the one computed directly)'}</dd>`
       + `<dt>Chi-squared, ν = ${sig(2 * S.a, 4)}</dt><dd>Pr(χ² ≤ ${sig(2 * S.x, 4)}) = P</dd>`
       + (intA ? `<dt>Poisson, mean ${sig(S.x, 4)}</dt><dd>Pr(at most ${Math.round(n)} events) = Q</dd>` : '<dt>Poisson reading</dt><dd>when a is a whole number n + 1: Pr(N ≤ n) = Q</dd>')
       + `<dt>Method</dt><dd>${S.x === 0 ? 'exact' : S.a < 1 && S.x < 1.5 ? 'small-a series, P and Q each formed directly' : S.x < S.a + 1 ? 'series for P (DLMF 8.7.1)' : 'continued fraction for Q (DLMF 8.9.2)'}</dd>`;
@@ -94,10 +95,11 @@ export const mountReliabilityTest: MountFn = (el, _p, ctx) => {
       ${['beta', 'C', 'c', 'n', 'k'].map((k) => ctlHtml(TS[k], 'rt')).join('')}
       <p class="note">Assumes failures occur at random with the given shape, the test stops at the planned time, and a failed unit is repaired to the condition it had just before failing, so failures form a Poisson process. For β = 1 replacing it with a new unit is the same.</p><p class="note warnb" hidden style="color:var(--red)">With β ≠ 1 and failures allowed, this plan holds only for that kind of repair. Replacing worn-out units (β > 1) with new ones gives fewer failures than assumed, so the real confidence is lower than stated. Plans with no failures allowed are exact.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const mSel = q<HTMLSelectElement>('#rt-mode');
   const ints = new Set(['c', 'n']);
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(TS));
   const syncs = Object.values(TS).map((sp) => bindCtl(el, sp, 'rt', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = ints.has(sp.key) ? Math.round(v) : v; save(); update(); }));
   const setAll = (o: TSt) => { Object.assign(S, o); syncs.forEach((f) => f()); mSel.value = S.mode; save(); update(); };
   mSel.addEventListener('change', () => { S.mode = mSel.value; save(); update(); });
@@ -151,13 +153,13 @@ export const mountReliabilityTest: MountFn = (el, _p, ctx) => {
     for (let i = 0; i < rows; i++) {
       const y = top + i * rh + rh / 2;
       g += `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="var(--blue)" stroke-width="${Math.max(2, rh * 0.45)}" stroke-opacity="0.35" stroke-linecap="round"/>`;
-      if (i % Math.ceil(rows / 8) === 0) g += txt(x0 - 8, y + 4, `unit ${i + 1}`, 'end', 'var(--mute)', 12);
+      if (i % Math.ceil(rows / 8) === 0) g += txt(x0 - 8, y + 4, `unit ${i + 1}`, 'end', 'var(--mute)', 14);
       for (const f of sim[i]) { const x = x0 + ((x1 - x0) * f) / t, r = Math.max(3, rh * 0.32); g += `<path d="M${x - r},${y - r} L${x + r},${y + r} M${x - r},${y + r} L${x + r},${y - r}" stroke="var(--red)" stroke-width="2.2"/>`; }
     }
     const extra = sim.slice(rows).reduce((s, f) => s + f.length, 0);
     const yb = top + rows * rh + 16;
-    g += `<line x1="${x0}" x2="${x1}" y1="${yb}" y2="${yb}" stroke="var(--rule)"/>` + txt(x0, yb + 18, '0 h', 'start', 'var(--mute)', 13) + txt(x1, yb + 18, hrs(t), 'end', 'var(--mute)', 13) + txt((x0 + x1) / 2, yb + 18, 'test time on each unit', 'middle', 'var(--mute)', 13);
-    if (sim.length > rows) g += txt(10, top + rows * rh + 4, `+ ${sim.length - rows} more units (${extra} failure${extra === 1 ? '' : 's'})`, 'start', 'var(--mute)', 12);
+    g += `<line x1="${x0}" x2="${x1}" y1="${yb}" y2="${yb}" stroke="var(--rule)"/>` + txt(x0, yb + 18, '0 h', 'start', 'var(--mute)', 14) + txt(x1, yb + 18, hrs(t), 'end', 'var(--mute)', 14) + txt((x0 + x1) / 2, yb + 18, 'test time on each unit', 'middle', 'var(--mute)', 14);
+    if (sim.length > rows) g += txt(10, top + rows * rh + 4, `+ ${sim.length - rows} more units (${extra} failure${extra === 1 ? '' : 's'})`, 'start', 'var(--mute)', 14);
     return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Simulated test: one row per unit, crosses at failures" style="display:block">${g}</svg>`;
   }
   update();
@@ -192,8 +194,9 @@ export const mountSpares: MountFn = (el, _p, ctx) => {
       ${Object.values(SS).map((s) => ctlHtml(s, 'sp')).join('')}
       <p class="note">Failures at a constant rate across the fleet, every failure uses one spare, and nothing comes back from repair within the period.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(SS));
   const syncs = Object.values(SS).map((sp) => bindCtl(el, sp, 'sp', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = sp.key === 'N' ? Math.round(v) : v; save(); update(); }));
   const setAll = (o: SSt) => { Object.assign(S, o); syncs.forEach((f) => f()); save(); update(); };
   q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; const { label: _l, ...p } = SP[b.dataset.p!]; setAll(p); });
@@ -203,11 +206,13 @@ export const mountSpares: MountFn = (el, _p, ctx) => {
     const m = (S.N * S.h * (S.T / 12)) / S.mtbf, target = S.fill / 100, r = RL.spares(m, target);
     const sMax = Math.max(r.s + 3, Math.ceil(m + 4 * Math.sqrt(m) + 3));
     const pts: [number, number][] = [];
-    for (let s = 0; s <= sMax; s++) pts.push([s, Math.max(1e-12, IG.poissonSf(s, m))]);
+    // a large demand is spread over a narrow band round its mean: show that band, at no more than about 400 stock levels
+    const s0 = m > 400 ? Math.max(0, Math.floor(Math.min(r.s, m - 4 * Math.sqrt(m)))) : 0, every = Math.max(1, Math.ceil((sMax - s0) / 400));
+    for (let s = s0; s <= sMax; s += every) pts.push([s, Math.max(1e-12, IG.poissonSf(s, m))]);
     // a staircase: the stock-out probability is constant between whole numbers of spares
-    const stair: [number, number][] = []; pts.forEach(([s, p]) => { stair.push([s - 0.5, p], [s + 0.5, p]); });
+    const stair: [number, number][] = []; pts.forEach(([s, p]) => { stair.push([s - 0.5, p], [s + every - 0.5, p]); });
     const yMin = Math.max(1e-6, Math.min(1e-3, 0.1 * (1 - target), pts[pts.length - 1][1]));
-    ch.set({ xd: [-0.5, sMax + 0.5], yd: [yMin, 1], xl: 'spares stocked', yl: 'chance of running out', series: [{ pts: [[-0.5, 1 - target], [sMax + 0.5, 1 - target]], cls: 'sr dash' }, { pts: stair.map(([x, y]) => [x, Math.max(yMin, y)] as [number, number]), cls: 's1' }], dots: [{ x: r.s, y: Math.max(yMin, IG.poissonSf(r.s, m)), cls: 'dot1', r: 4.5 }] });
+    ch.set({ xd: [s0 - 0.5, sMax + 0.5], yd: [yMin, 1], xl: 'spares stocked', yl: 'chance of running out', series: [{ pts: [[s0 - 0.5, 1 - target], [sMax + 0.5, 1 - target]], cls: 'sr dash' }, { pts: stair.map(([x, y]) => [x, Math.max(yMin, y)] as [number, number]), cls: 's1' }], dots: [{ x: r.s, y: Math.max(yMin, IG.poissonSf(r.s, m)), cls: 'dot1', r: 4.5 }] });
     q('.scene').innerHTML = shelf(r.s, m);
     q('.key4').innerHTML = roHtml([
       ['Spares to stock', `${r.s}`, true],

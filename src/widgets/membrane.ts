@@ -6,7 +6,7 @@
    ========================================================================== */
 import { membraneFns as M } from '../numerics';
 import type { MountFn } from '../app/params';
-import { bindCtl, Chart, ctlHtml, type CtlSpec, css, legend, onTheme, readColours, sig } from './chart';
+import { bindCtl, clampTo, Chart, ctlHtml, type CtlSpec, css, legend, onTheme, readColours, sig, finder } from './chart';
 
 const SPEC: Record<string, CtlSpec> = {
   a: { key: 'a', label: 'Radius a', unit: 'mm', min: 1, max: 1000, log: true },
@@ -32,7 +32,8 @@ export const mountMembrane: MountFn = (el, _p, ctx) => {
     <div class="ctl"><div class="quick" role="group" aria-label="Examples">${Object.entries(PRESETS).map(([k, p]) => `<button type="button" data-p="${k}">${p.label}</button>`).join('')}</div>
       ${Object.values(SPEC).map((s) => ctlHtml(s, 'mb2')).join('')}
       <p class="note">Tap a row of the table to see that mode. A real drum is also loaded by the air around it, which lowers and spreads these frequencies.</p></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
+  clampTo(S, Object.values(SPEC));
   const syncs = Object.values(SPEC).map((sp) => bindCtl(el, sp, 'mb2', () => (S as Record<string, number>)[sp.key], (v) => { (S as Record<string, number>)[sp.key] = v; P.set({ ...S, mode: sel }); update(); }));
   q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; const { label: _l, ...p } = PRESETS[b.dataset.p!]; Object.assign(S, p); syncs.forEach((f) => f()); P.set({ ...S, mode: sel }); update(); });
   q('tbody').addEventListener('click', (e) => { const tr = (e.target as HTMLElement).closest<HTMLElement>('tr[data-i]'); if (!tr) return; sel = +tr.dataset.i!; P.set({ ...S, mode: sel }); update(); });

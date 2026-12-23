@@ -6,7 +6,7 @@
    ========================================================================== */
 import { samplingFns as SA } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, sig, finder } from './chart';
 
 const roHtml = (rows: (string | boolean)[][]) => rows.map(([k, v, key]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 const trim = (v: number) => String(Number(v.toPrecision(4)));
@@ -44,9 +44,10 @@ export const mountAliasing: MountFn = (el, _p, ctx) => {
       ${ctlHtml(CS.sp, 'sa')}
       <p class="note">Ideal, instantaneous samples. A real ADC also has an anti-aliasing filter in front of it: see the low-pass filter page.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const wSel = q<HTMLSelectElement>('#sa-w'); wSel.value = S.wave;
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(CS));
   const syncs = Object.values(CS).map((sp) => bindCtl(el, sp, 'sa', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = sp.key === 'sp' ? Math.round(v) : v; save(); update(); }));
   wSel.addEventListener('change', () => { S.wave = wSel.value; save(); update(); });
   const setAll = (o: St) => { Object.assign(S, o); syncs.forEach((f) => f()); wSel.value = S.wave; save(); update(); };
@@ -84,16 +85,17 @@ export const mountAliasing: MountFn = (el, _p, ctx) => {
     // the slow wave the samples describe: each component moved to its signed alias (for a square wave, the folded harmonics summed)
     const hs = S.wave === 'square' ? SA.squareHarmonics(S.f, 199).map((h) => ({ a: SA.aliasSigned(h.f, S.fs), amp: h.amp })) : [{ a, amp: 1 }];
     const aliasWave = (t: number) => hs.reduce((s, h) => s + h.amp * Math.sin(2 * Math.PI * h.a * t), 0);
-    ct.set({ xd: [0, T * 1000], yd: [-1.3, 1.3], xl: 'time (ms)', series: [...(show ? [{ pts: ts.map((t) => [t * 1000, sig1(t, S.f)] as [number, number]), cls: 'sm' }] : []), { pts: ts.map((t) => [t * 1000, aliasWave(t)] as [number, number]), cls: 'sr dash' }], dots: samples.map((t) => ({ x: t * 1000, y: sig1(t, S.f), cls: 'dot1', r: 4.5 })) });
+    ct.set({ xd: [0, T * 1000], yd: S.wave === 'square' ? [-1.7, 1.7] : [-1.3, 1.3], xl: 'time (ms)', series: [...(show ? [{ pts: ts.map((t) => [t * 1000, sig1(t, S.f)] as [number, number]), cls: 'sm' }] : []), { pts: ts.map((t) => [t * 1000, aliasWave(t)] as [number, number]), cls: 'sr dash' }], dots: samples.map((t) => ({ x: t * 1000, y: sig1(t, S.f), cls: 'dot1', r: 4.5 })) });
     // spectrum: stems before (grey) and after folding (red)
     const comps = S.wave === 'square' ? SA.squareHarmonics(S.f, 15) : [{ n: 1, f: S.f, amp: 1 }];
     const fMax = Math.max(S.fs * 1.1, ...comps.map((c) => c.f * 1.05));
     const stems = comps.flatMap((c) => [{ pts: [[c.f, 0], [c.f, c.amp]] as [number, number][], cls: 'sm' }, { pts: [[SA.aliasFolded(c.f, S.fs), 0], [SA.aliasFolded(c.f, S.fs), c.amp]] as [number, number][], cls: 'sr' }]);
-    cf.set({ xd: [0, fMax], yd: [0, 1.15], xl: 'frequency (Hz)', yl: 'amplitude', series: stems, vlines: [{ x: S.fs / 2, cls: 'cross', label: 'fₛ/2' }, ...(S.fs < fMax ? [{ x: S.fs, cls: 'cross', label: 'fₛ' }] : [])] });
+    cf.set({ xd: [0, fMax], yd: [0, S.wave === 'square' ? 1.4 : 1.15], xl: 'frequency (Hz)', yl: 'amplitude', series: stems, vlines: [{ x: S.fs / 2, cls: 'cross', label: 'fₛ/2' }, ...(S.fs < fMax ? [{ x: S.fs, cls: 'cross', label: 'fₛ' }] : [])] });
+    const edge = Math.abs(af - S.fs / 2) < 1e-9 * S.fs;
     const rps = S.f / S.sp, app = a / S.sp;
     q('.wtxt').innerHTML = `Turning at <b>${sig(rps, 3)} rev/s</b>, filmed at ${sig(S.fs, 3)} frames/s.<br>On film it ${Math.abs(app) < 1e-9 ? '<b>stands still</b>' : `turns <b>${app < 0 ? 'backwards' : 'forwards'}</b> at <b>${sig(Math.abs(app), 3)} rev/s</b>`}.`;
     q('.key4').innerHTML = roHtml([
-      ['The samples show', `${hz(af)}<small>${Math.abs(af - S.f) < 1e-9 * S.f ? ' (correct: below fₛ/2)' : ` instead of ${hz(S.f)}`}</small>`, true],
+      ['The samples show', edge ? `nothing: every sample is 0<small> (${hz(S.f)} folds to exactly fₛ/2, where this sine crosses zero at every sample)</small>` : `${hz(af)}<small>${Math.abs(af - S.f) < 1e-9 * S.f ? ' (correct: below fₛ/2)' : ` instead of ${hz(S.f)}`}</small>`, true],
       ['Nyquist zone', `${z.zone}${z.zone > 1 ? (z.inverted ? ' (folded: spectrum reversed)' : ' (shifted down)') : ' (baseband)'}`, true],
       ['Highest frequency the samples can show', hz(S.fs / 2)],
       ['Sample rate needed to see it correctly', `more than ${hz(2 * S.f)}${S.wave === 'square' ? ' for the fundamental; the harmonics need far more' : ''}`],

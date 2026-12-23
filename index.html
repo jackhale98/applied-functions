@@ -4,12 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Applied Functions</title>
-    <meta name="claude:search" content="Prototype of an interactive mathematical reference for mechanical and robotics engineers. People start from a problem area such as thermal or vibration, search in plain language, change model inputs and follow links to function reference pages. Includes transient conduction models, a Bessel function explorer and a Fourier series demo, styled like a scientific publication in paper white, ink and prussian blue." />
+    <meta name="claude:search" content="An interactive mathematical reference for mechanical and robotics engineers. People start from a problem area such as thermal or vibration, search in plain language, change model inputs and follow links to function reference pages. Includes transient conduction models, a Bessel function explorer and a Fourier series demo, styled like a scientific publication in paper white, ink and prussian blue." />
     <meta name="description" content="Interactive mathematical reference for engineers, organised around applications: heat transfer, stress, vibration, circuits and control." />
     <meta name="theme-color" content="#0b4f8a" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
   </head>
   <body>
+    <a class="skip" href="#main" id="skip">Skip to the page</a>
     <header class="top">
       <button class="iconbtn" id="menuBtn" aria-expanded="false" aria-controls="side" aria-label="Open navigation">
         <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.6" /></svg>
@@ -24,7 +25,6 @@
       </button>
       <div class="textmenu" id="textMenu" role="group" aria-label="Text size" hidden></div>
       <button class="iconbtn" id="themeBtn" aria-label="Colour theme: automatic" title="Colour theme">
-        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M10 3.5a6.5 6.5 0 0 1 0 13z" fill="currentColor" /></svg>
       </button>
     </header>
     <div class="searchpop" id="searchPop" hidden>

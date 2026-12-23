@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Motor, simulateMotor, speedSystem, stallCurrent, stallTorque, steady, tauElectrical, tauMechanical } from './motor';
+import { type Motor, motorResponse, simulateMotor, speedSystem, stallCurrent, stallTorque, steady, tauElectrical, tauMechanical } from './motor';
 import { firstOrderStep, metrics, riseTime, step, zetaForOvershoot } from './oscillator';
 
 const M: Motor = { R: 1, L: 0.5e-3, K: 0.02, J: 2e-6, b: 1e-6 };
@@ -63,5 +63,19 @@ describe('start-up current (audit)', () => {
     let mx = 0, at = 0; r.current.forEach((c, i) => { if (c > mx) { mx = c; at = r.t[i]; } });
     expect(mx).toBeCloseTo(10.02, 2); expect(at * 1000).toBeCloseTo(1.33, 2);
     expect(mx).toBeLessThan(stallCurrent(M, 12));
+  });
+});
+
+describe('exact response', () => {
+  it('agrees with a finely stepped RK4 run through start-up and load-on, also for motors too stiff for coarse steps', () => {
+    for (const m of [M, { ...M, R: 20 }, { ...M, J: 5e-4 }]) {
+      const T = 0.01, tl = 0.004, n = 100000, TL = 0.002, r = simulateMotor(m, () => 12, (t) => (t >= tl ? TL : 0), T, n), f = motorResponse(m, 12, TL, tl);
+      const top = Math.max(...r.speed), ipk = Math.max(...r.current);
+      for (let i = 1000; i <= n; i += 7000) { const e = f(r.t[i]); expect(Math.abs(e.speed - r.speed[i]) / top).toBeLessThan(2e-5); expect(Math.abs(e.current - r.current[i]) / ipk).toBeLessThan(2e-5); }
+    }
+  });
+  it('settles on the steady state, with and without load', () => {
+    const f = motorResponse(M, 12, 0.002, 1), a = f(0.999), b = f(3), s0 = steady(M, 12), s1 = steady(M, 12, 0.002);
+    expect(a.speed / s0.speed).toBeCloseTo(1, 9); expect(b.speed / s1.speed).toBeCloseTo(1, 9); expect(b.current / s1.current).toBeCloseTo(1, 9);
   });
 });

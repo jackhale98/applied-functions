@@ -4,7 +4,7 @@
    ========================================================================== */
 import { struveFns as SV, besselYFns as BY } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, minus, sig, sizeCanvas } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, minus, sig, sizeCanvas, finder } from './chart';
 import { observeResize } from '../app/resize';
 import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
@@ -26,10 +26,11 @@ export const mountStruveExplorer: MountFn = (el, _p, ctx) => {
     <figure class="fig"><figcaption><span><b>L<sub>ν</sub>(x)</b>, the modified Struve function (log scale)</span>${legend([['s1', 'L<sub>ν</sub>'], ['sm dash', 'eˣ/√(2πx)']])}</figcaption><div style="position:relative"><svg class="chart b" role="img" aria-label="Modified Struve function L"></svg><div class="tip"></div></div></figure></div>
     <div class="cols2" style="margin-top:6px"><div class="ctl">${Object.values(EX).map((s) => ctlHtml(s, 'sv')).join('')}</div>
     <div class="evalbox">${digitsHtml()}<div class="big"></div><dl></dl></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const A = new Chart(q('.a'), { h: 260, pick: (v) => { S.x = +v.toFixed(3); syncs.forEach((f) => f()); save(); draw(); }, hover: (v) => { const h = SV.struveH(S.nu, v); return { x: v, pts: [{ y: h, cls: 'dot1' }], rows: [`x = ${v.toFixed(3)}`, `H<sub>ν</sub> ${sig(h, 5)}`] }; } }, q('.a').nextElementSibling as HTMLElement);
   const B = new Chart(q('.b'), { h: 260, ylog: true, yf: (v) => { const e = Math.round(v); return Math.abs(v - e) < 1e-9 ? `10<tspan dy="-5" font-size="10">${minus(e)}</tspan>` : ''; } }, q('.b').nextElementSibling as HTMLElement);
   const save = () => P.set({ snu: S.nu, sx: S.x, sxm: S.xm });
+  clampTo(S, Object.values(EX));
   const syncs = Object.values(EX).map((sp) => bindCtl(el, sp, 'sv', () => (S as Record<string, number>)[sp.key], (v) => { (S as Record<string, number>)[sp.key] = v; save(); draw(); }));
   function draw() {
     const n = 400, xs = Array.from({ length: n + 1 }, (_, i) => (S.xm * i) / n);
@@ -44,7 +45,7 @@ export const mountStruveExplorer: MountFn = (el, _p, ctx) => {
     B.set({ xd: [0, S.xm], yd: [ymin, ymax], xl: 'x', series: [{ pts: xl.map((x) => [x, Math.exp(x) / Math.sqrt(2 * Math.PI * x)] as [number, number]).filter(([, y]) => y >= ymin), cls: 'sm dash' }, { pts: xl.map((x, i) => [x, L[i]] as [number, number]), cls: 's1' }], dots: S.x > 0 && S.x <= S.xm ? [{ x: S.x, y: SV.struveL(S.nu, S.x), cls: 'dotr' }] : [] });
     const d = digitsNow(), info = SV.struveHInfo(S.nu, S.x);
     const nn = +S.nu.toFixed(3);
-    q('.big').innerHTML = `H<sub>${nn}</sub>(${S.x}) = ${sig(info.value, d)}<br>L<sub>${nn}</sub>(${S.x}) = ${sig(SV.struveL(S.nu, S.x), d)}`;
+    q('.big').innerHTML = `H<sub>${nn}</sub>(${minus(S.x)}) = ${sig(info.value, d)}<br>L<sub>${nn}</sub>(${minus(S.x)}) = ${sig(SV.struveL(S.nu, S.x), d)}`;
     const K = S.x > 0 ? SV.struveKfn(S.nu, S.x) : NaN;
     q('dl').innerHTML = `<dt>K<sub>ν</sub>(x) = H<sub>ν</sub> − Y<sub>ν</sub></dt><dd>${sig(K, d)}</dd><dt>Method for H<sub>ν</sub></dt><dd>${info.method === 'series' ? `power series (DLMF 11.2.1), largest term ${sig(info.loss, 2)}× the sum` : info.method === 'Y + K' ? 'Y<sub>ν</sub> + K<sub>ν</sub> (DLMF 11.2.5), K<sub>ν</sub> by quadrature of 11.5.2' : info.method}</dd><dt>Accuracy</dt><dd>about 10<sup>−12</sup> of max(|H<sub>ν</sub>|, |Y<sub>ν</sub>|) for x ≤ 500 (checked, 0 ≤ ν ≤ 10); beyond that, for ν &lt; 1, it degrades to about 10<sup>−10</sup></dd>`;
   }
@@ -90,9 +91,10 @@ export const mountPiston: MountFn = (el, _p, ctx) => {
       ${Object.values(PS).map((s) => ctlHtml(s, 'pi')).join('')}
       <p class="note">A rigid, flat piston in an infinite rigid wall, radiating into the half-space in front. A cone or dome, a finite cabinet and cone break-up all change the result at high frequency.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const mSel = q<HTMLSelectElement>('#pi-med'); mSel.value = S.med;
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(PS));
   const syncs = Object.values(PS).map((sp) => bindCtl(el, sp, 'pi', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   mSel.addEventListener('change', () => { S.med = mSel.value; save(); update(); });
   const setAll = (o: PSt) => { Object.assign(S, o); syncs.forEach((f) => f()); mSel.value = S.med; save(); update(); };

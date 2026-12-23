@@ -55,9 +55,9 @@ As the phase margin shrinks, the closed-loop step rings more. A common rule of t
 
 ## Resonance {#resonance}
 
-<p class="takeaway">A lightly damped mass on a spring (a machine on its mounts, a sensor's seismic mass, a long robot link) amplifies motion near its natural frequency. The Bode plot shows how much, and the phase passes −90° exactly at ω_n.</p>
+<p class="takeaway">A lightly damped mass on a spring (a machine on its mounts, a sensor's seismic mass, a long robot link) amplifies motion near its natural frequency. The Bode plot shows how much, and the phase passes −90° exactly at ω<sub>n</sub>.</p>
 
-$G(s) = \omega_n^2/(s^2 + 2\zeta\omega_n s + \omega_n^2)$ is the displacement of a mass on a spring and damper driven by a force, divided by the deflection that force would give if it were steady. (For a sensor's seismic mass it is the mass's motion relative to the case, per unit case acceleration, times ω_n².) If $\zeta < 1/\sqrt2$ the gain peaks at
+$G(s) = \omega_n^2/(s^2 + 2\zeta\omega_n s + \omega_n^2)$ is the displacement of a mass on a spring and damper driven by a force, divided by the deflection that force would give if it were steady. (For a sensor's seismic mass it is the mass's motion relative to the case, per unit case acceleration, times ω<sub>n</sub>².) If $\zeta < 1/\sqrt2$ the gain peaks at
 
 $$M_r = \frac{1}{2\zeta\sqrt{1-\zeta^2}} \quad\text{at}\quad \omega_r = \omega_n\sqrt{1-2\zeta^2}.$$
 
@@ -65,7 +65,7 @@ $$M_r = \frac{1}{2\zeta\sqrt{1-\zeta^2}} \quad\text{at}\quad \omega_r = \omega_n
 - **ζ = 0.3:** a peak of 1.75×.
 - **ζ ≥ 1/√2 ≈ 0.7071:** no peak at all. The response is flat up towards $\omega_n$, which is why sensors and loudspeaker systems are often designed near that damping.
 
-Above $\omega_n$ the gain falls at 40 dB per decade: the mass is too heavy to follow the force. A different question has a different transfer function. The force a damped mount passes to the floor, or the motion it passes from a shaking floor to the machine, is $(1 + 2\zeta s/\omega_n)\,G(s)$: its phase at ω_n is not −90°, and it falls at only 20 dB per decade, because the damper pushes straight through.
+Above $\omega_n$ the gain falls at 40 dB per decade: the mass is too heavy to follow the force. A different question has a different transfer function. The force a damped mount passes to the floor, or the motion it passes from a shaking floor to the machine, is $(1 + 2\zeta s/\omega_n)\,G(s)$: its phase at ω<sub>n</sub> is not −90°, and it falls at only 20 dB per decade, because the damper pushes straight through.
 
 ## Assumptions {#assumptions}
 

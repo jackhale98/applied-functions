@@ -39,7 +39,7 @@ export function mapShell(lib: Library): string {
   return `<div class="crumbs"><a href="#/">Home</a> › <span>Map of connections</span></div>
   <div class="lede"><h1>Map of connections</h1><p class="mute">Problems, the mathematics they use, and other fields that use the same mathematics. Tap anything to see where it leads. Larger diamonds are functions that connect more fields.</p></div>
   <div class="mapbar">
-    <label class="mapfind"><span class="sr">Find on the map</span><input type="search" list="mapnames" placeholder="Find on the map…" autocomplete="off" enterkeyhint="go"><datalist id="mapnames"></datalist></label>
+    <label class="mapfind"><span class="vh">Find on the map</span><input type="search" list="mapnames" placeholder="Find on the map…" autocomplete="off" enterkeyhint="go"><datalist id="mapnames"></datalist></label>
     <div class="mapchips" role="group" aria-label="Show on the map"><button type="button" data-t="uses" aria-pressed="true">Other fields</button><button type="button" data-t="planned" aria-pressed="false">Planned</button></div>
   </div>
   <div class="mapwrap">
@@ -254,6 +254,7 @@ function crossings(es: { s: N; t: N }[]): number {
       const a = ea[e], b = eb[e];
       if (a === o || b === o) return false;
       const hw = bw[o], hh = bh[o], cx = px[o], cy = py[o] + bc[o], x = px[a], y = py[a], dx = px[b] - x, dy = py[b] - y;
+      if ((x < cx - hw && x + dx < cx - hw) || (x > cx + hw && x + dx > cx + hw) || (y < cy - hh && y + dy < cy - hh) || (y > cy + hh && y + dy > cy + hh)) return false; // wholly to one side: most links
       let t0 = 0, t1 = 1; // Liang–Barsky clip of the link against the box
       const clip = (p: number, q: number) => { if (p === 0) return q >= 0; const r = q / p; if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } return true; };
       return clip(-dx, x - (cx - hw)) && clip(dx, cx + hw - x) && clip(-dy, y - (cy - hh)) && clip(dy, cy + hh - y);
@@ -261,13 +262,12 @@ function crossings(es: { s: N; t: N }[]): number {
     /** Crossings and pass-throughs on node i's links; stops counting once past `limit` (that spot has already lost). */
     const local = (i: number, limit = Infinity) => {
       let c = 0, len = 0;
-      for (let f = 0; f < E; f++) if (through(f, i)) c += 0.7;
       for (const e of inc[i]) {
-        if (c > limit) return c;
         len += Math.hypot(px[ea[e]] - px[eb[e]], py[ea[e]] - py[eb[e]]);
-        for (let f = 0; f < E; f++) if (f !== e && cross(e, f)) c++;
-        for (let o = 0; o < V; o++) if (through(e, o)) c += 0.7;
+        for (let f = 0; f < E; f++) if (f !== e && cross(e, f) && ++c > limit) return c;
+        for (let o = 0; o < V; o++) if (through(e, o) && (c += 0.7) > limit) return c;
       }
+      for (let f = 0; f < E; f++) if (through(f, i) && (c += 0.7) > limit) return c;
       return c + len * 1e-4;
     };
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;

@@ -110,3 +110,14 @@ describe('worked numbers on the page', () => {
     expect(s.M(lo) / (1 / 4)).toBeCloseTo(1.09, 2);
   });
 });
+
+it('reactions balance the load: supports + ∫k v dx = everything applied, for loads over a support too', () => {
+  for (const p of [prob({ L: 4, left: 'pinned', right: 'pinned', points: [{ a: 1.3, P }] }), prob({ L: 4, left: 'clamped', right: 'free', udls: [{ c: 0, d: 4, q: 2e4 }] }), prob({ L: 6, points: [{ a: 1, P }, { a: 4, P }] })]) {
+    const s = solveFoundation(p), n = 4000, h = p.L / n; let F = 0;
+    for (let i = 0; i <= n; i++) F += (i === 0 || i === n ? 1 : i % 2 ? 4 : 2) * k * s.v(i * h);
+    F *= h / 3;
+    const load = p.points.reduce((a, q) => a + q.P, 0) + p.udls.reduce((a, u) => a + u.q * (u.d - u.c), 0);
+    expect(rel(s.reactions.foundation, F)).toBeLessThan(1e-6);
+    expect(rel(s.reactions.left + s.reactions.right + F, load)).toBeLessThan(1e-6);
+  }
+});

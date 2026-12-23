@@ -1,4 +1,5 @@
 import type { ContentIndex, IndexEntry, TopicPage } from '../content/schema';
+import { scripts } from '../content/notation';
 
 // Resolved once at start-up; hash navigation never changes the document path.
 const BASE = new URL('content/', document.baseURI);
@@ -47,7 +48,6 @@ export const STATUS_LABEL: Record<string, string> = {
 
 const escMap: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => escMap[c]);
-/** Escape, then render simple subscripts in titles: J_ν → J<sub>ν</sub>. */
-export const fmt = (s: string) => esc(s).replace(/([A-Za-zΓ])_\{?([A-Za-z0-9ν,]+)\}?/g, '$1<sub>$2</sub>');
+export const fmt = (s: string) => scripts(esc(s));
 export const label = (t: IndexEntry) => fmt(t.short ?? t.title);
 export const topicHref = (id: string) => `#/t/${id}`;

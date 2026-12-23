@@ -7,7 +7,7 @@
    ========================================================================== */
 import { diffractionFns as DF } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig, sizeCanvas } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, sig, sizeCanvas, finder } from './chart';
 import { observeResize } from '../app/resize';
 
 const roHtml = (rows: (string | boolean)[][]) => rows.map(([k, v, key]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
@@ -45,9 +45,10 @@ export const mountKnifeEdge: MountFn = (el, _p, ctx) => {
       <div class="c"><label for="ke-k"><span>Refraction (effective Earth radius factor k)</span></label><select id="ke-k"><option value="4/3">k = 4/3 (standard atmosphere)</option><option value="1">k = 1 (no bending)</option><option value="2/3">k = 2/3 (sub-refraction, worse)</option><option value="flat">flat Earth (short paths)</option></select></div>
       <p class="note">One sharp obstacle, scalar Fresnel–Kirchhoff diffraction (ITU-R P.526 §4.1). Rounded hills, several obstacles and ground reflection add their own terms.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const kSel = q<HTMLSelectElement>('#ke-k'); kSel.value = S.k;
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(LS));
   const syncs = Object.values(LS).map((sp) => bindCtl(el, sp, 'ke', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   kSel.addEventListener('change', () => { S.k = kSel.value; save(); update(); });
   const setAll = (o: LSt) => { Object.assign(S, o); syncs.forEach((f) => f()); kSel.value = S.k; save(); update(); };
@@ -102,8 +103,8 @@ export const mountKnifeEdge: MountFn = (el, _p, ctx) => {
     const xo = L.d1, w = L.d * 0.03, base = bul(xo), hit = r.h > -0.6 * r.F1;
     g += `<path d="M${X(xo - w)},${Y(bul(xo - w))} L${X(xo)},${Y(base + L.ho)} L${X(xo + w)},${Y(bul(xo + w))} Z" fill="${hit ? 'var(--red)' : 'var(--mute)'}" fill-opacity="${hit ? 0.45 : 0.4}" stroke="${hit ? 'var(--red)' : 'var(--mute)'}" stroke-width="1.4"/>`;
     g += txt(X(xo), Y(base + L.ho) - 8, `h = ${sig(r.h, 3)} m`, 'middle', hit ? 'var(--red)' : 'var(--ink)', 13);
-    g += txt(x0, H - 10, `0`, 'middle', 'var(--mute)', 12) + txt(x1, H - 10, L.d >= 1000 ? `${sig(L.d / 1000, 3)} km` : `${sig(L.d, 3)} m`, 'middle', 'var(--mute)', 12);
-    g += txt(W / 2, H - 10, `shaded: first Fresnel zone (${sig(F1mid, 3)} m radius at mid-path) · dashed: 60 % of it`, 'middle', 'var(--mute)', 12);
+    g += txt(x0, H - 10, `0`, 'middle', 'var(--mute)', 14) + txt(x1, H - 10, L.d >= 1000 ? `${sig(L.d / 1000, 3)} km` : `${sig(L.d, 3)} m`, 'middle', 'var(--mute)', 14);
+    g += txt(W / 2, H - 10, `shaded: first Fresnel zone (${sig(F1mid, 3)} m radius at mid-path) · dashed: 60 % of it`, 'middle', 'var(--mute)', 14);
     return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Path profile with towers, obstacle and the first Fresnel zone" style="display:block">${g}</svg>`;
   }
   update();
@@ -132,8 +133,9 @@ export const mountEdgeFringes: MountFn = (el, _p, ctx) => {
       <figure class="fig" data-dock="primary" style="margin-top:14px"><figcaption><span><b>Intensity</b> across the edge of the shadow</span>${legend([['s1', 'Fresnel diffraction'], ['sm dash', 'geometric shadow']])}</figcaption><div style="position:relative"><svg class="chart frc" role="img" aria-label="Intensity across the shadow edge"></svg><div class="tip"></div></div></figure>
       <dl class="readouts key4"></dl></div>
       <div class="ctl">${ctlHtml(ES.lam, 'ef')}${ctlHtml(ES.z, 'ef')}<div class="quick" role="group" aria-label="Lasers"><button type="button" data-l="633">He-Ne red 633 nm</button><button type="button" data-l="532">green laser 532 nm</button><button type="button" data-l="405">violet diode 405 nm</button></div><p class="note">A plane wave (a laser beam, or distant light) and a straight, opaque edge. The pattern scales with √(λz).</p></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(ES));
   const syncs = Object.values(ES).map((sp) => bindCtl(el, sp, 'ef', () => (S as Record<string, number>)[sp.key], (v) => { (S as Record<string, number>)[sp.key] = v; save(); update(); }));
   q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; S.lam = +b.dataset.l!; syncs.forEach((f) => f()); save(); update(); });
   const ch = new Chart(q('.frc'), { h: 220, hover: (xmm) => { const I = DF.edgeIntensity(xmm * 1e-3, S.lam * 1e-9, S.z); return { x: xmm, pts: [{ y: I, cls: 'dot1' }], rows: [`${sig(xmm, 3)} mm`, `I/I₀ = ${sig(I, 3)}`] }; } }, q('.frc').nextElementSibling as HTMLElement);

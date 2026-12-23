@@ -76,9 +76,9 @@ describe('Gauss–Legendre quadrature', () => {
     expect(Math.abs(gaussIntegrate(Math.abs, -1, 1, 40) - 1)).toBeCloseTo(5.02e-4, 5);
     expect(Math.abs(gaussIntegrate(Math.abs, -1, 1, 41) - 1)).toBeGreaterThan(Math.abs(gaussIntegrate(Math.abs, -1, 1, 40) - 1)); // a node on the kink does not help
   });
-  it('Runge’s function 1/(1 + 25x²): Gauss converges geometrically, about ρ^{−2n} with ρ = 1/5 + √(1 + 1/25) = 1.22 (poles at ±i/5): 2.4e-9 at n = 50; |x| and √(1 − x²) only algebraically', () => {
+  it('Runge’s function 1/(1 + 25x²): Gauss converges geometrically, about ρ^{−2n} with ρ = 1/5 + √(1 + 1/25) = 1.22 (poles at ±i/5): 4.4e-9 relative at n = 50; |x| and √(1 − x²) only algebraically', () => {
     const ex = (2 / 5) * Math.atan(5), eR = (n: number) => Math.abs(gaussIntegrate((x) => 1 / (1 + 25 * x * x), -1, 1, n) - ex);
-    expect(eR(50)).toBeGreaterThan(1e-9); expect(eR(50)).toBeLessThan(5e-9);
+    expect(eR(50) / ex).toBeCloseTo(4.4e-9, 10);
     const rho = 0.2 + Math.sqrt(1.04);
     expect(Math.log(eR(40) / eR(60)) / Math.log(rho ** 40)).toBeCloseTo(1, 1); // ρ^{−2n}: twenty more points, ρ^{40}
     const eAbs = (n: number) => Math.abs(gaussIntegrate(Math.abs, -1, 1, n) - 1);

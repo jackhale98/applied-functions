@@ -8,11 +8,11 @@
    ========================================================================== */
 import { expintFns as E } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, css, ctlHtml, type CtlSpec, legend, onTheme, rampAt, readColours, sig } from './chart';
+import { Chart, bindCtl, clampTo, css, ctlHtml, type CtlSpec, legend, onTheme, rampAt, readColours, minus, sig, finder } from './chart';
 
 const DAY = 86400;
 const fmtT = (s: number) => (s < 120 ? `${sig(s, 3)} s` : s < 7200 ? `${sig(s / 60, 3)} min` : s < 3 * DAY ? `${sig(s / 3600, 3)} h` : `${sig(s / DAY, 3)} days`);
-const logTicks = (v: number) => (Math.abs(v - Math.round(v)) > 1e-9 ? '' : `10<tspan dy="-5" font-size="10">${Math.round(v)}</tspan>`);
+const logTicks = (v: number) => (Math.abs(v - Math.round(v)) > 1e-9 ? '' : `10<tspan dy="-5" font-size="10">${minus(Math.round(v))}</tspan>`);
 
 /* ---------------- Theis well ---------------- */
 const WS: Record<string, CtlSpec> = {
@@ -49,9 +49,9 @@ function wellScene(sOf: (r: number) => number, rObs: number, rMax: number, sObs:
   const ox = cx + rObs * scaleR;
   if (ox < W - 8) {
     g += `<rect x="${ox - 4}" y="${g0 - 10}" width="8" height="${clayB - g0 + 40}" fill="var(--bg)" stroke="var(--ink)" stroke-width="1"/><rect x="${ox - 3}" y="${h0 + drop(sObs)}" width="6" height="${clayB + 30 - (h0 + drop(sObs))}" fill="var(--blue)" opacity="0.6"/>`;
-    g += `<text x="${ox + 8}" y="${g0 - 4}" fill="var(--ink)" font-size="13" font-family="var(--sans)">observation well: ${sig(sObs, 3)} m down</text>`;
+    g += `<text x="${Math.min(ox, W - 118)}" y="${g0 - 16}" text-anchor="middle" fill="var(--ink)" font-size="13" font-family="var(--sans)">observation well: ${sig(sObs, 3)} m down</text>`;
   }
-  g += `<text x="${W - 8}" y="${h0 - 6}" text-anchor="end" fill="var(--blue)" font-size="13" font-family="var(--sans)">water level before pumping</text>`;
+  g += `<text x="8" y="${h0 - 6}" fill="var(--blue)" font-size="13" font-family="var(--sans)">water level before pumping</text>`;
   g += `<text x="8" y="${H - 8}" fill="var(--mute)" font-size="13" font-family="var(--sans)">${sig(2 * rMax, 3)} m across; drawdown exaggerated; the cone carries on beyond the edges</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Section through the aquifer with the pumped well and the cone of depression" style="display:block">${g}</svg>`;
 }
@@ -69,8 +69,9 @@ export const mountTheis: MountFn = (el, _p, ctx) => {
       ${Object.values(WS).map((s) => ctlHtml(s, 'tw')).join('')}
       <p class="note">Confined, uniform aquifer of unlimited extent, a fully penetrating well of negligible radius, constant pumping. Values are illustrative: transmissivity and storativity come from a pumping test, often by fitting exactly this curve.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(WS));
   const syncs = Object.values(WS).map((sp) => bindCtl(el, sp, 'tw', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   const setAll = (o: WSt) => { Object.assign(S, o); syncs.forEach((f) => f()); save(); update(); };
   q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; const { label: _l, ...p } = WP[b.dataset.p!]; setAll(p); });
@@ -84,15 +85,15 @@ export const mountTheis: MountFn = (el, _p, ctx) => {
     const t = S.t * DAY, now = run(S.r, t), { Q, T } = si();
     // the distance within which the drawdown exceeds 1 cm (bisection on log r)
     let lo = -2, hi = 6; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (run(10 ** m, t).s > 0.01) lo = m; else hi = m; }
-    const r1cm = 10 ** lo;
+    const reached = run(0.1, t).s > 0.01, r1cm = reached ? 10 ** lo : 0;
     q('.scene').innerHTML = wellScene((r) => run(r, t).s, S.r, Math.max(1.6 * S.r, Math.min(r1cm, 3 * S.r)), now.s);
     const lt0 = Math.log10(Math.max(1, t / 1e4)), lt1 = Math.log10(t * 30), lts = Array.from({ length: 200 }, (_, i) => lt0 + ((lt1 - lt0) * i) / 199);
     const theis = lts.map((v) => [v, run(S.r, 10 ** v).s] as [number, number]), jac = lts.map((v) => [v, run(S.r, 10 ** v).sJacob] as [number, number]).filter(([, y]) => y > 0);
-    const top = Math.max(...theis.map(([, y]) => y)) * 1.1;
+    const top = Math.max(...theis.map(([, y]) => y)) * 1.1 || 1;
     st.set({ xd: [lt0, lt1], yd: [0, top], xl: 'time since pumping began (s, log scale)', yl: 'drawdown (m)', series: [{ pts: jac, cls: 'sr dash' }, { pts: theis, cls: 's1' }], dots: [{ x: Math.log10(t), y: now.s, cls: 'dotr' }] });
     const lr0 = -1, lr1 = Math.log10(Math.max(10 * S.r, r1cm * 2)), lrs = Array.from({ length: 200 }, (_, i) => lr0 + ((lr1 - lr0) * i) / 199);
     const sp = lrs.map((v) => [v, run(10 ** v, t).s] as [number, number]);
-    sr.set({ xd: [lr0, lr1], yd: [0, sp[0][1] * 1.05], xl: 'distance from the pumped well (m, log scale)', yl: 'drawdown (m)', series: [{ pts: sp, cls: 's1' }], vlines: [{ x: Math.log10(S.r), cls: 'cross', label: 'r' }] });
+    sr.set({ xd: [lr0, lr1], yd: [0, sp[0][1] * 1.05 || 1], xl: 'distance from the pumped well (m, log scale)', yl: 'drawdown (m)', series: [{ pts: sp, cls: 's1' }], vlines: [{ x: Math.log10(S.r), cls: 'cross', label: 'r' }] });
     q('.key4').innerHTML = [
       ['Drawdown at r', `${sig(now.s, 3)}<small>m</small>`, true],
       ['u = r²S/(4Tt)', sig(now.u, 3), true],
@@ -100,7 +101,7 @@ export const mountTheis: MountFn = (el, _p, ctx) => {
       ['Cooper–Jacob line', now.u <= 0.1 ? `${sig(now.sJacob, 3)} m (${now.jacobError >= 0 ? '+' : '−'}${sig(Math.abs(100 * now.jacobError), 2)} %)` : 'not valid yet (u > 0.1)'],
     ].map(([k, v, key]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
     q('.rest').innerHTML = [
-      ['Drawdown exceeds 1 cm out to', `${sig(r1cm, 3)}<small>m</small>`],
+      ['Drawdown exceeds 1 cm out to', reached ? `${sig(r1cm, 3)}<small>m</small>` : 'nowhere yet'],
       ['Rise per tenfold time on the straight line, 2.303Q/(4πT)', `${sig((2.303 * Q) / (4 * Math.PI * T), 3)}<small>m</small>`],
       ['Time when u = 0.01 at r (line within 0.25 %)', fmtT((S.r * S.r * S.S) / (4 * T * 0.01))],
       ['Q in m³/day, T in m²/s', `${sig(S.Q * 86.4, 4)} m³/day, ${sig(T, 3)} m²/s`],
@@ -129,18 +130,18 @@ const NP: Record<string, NSt & { label: string }> = {
 /** The probe in a cup of soil: a needle with its heater, the soil coloured by the temperature rise at the end of the fit. */
 function probeScene(C: ReturnType<typeof readColours>, dTof: (r: number) => number, a: number, rView: number, dTmax: number): string {
   const W = 640, H = 240, cx = 200, top = 40, bot = 220, half = 150, id = `pr${Math.round(rView * 1e9)}`;
-  const stops = Array.from({ length: 21 }, (_, i) => { const r = Math.max(a, (rView * i) / 20); return `<stop offset="${i / 20}" stop-color="${css(rampAt(C, dTof(r) / dTmax))}"/>`; }).join('');
+  const stops = Array.from({ length: 21 }, (_, i) => { const r = Math.max(a, (rView * i) / 20); return `<stop offset="${i / 20}" stop-color="${css(rampAt(C, dTof(r) / (dTmax || 1)))}"/>`; }).join('');
   let g = `<defs><radialGradient id="${id}" cx="0.5" cy="0.5" r="0.5">${stops}</radialGradient></defs>`;
   // the cup in side view, with the heated cylinder of soil around the needle shown as horizontal colour bands
   g += `<path d="M${cx - half},${top} L${cx - half + 14},${bot} L${cx + half - 14},${bot} L${cx + half},${top}" fill="${css(rampAt(C, 0))}" stroke="var(--ink)" stroke-width="1.5"/>`;
-  const strip = `<linearGradient id="${id}s">${Array.from({ length: 21 }, (_, i) => { const r = Math.max(a, (rView * Math.abs(i - 10)) / 10); return `<stop offset="${i / 20}" stop-color="${css(rampAt(C, dTof(r) / dTmax))}"/>`; }).join('')}</linearGradient>`;
+  const strip = `<linearGradient id="${id}s">${Array.from({ length: 21 }, (_, i) => { const r = Math.max(a, (rView * Math.abs(i - 10)) / 10); return `<stop offset="${i / 20}" stop-color="${css(rampAt(C, dTof(r) / (dTmax || 1)))}"/>`; }).join('')}</linearGradient>`;
   g += `<defs>${strip}</defs><rect x="${cx - half + 16}" y="${top + 20}" width="${2 * half - 32}" height="${bot - top - 36}" fill="url(#${id}s)" opacity="0.9"/>`;
   g += `<rect x="${cx - 3}" y="${top - 26}" width="6" height="${bot - top + 6}" fill="var(--ink)"/><rect x="${cx - 12}" y="${top - 40}" width="24" height="16" rx="3" fill="var(--ink)"/><text x="${cx + 18}" y="${top - 28}" fill="var(--ink)" font-size="13" font-family="var(--sans)">needle: heater wire + thermistor</text>`;
   // end view of the heated region
   const ex = 500, ey = 130, R = 90;
   g += `<circle cx="${ex}" cy="${ey}" r="${R}" fill="url(#${id})" stroke="var(--ink)" stroke-width="1"/><circle cx="${ex}" cy="${ey}" r="${Math.max(2, (a / rView) * R)}" fill="var(--ink)"/>`;
   g += `<text x="${ex}" y="${ey + R + 18}" text-anchor="middle" fill="var(--mute)" font-size="13" font-family="var(--sans)">end view, ${sig(2 * rView * 1000, 2)} mm across</text>`;
-  g += `<text x="${ex}" y="${ey - R - 8}" text-anchor="middle" fill="var(--ink)" font-size="13" font-family="var(--sans)">needle ${sig(dTmax, 3)} K above the soil's starting temperature</text>`;
+  g += `<text x="${ex}" y="${ey - R - 8}" text-anchor="middle" fill="var(--ink)" font-size="13" font-family="var(--sans)">needle up by ${sig(dTmax, 3)} K</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="A needle probe in a cup of soil and an end view of the warmed region" style="display:block">${g}</svg>`;
 }
 
@@ -156,8 +157,9 @@ export const mountNeedleProbe: MountFn = (el, _p, ctx) => {
       ${Object.values(NS).map((s) => ctlHtml(s, 'np')).join('')}
       <p class="note">An ideal line source: the needle's own heat capacity and the contact resistance between needle and soil, which distort the first seconds of a real test, are not modelled. That is the other reason early data are discarded.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(NS));
   const syncs = Object.values(NS).map((sp) => bindCtl(el, sp, 'np', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   const setAll = (o: NSt) => { Object.assign(S, o); syncs.forEach((f) => f()); save(); update(); };
   q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; const { label: _l, ...p } = NP[b.dataset.p!]; setAll(p); });
@@ -168,7 +170,8 @@ export const mountNeedleProbe: MountFn = (el, _p, ctx) => {
   const pt = new Chart(q('.pt'), { h: 250, xf: logTicks, hover: (lt) => { const t = 10 ** lt; return { x: lt, pts: [{ y: dT(a(), t), cls: 'dot1' }], rows: [fmtT(t), `<i>ΔT</i> ${sig(dT(a(), t), 4)} K`] }; } }, q('.pt').nextElementSibling as HTMLElement);
 
   function update() {
-    const t1 = Math.min(S.t1, S.t2 / 1.5), t2 = S.t2;
+    if (S.t1 > S.t2 / 1.5) { S.t1 = +(S.t2 / 1.5).toPrecision(3); syncs[4](); } // the fit needs a window: the start gives way
+    const t1 = S.t1, t2 = S.t2;
     // least-squares line through 60 readings spaced evenly in ln t over the window
     const ts = Array.from({ length: 60 }, (_, i) => t1 * (t2 / t1) ** (i / 59)), xs = ts.map(Math.log), ys = ts.map((t) => dT(a(), t));
     const mx = xs.reduce((s, v) => s + v, 0) / xs.length, my = ys.reduce((s, v) => s + v, 0) / ys.length;

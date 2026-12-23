@@ -210,6 +210,7 @@ export function crossZeroAsymptotic(n: number, c: number, m: number, kind: Cross
 
 /** First `count` positive zeros of a cross product: scan in steps of a fraction of π/(c−1), then safeguarded secant. */
 export function crossZeros(n: number, c: number, count: number, kind: CrossKind = 'value'): number[] {
+  if (!(c > 1)) return []; // the two edges coincide: no gap, no modes
   const out: number[] = [], step = Math.min(0.25, Math.PI / (c - 1) / 10);
   const F = (x: number) => crossProduct(n, c, x, kind);
   let lo = 1e-4, flo = F(lo);

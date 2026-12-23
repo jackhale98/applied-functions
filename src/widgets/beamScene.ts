@@ -6,6 +6,9 @@
    ========================================================================== */
 import type { End } from '../numerics/beamStatic';
 
+/** The label can hold text from a shared link, so it is escaped before it becomes markup. */
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
 export interface SceneInput {
   L: number;                      // span (any unit, only ratios are drawn)
   left: End; right: End;
@@ -73,7 +76,7 @@ export function beamScene(s: SceneInput): { svg: string; scale: number } {
   }
   const Pmax = Math.max(1e-30, ...s.points.map((p) => Math.abs(p.P)));
   for (const p of s.points) if (p.P !== 0) g += arrow(px(p.a), py(s.v(p.a)) - 7, 22 + 26 * (Math.abs(p.P) / Pmax), p.P < 0);
-  if (s.label) g += `<text x="${X1}" y="${H - 8}" text-anchor="end" fill="var(--mute)" font-size="17" font-family="var(--sans)">${s.label}</text>`;
+  if (s.label) g += `<text x="${X1}" y="${H - 8}" text-anchor="end" fill="var(--mute)" font-size="17" font-family="var(--sans)">${esc(s.label)}</text>`;
   g += `<text x="${X0}" y="${H - 8}" fill="var(--mute)" font-size="17" font-family="var(--sans)">bend drawn ${scale >= 10 ? `${Math.round(scale).toLocaleString('en')}×` : `${scale.toFixed(1)}×`} true size</text>`;
   return { svg: `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="The beam, its supports and loads, with the bend exaggerated" style="display:block">${g}</svg>`, scale };
 }

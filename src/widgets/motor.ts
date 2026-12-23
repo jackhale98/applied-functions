@@ -5,7 +5,7 @@
 import { motor as Mo, osc } from '../numerics';
 import type { MountFn } from '../app/params';
 import { animate, stageScene } from './scenes';
-import { Chart, bindCtl, css, ctlHtml, type CtlSpec, legend, minus, onTheme, readColours, sig, sizeCanvas } from './chart';
+import { Chart, bindCtl, clampTo, css, ctlHtml, type CtlSpec, legend, minus, onTheme, readColours, sig, sizeCanvas, finder } from './chart';
 import { observeResize } from '../app/resize';
 
 const tick = (tmax: number) => (tmax < 1 ? { d: 1e-3, u: 'ms' } : { d: 1, u: 's' });
@@ -46,12 +46,18 @@ export const mountMotor: MountFn = (el, _p, ctx) => {
       <figure class="fig" data-dock="primary"><figcaption><span><b>Speed</b></span></figcaption><div style="position:relative"><svg class="chart sp" role="img" aria-label="Speed against time"></svg><div class="tip"></div></div></figure>
       <figure class="fig"><figcaption><span><b>Current</b> · note the start-up spike</span></figcaption><div style="position:relative"><svg class="chart cu" role="img" aria-label="Current against time"></svg><div class="tip"></div></div></figure>
     </div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
+  clampTo(S, SPECS);
   const syncs = SPECS.map((s) => bindCtl(el, s, 'dm', () => S[s.key], (v) => { S[s.key] = v; if (R) keep = tNow / R.tEnd; update(); P.set({ ...S }); }));
   q('.reset').addEventListener('click', () => { stop(); Object.assign(S, DEF); syncs.forEach((f) => f()); keep = 0.48; update(); P.set({ ...S }); });
   const motorSI = (): Mo.Motor => ({ R: S.R, L: S.L * 1e-3, K: S.K * 1e-3, J: S.J * 1e-7, b: S.b * 1e-6 });
   let R: { t: Float64Array; i: Float64Array; w: Float64Array; tEnd: number; tLoad: number; m: Mo.Motor; noLoad: number; stallI: number } | null = null;
-  const idx = (t: number) => (R ? Math.max(0, Math.min(R.t.length - 1, Math.round((t / R.tEnd) * (R.t.length - 1)))) : 0);
+  const idx = (t: number) => { // nearest sample; the times are not evenly spaced
+    if (!R) return 0;
+    let lo = 0, hi = R.t.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (R.t[mid] <= t) lo = mid; else hi = mid; }
+    return t - R.t[lo] < R.t[hi] - t ? lo : hi;
+  };
   const pick = (x: number) => { stop(); tNow = x * tick(R!.tEnd).d; draw(); };
   const hov = (arr: () => Float64Array, f: (v: number) => string) => (x: number) => { if (!R) return null; const i = idx(x * tick(R.tEnd).d); return { x, pts: [{ y: arr()[i] * (arr() === R.w ? RPM : 1), cls: 'dot1' }], rows: [`t = ${fmtT(R.t[i])}`, f(arr()[i])] }; };
   const sp = new Chart(q('.sp'), { h: 220, pick, hover: hov(() => R!.w, (v) => `${(v * RPM).toFixed(0)} rpm`) }, q('.sp').nextElementSibling as HTMLElement);
@@ -101,19 +107,24 @@ export const mountMotor: MountFn = (el, _p, ctx) => {
     const m = motorSI(), { sys } = Mo.speedSystem(m), poles = osc.poles(sys);
     const slow = Math.min(...poles.map((p) => Math.abs(p.re)));
     const tLoad = 6 / slow, tEnd = 2 * tLoad, TL = S.TL * 1e-3;
-    const r = Mo.simulateMotor(m, () => S.V, (t) => (t >= tLoad ? TL : 0), tEnd, 6000);
+    // evenly spaced samples, plus finer ones just after switch-on and load-on, where the current moves in microseconds
+    const resp = Mo.motorResponse(m, S.V, TL, tLoad), N = 1200, ts0 = [0];
+    for (let k = 1; k <= N; k++) ts0.push((tEnd * k) / N);
+    for (let k = 0; k < 400; k++) { const d = tLoad * 1e-6 * 1e6 ** (k / 400); ts0.push(d, tLoad + d); }
+    ts0.sort((a, b) => a - b);
+    const st = ts0.map(resp), r = { t: Float64Array.from(ts0), speed: Float64Array.from(st, (v) => v.speed), current: Float64Array.from(st, (v) => v.current) };
     const noLoad = Mo.steady(m, S.V).speed;
     R = { t: r.t, i: r.current, w: r.speed, tEnd, tLoad, m, noLoad, stallI: Mo.stallCurrent(m, S.V) };
     tNow = keep * tEnd;
     const met = osc.metrics(sys);
-    let t95 = NaN; for (let k = 0; k < r.t.length && r.t[k] < tLoad; k++) if (r.speed[k] >= 0.95 * noLoad) { t95 = r.t[k]; break; }
+    let t95 = NaN; for (let k = 0; k < r.t.length && r.t[k] < tLoad; k++) if (r.speed[k] >= 0.95 * noLoad) { t95 = r.t[k - 1] + ((r.t[k] - r.t[k - 1]) * (0.95 * noLoad - r.speed[k - 1])) / (r.speed[k] - r.speed[k - 1]); break; }
     let ipk = 0; for (let k = 0; k < r.t.length && r.t[k] < tLoad; k++) ipk = Math.max(ipk, r.current[k]);
     const loaded = Mo.steady(m, S.V, TL);
     q('.key4').innerHTML = [
       ['No-load speed', sig(noLoad * RPM, 3), 'rpm', true],
       ['Time to 95 % speed', fmtT(t95), '', true],
       ['Start-up current peak', sig(ipk, 3), 'A'],
-      ['Speed with load', sig(loaded.speed * RPM, 3), 'rpm'],
+      ['Speed with load', sig(loaded.speed * RPM, 3), loaded.speed < 0 ? 'rpm: the load is more than the stall torque and drives the motor backwards' : 'rpm'],
     ].map(ro).join('');
     q('.rest').innerHTML = [
       ['Stall current V/R', sig(Mo.stallCurrent(m, S.V), 3), 'A'],
@@ -125,18 +136,19 @@ export const mountMotor: MountFn = (el, _p, ctx) => {
     ].map(ro).join('');
     // torque-speed
     const Ts = Mo.stallTorque(m, S.V) * 1e3, path: [number, number][] = [];
-    for (let k = 0; k < r.t.length; k += 6) path.push([r.speed[k] * RPM, m.K * r.current[k] * 1e3]);
+    for (let k = 0; k < r.t.length; k++) path.push([r.speed[k] * RPM, m.K * r.current[k] * 1e3]);
     const tMax = Math.max(Ts, ...path.map(([, y]) => y)) * 1.05;
-    ts.set({ xd: [0, noLoad * RPM * 1.08], yd: [0, tMax], xl: 'speed (rpm)', yl: 'motor torque (mN·m)', series: [{ pts: [[0, Ts], [(S.V / m.K) * RPM, 0]], cls: 'sk dash thin' }, { pts: path, cls: 's1' }], dots: [] });
+    const back = Math.min(0, ...r.speed) * RPM * 1.08;
+    ts.set({ xd: [back, noLoad * RPM * 1.08], yd: [0, tMax], xl: 'speed (rpm)', yl: 'motor torque (mN·m)', series: [{ pts: [[back, Ts - (m.K * m.K * back * 1e3) / (m.R * RPM)], [(S.V / m.K) * RPM, 0]], cls: 'sk dash thin' }, { pts: path, cls: 's1' }], dots: [] });
     draw();
   }
   function draw() {
     if (!R) return;
     const tu = tick(R.tEnd), i = idx(tNow), xs = Array.from(R.t, (t) => t / tu.d);
-    const thin = (a: Float64Array, s = 1) => { const o: [number, number][] = []; for (let k = 0; k < a.length; k += 4) o.push([xs[k], a[k] * s]); return o; };
+    const thin = (a: Float64Array, s = 1) => { const o: [number, number][] = []; for (let k = 0; k < a.length; k++) o.push([xs[k], a[k] * s]); return o; };
     const vl = [{ x: R.tLoad / tu.d, cls: 'cross', label: 'load on' }, { x: tNow / tu.d, cls: 'sr' }];
     const wMax = Math.max(...R.w) * RPM * 1.08, iMax = Math.max(...R.i), iMin = Math.min(0, ...R.i);
-    sp.set({ xd: [0, R.tEnd / tu.d], yd: [0, wMax], xl: `time (${tu.u})`, yl: 'rpm', series: [{ pts: thin(R.w, RPM), cls: 's1' }], vlines: vl, dots: [{ x: R.t[i] / tu.d, y: R.w[i] * RPM, cls: 'dotr' }] });
+    sp.set({ xd: [0, R.tEnd / tu.d], yd: [Math.min(0, ...R.w) * RPM * 1.08, wMax], xl: `time (${tu.u})`, yl: 'rpm', series: [{ pts: thin(R.w, RPM), cls: 's1' }], vlines: vl, dots: [{ x: R.t[i] / tu.d, y: R.w[i] * RPM, cls: 'dotr' }] });
     cu.set({ xd: [0, R.tEnd / tu.d], yd: [iMin, iMax * 1.08], xl: `time (${tu.u})`, yl: 'A', series: [{ pts: thin(R.i), cls: 's2' }], vlines: vl, dots: [{ x: R.t[i] / tu.d, y: R.i[i], cls: 'dotr' }] });
     const tsd = ts.data;
     if (tsd) ts.set({ ...tsd, dots: [{ x: R.w[i] * RPM, y: R.m.K * R.i[i] * 1e3, cls: 'dotr', r: 6 }] });
@@ -160,7 +172,9 @@ export const mountStepDesign: MountFn = (el, _p, ctx) => {
       <div><figure class="fig"><figcaption><span><b>The axis</b> · a positioning stage commanded to move</span></figcaption><div class="stage"></div></figure>
         <figure class="fig" style="margin-top:18px"><figcaption><span><b>Step response</b> of the poles you placed</span>${legend([['s1', 'response'], ['sr dash', 'limits']])}</figcaption><svg class="chart st" role="img" aria-label="Step response"></svg></figure>
         <dl class="readouts verdict"></dl></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const lim = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+  S.os = lim(S.os, 1, 60); S.ts = lim(S.ts, 0.2, 20); S.sg = lim(S.sg, -100, -0.02); S.wd = lim(Math.abs(S.wd), 0, 200);
+  const q = finder(el);
   const st = new Chart(q('.st'), { h: 260 });
   bindCtl(el, { key: 'os', label: '', unit: '%', min: 1, max: 60, step: 0.5 }, 'sd', () => S.os, (v) => { S.os = v; save(); draw(); });
   bindCtl(el, { key: 'ts', label: '', unit: 's', min: 0.2, max: 20 }, 'sd', () => S.ts, (v) => { S.ts = v; save(); draw(); });
@@ -182,7 +196,7 @@ export const mountStepDesign: MountFn = (el, _p, ctx) => {
     s += `<line class="ax" x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}"/><line class="ax" x1="${X(0)}" x2="${X(0)}" y1="0" y2="${H}"/>`;
     s += `<line class="sr dash thin" x1="${X(sgMax)}" x2="${X(sgMax)}" y1="0" y2="${H}"/><text class="axt" x="${X(sgMax) + 4}" y="14">σ = −4/T<tspan dy="3" font-size="9">s</tspan></text>`;
     s += `<line class="sr dash thin" x1="${X(0)}" y1="${Y(0)}" x2="${X(far)}" y2="${Y(-far * slope)}"/><line class="sr dash thin" x1="${X(0)}" y1="${Y(0)}" x2="${X(far)}" y2="${Y(far * slope)}"/>`;
-    s += `<text class="axt" x="${X(far) + 4}" y="${Y(-far * slope) + 14}">ζ = ${zmin.toFixed(2)}</text><text class="axl" x="${W - 6}" y="${Y(0) - 6}" text-anchor="end">Re s</text><text class="axl" x="${X(0) - 6}" y="14" text-anchor="end">Im s</text>`;
+    s += `<text class="axt" x="${Math.max(4, Math.min(W - 60, X(far) + 4))}" y="${Math.max(30, Math.min(H - 8, Y(-far * slope) + 14))}">ζ = ${zmin.toFixed(2)}</text><text class="axl" x="${W - 6}" y="${Y(0) - 6}" text-anchor="end">Re s</text><text class="axl" x="${X(0) - 6}" y="14" text-anchor="end">Im s</text>`;
     for (const sg of [1, -1]) s += `<circle class="dotr" cx="${X(S.sg)}" cy="${Y(sg * S.wd)}" r="${sg > 0 ? 9 : 6}" ${sg > 0 ? 'style="cursor:grab"' : ''}/>`;
     svg.innerHTML = s;
   }

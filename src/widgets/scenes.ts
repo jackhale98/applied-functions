@@ -25,7 +25,7 @@ function colourBar(C: Colours, x: number, y: number, w: number, thetaB: number, 
     + txt(x, y + 28, 'air', 'start', 'var(--mute)', 14) + txt(x + w, y + 28, `${sig(thetaB, 3)} K above`, 'end', 'var(--mute)', 14);
 }
 
-export interface FinSceneIn { C: Colours; L: number; thick: number; kind: 'pin' | 'plate'; theta: (x: number) => number; thetaB: number; tipLoses: boolean }
+export interface FinSceneIn { C: Colours; L: number; thick: number; kind: 'pin' | 'plate'; theta: (x: number) => number; thetaB: number; tipLoses: boolean; endless?: boolean }
 /** Side view of a straight fin on a hot wall: coloured by temperature, with arrows for the heat leaving each part of the surface. */
 export function finScene(s: FinSceneIn): string {
   const W = 640, H = 262, bx = 30, bw = 56, x0 = bx + bw, Lpx = 470, cy = 132, id = `fs${++gid}`;
@@ -49,7 +49,7 @@ export function finScene(s: FinSceneIn): string {
   }
   if (s.tipLoses) { const X = x0 + Lpx + 4, len = 8 + 30 * s.theta(s.L); g += `<line x1="${X}" x2="${X + len}" y1="${cy}" y2="${cy}" stroke="var(--red)" stroke-width="1.6" opacity="0.75"/><path d="M${X + len + 6},${cy} l-7,-4 v8 z" fill="var(--red)" opacity="0.75"/>`; }
   g += txt(bx, cy + 104, `wall ${sig(s.thetaB, 3)} K`, 'start', 'var(--ink)');
-  g += txt(x0 + Lpx, cy + 104, `tip ${sig(s.thetaB * s.theta(s.L), 3)} K above the air`, 'end', 'var(--ink)');
+  g += txt(x0 + Lpx, cy + 104, s.endless ? 'the first part of an endless fin' : `tip ${sig(s.thetaB * s.theta(s.L), 3)} K above the air`, 'end', 'var(--ink)');
   g += colourBar(s.C, W - 220, 8, 200, s.thetaB, `${id}b`);
   if (scaled) g += txt(x0, 22, `${s.kind === 'pin' ? 'diameter' : 'thickness'} drawn ${sig(tpx / ((s.thick / s.L) * Lpx), 2)}× true size`, 'start', 'var(--mute)', 14);
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="The fin on its wall, coloured by temperature, with arrows for the heat it gives off" style="display:block">${g}</svg>`;
@@ -97,7 +97,8 @@ export function columnScene(s: ColumnSceneIn): string {
   // the load
   const ly = s.ends === 'fixed-free' ? top - 6 : top - (s.ends === 'fixed-fixed' ? 22 : 26);
   g += `<line x1="${tx}" x2="${tx}" y1="${ly - 56}" y2="${ly - 10}" stroke="var(--red)" stroke-width="2.5"/><path d="M${tx},${ly} l-6,-11 h12 z" fill="var(--red)"/>`;
-  g += txt(tx + 10, ly - 40, `P = ${sig(100 * s.ratio, 3)} % of P<tspan font-style="italic">cr</tspan>`, 'start', 'var(--ink)', 15);
+  const room = tx + 10 <= W - 140;
+  g += txt(room ? tx + 16 : tx - 16, Math.max(18, ly - 26), `P = ${sig(100 * s.ratio, 3)} % of P<tspan dy="4" font-size="11">cr</tspan>`, room ? 'start' : 'end', 'var(--ink)', 15);
   // effective length: between zero-curvature points (by finite differences), or 2L for the flagpole
   const curv = (xi: number) => { const h = 1e-3; return s.shape(Math.min(1, xi + h)) - 2 * s.shape(xi) + s.shape(Math.max(0, xi - h)); };
   let a = 0, b = 1;
@@ -175,8 +176,8 @@ export function thickScene(s: ThickSceneIn): string {
   }
   // depth scale, the 1 % depth and the probe
   for (const f of [0, 0.5, 1]) { const y = yOf(f * s.depthMax); g += `<line x1="${x0 - 8}" x2="${x0}" y1="${y}" y2="${y}" stroke="var(--mute)"/>` + txt(x0 - 12, y + 5, `${sig(f * s.depthMax * 1000, 3)} mm`, 'end', 'var(--mute)', 14); }
-  if (s.delta < s.depthMax) { const y = yOf(s.delta); g += `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="5 4"/>` + txt(x1 + 10, y + 5, 'change below 1 %', 'start', 'var(--mute)', 14); }
-  if (s.probe <= s.depthMax) { const y = yOf(s.probe); g += `<circle cx="${(x0 + x1) / 2}" cy="${y}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>` + txt((x0 + x1) / 2 + 10, y - 8, `probe ${fT(s.T(s.probe))} °C`, 'start', 'var(--ink)', 15); }
+  if (s.delta < s.depthMax) { const y = yOf(s.delta); g += `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="5 4"/>` + txt(x1 + 10, Math.min(y + 5, y1 - 40), 'change below 1 %', 'start', 'var(--mute)', 14); }
+  if (s.probe <= s.depthMax) { const y = yOf(s.probe); g += `<circle cx="${(x0 + x1) / 2}" cy="${y}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>` + txt((x0 + x1) / 2 + 10, y - 8, `probe ${fT(s.T(s.probe))} °C`, 'start', 'var(--ink)', 15).replace('<text ', '<text class="halo" '); }
   g += txt(x1 + 10, y1 - 20, `started at ${fT(s.Ti)} °C`, 'start', 'var(--mute)', 14) + txt(x1 + 10, y1, `t = ${s.t}`, 'start', 'var(--mute)', 14);
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Slice through the body below the heated surface, coloured by temperature" style="display:block">${g}</svg>`;
 }
@@ -205,8 +206,8 @@ export function stageScene(y: number, t: string, osLim: number): string {
   let g = `<rect x="${x0 - 30}" y="${rail + 18}" width="${W - 60}" height="10" rx="3" fill="var(--panel)" stroke="var(--rule)"/>`;
   g += `<rect x="${X(0.98)}" y="${rail - 46}" width="${X(1.02) - X(0.98)}" height="74" fill="var(--blue)" opacity="0.14"/>`;
   g += `<line x1="${X(1)}" x2="${X(1)}" y1="${rail - 52}" y2="${rail + 34}" stroke="var(--blue)" stroke-width="2"/>` + txt(X(1), rail - 58, 'target', 'middle', 'var(--blue)', 14);
-  g += `<line x1="${X(osLim)}" x2="${X(osLim)}" y1="${rail - 40}" y2="${rail + 34}" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="5 4"/>` + txt(X(osLim) + 4, rail + 50, 'overshoot limit', 'start', 'var(--red)', 13);
-  g += `<line x1="${X(0)}" x2="${X(0)}" y1="${rail - 20}" y2="${rail + 34}" stroke="var(--mute)" stroke-width="1" stroke-dasharray="3 3"/>` + txt(X(0), rail + 50, 'start', 'middle', 'var(--mute)', 13);
+  g += `<line x1="${X(osLim)}" x2="${X(osLim)}" y1="${rail - 40}" y2="${rail + 34}" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="5 4"/>` + txt(X(osLim) + 4, rail + 50, 'overshoot limit', 'start', 'var(--red)', 15);
+  g += `<line x1="${X(0)}" x2="${X(0)}" y1="${rail - 20}" y2="${rail + 34}" stroke="var(--mute)" stroke-width="1" stroke-dasharray="3 3"/>` + txt(X(0), rail + 50, 'start', 'middle', 'var(--mute)', 15);
   const cx = X(Math.max(-0.1, Math.min(1.7, y)));
   g += `<rect x="${cx - 26}" y="${rail - 22}" width="52" height="40" rx="4" fill="var(--ink)" opacity="0.85"/><line x1="${cx}" x2="${cx}" y1="${rail - 30}" y2="${rail + 18}" stroke="var(--bg)" stroke-width="2"/>`;
   g += txt(16, H - 12, `t = ${t}: the carriage plays the step response you placed (replayed in a 3 s loop)`, 'start', 'var(--mute)', 14);
@@ -247,8 +248,8 @@ export function scopeScene(xin: number[], yout: number[], fs: number, label: str
   let g = `<rect x="${x0 - 8}" y="8" width="${x1 - x0 + 16}" height="${H - 40}" rx="6" fill="var(--panel)" stroke="var(--rule)"/>`;
   for (const cy of [80, 180]) g += `<line x1="${x0}" x2="${x1}" y1="${cy}" y2="${cy}" stroke="var(--rule)"/>`;
   g += lane(xin, 80, 36, 'var(--mute)') + lane(yout, 180, 36, 'var(--blue)');
-  g += txt(x0, 26, 'in: wanted tone + interference above the stop-band edge', 'start', 'var(--mute)', 13);
-  g += txt(x0, 134, 'out: after the filter (delayed by M/2 samples)', 'start', 'var(--blue)', 13);
-  g += txt(x0 - 8, H - 10, `${n} samples at ${sig(fs, 3)} Hz · ${label}`, 'start', 'var(--mute)', 13);
+  g += txt(x0, 26, 'in: wanted tone + interference above the stop-band edge', 'start', 'var(--mute)', 15);
+  g += txt(x0, 134, 'out: after the filter (delayed by M/2 samples)', 'start', 'var(--blue)', 15);
+  g += txt(x0 - 8, H - 10, `${n} samples at ${sig(fs, 3)} Hz · ${label}`, 'start', 'var(--mute)', 15);
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Input and filtered output signals against time" style="display:block">${g}</svg>`;
 }

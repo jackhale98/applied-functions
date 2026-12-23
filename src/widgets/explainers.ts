@@ -83,7 +83,7 @@ export const mountTruncation: MountFn = (el, props, ctx) => {
   const r = el.querySelector('input') as HTMLInputElement;
   const exact = FOS.map((f) => profile(g, f, refN(g, f)));
   const draw = () => {
-    const N = Math.round(ctx.params.num('trN', 5));
+    const N = Math.min(40, Math.max(1, Math.round(ctx.params.num('trN', 5))));
     r.value = String(N); (el.querySelector('.nv') as HTMLElement).textContent = String(N);
     FOS.forEach((f, i) => {
       const p = f === 0 ? partialAtZero(g, N) : profile(g, f, N);

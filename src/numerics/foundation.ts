@@ -80,12 +80,11 @@ export function solveFoundation(p: FoundationProblem): FoundationSolution {
   const v = (x: number) => at(x, 0);
   // reactions: shear just outside each end (zero at a free end), as for the plain beam
   const left = -EI * at(0, 3, -1), right = EI * at(L, 3, 1);
-  // foundation total ∫ k v dx by Simpson's rule on a fine grid
-  const n = 2000; let fsum = 0;
-  for (let i = 0; i <= n; i++) fsum += (i === 0 || i === n ? 1 : i % 2 ? 4 : 2) * v((L * i) / n);
+  // the foundation carries what the end supports do not (equilibrium; checked against ∫ k v dx in the tests)
+  const applied = p.points.reduce((s, q) => s + q.P, 0) + p.udls.reduce((s, q) => s + q.q * (q.d - q.c), 0);
   return {
     beta, v, slope: (x) => at(x, 1), M: (x) => -EI * at(x, 2), V: (x) => -EI * at(x, 3),
-    reactions: { left, right, foundation: (k * fsum * L) / (3 * n) },
+    reactions: { left, right, foundation: applied - left - right },
   };
 }
 

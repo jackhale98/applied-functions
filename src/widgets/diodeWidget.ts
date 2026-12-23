@@ -6,7 +6,7 @@
    ========================================================================== */
 import { diodeFns as Dd } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, sig, finder } from './chart';
 
 const SPEC: Record<string, CtlSpec> = {
   V: { key: 'V', label: 'Supply voltage V', unit: 'V', min: -20, max: 50, step: 0.01 },
@@ -58,8 +58,9 @@ export const mountDiodeResistor: MountFn = (el, _p, ctx) => {
       <details class="more" open><summary>Diode model</summary>${['Is', 'n'].map((k) => ctlHtml(SPEC[k], 'dr')).join('')}</details>
       <p class="note">The presets' diode parameters are illustrative: I<sub>s</sub> and n vary from part to part and with temperature (I<sub>s</sub> rises steeply with temperature, so a warm diode conducts at a lower voltage). Thermal voltage at 25 °C. Series resistance inside the diode and breakdown at large reverse voltage are not modelled.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(SPEC));
   const syncs = Object.values(SPEC).map((sp) => bindCtl(el, sp, 'dr', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   const setAll = (o: St) => { Object.assign(S, o); syncs.forEach((f) => f()); save(); update(); };
   q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; const { label: _l, ...p } = PRESETS[b.dataset.p!]; setAll(p); });
@@ -73,7 +74,7 @@ export const mountDiodeResistor: MountFn = (el, _p, ctx) => {
     // plot around the operating point: diode voltage from a little below 0 to a little past Vd (or V)
     const vmin = Math.min(-0.1, c.V < 0 ? c.V * 1.05 : -0.1), vmax = Math.max(Vd + 0.15, 0.3), Imax = Math.max(Math.abs(I) * 2, Math.abs(c.V) / c.R * 0.02, c.Is * 3);
     const vs = Array.from({ length: 301 }, (_, i) => vmin + ((vmax - vmin) * i) / 300);
-    iv.set({ xd: [vmin, vmax], yd: [Math.min(-Imax * 0.08, I * 1.3), Imax], xl: 'diode voltage V_D (V)', yl: 'current',
+    iv.set({ xd: [vmin, vmax], yd: [Math.min(-Imax * 0.08, I * 1.3), Imax], xl: 'voltage across the diode (V)', yl: 'current',
       series: [{ pts: [[vmin, 0], [vmax, 0]], cls: 'sm thin' }, { pts: vs.map((v) => [v, Math.min(Imax * 2, c.Is * Math.expm1(v / nVT))] as [number, number]), cls: 's1' }, { pts: vs.map((v) => [v, (c.V - v) / c.R] as [number, number]), cls: 's2' }],
       dots: [{ x: Vd, y: I, cls: 'dotr' }] });
     const cd = Dd.constantDrop(c), z = Math.log((c.Is * c.R) / nVT) + (c.V + c.Is * c.R) / nVT;

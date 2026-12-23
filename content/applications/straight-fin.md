@@ -40,7 +40,7 @@ the equation of [DLMF 4.34.7](dlmf:4.34.7), solved by $\cosh mx$ and $\sinh mx$ 
 | Insulated, $\theta'(L) = 0$ | $\dfrac{\cosh m(L-x)}{\cosh mL}$ | $M\tanh mL$ |
 | Infinitely long | $e^{-mx}$ | $M$ |
 
-with $a = h/(mk)$ and $M = \sqrt{hPkA_c}\,\theta_b$. Using the insulated formulas with the corrected length $L_c = L + A_c/P$ ($L + D/4$ for a pin, close to $L + t/2$ for a wide plate) moves the tip area onto the sides. Over a wide range of pins whose across-fin Biot number is at most 0.1, it is within 0.5 % of the convective-tip result.
+with $a = h/(mk)$ and $M = \sqrt{hPkA_c}\,\theta_b$. Using the insulated formulas with the corrected length $L_c = L + A_c/P$ ($L + D/4$ for a pin, close to $L + t/2$ for a wide plate) moves the tip area onto the sides. Over a wide range of pins whose across-fin Biot number is at most 0.1 and that are at least as long as they are thick, it is within 0.5 % of the convective-tip result.
 
 ## Efficiency and effectiveness {#efficiency}
 

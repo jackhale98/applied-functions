@@ -5,7 +5,7 @@
    ========================================================================== */
 import { erfFns as E } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, fT, fTime, legend, onTheme, readColours, sig } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, fT, fTime, legend, onTheme, readColours, sig, finder, minus } from './chart';
 import { thickScene } from './scenes';
 import { MATERIALS } from './materials';
 import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
@@ -26,7 +26,7 @@ export const mountErfExplorer: MountFn = (el, _p, ctx) => {
       <div class="quick" role="group" aria-label="Examples">${[0.5, 1, 2, 3, 5].map((v) => `<button type="button" data-x="${v}">${v}</button>`).join('')}</div>
       <p class="note">erf(x) is the chance that a normally distributed value lies within x√2 standard deviations of its mean.</p></div>
       <div class="evalbox" style="margin-top:0">${digitsHtml()}<div class="big"></div><dl></dl></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const setX = (v: number) => { x = Math.min(XS.max, Math.max(XS.min, +v.toFixed(4))); P.set({ ex: x }); sync(); draw(); };
   const sync = bindCtl(el, XS, 'ef', () => x, (v) => { x = v; P.set({ ex: x }); draw(); });
   q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) setX(+b.dataset.x!); });
@@ -44,7 +44,7 @@ export const mountErfExplorer: MountFn = (el, _p, ctx) => {
       dots: x >= -3 && x <= 3 ? [{ x, y: r.erf, cls: 'dotr' }, { x, y: r.erfc, cls: 'dotr' }] : [], vlines: x >= -3 && x <= 3 ? [{ x, cls: 'cross' }] : [] });
     lg.set({ xd: [0, 6], yd: [1e-16, 2], xl: 'x', series: [{ pts: xg.filter((v) => v >= 0.4).map((v) => [v, Math.exp(-v * v) / (v * Math.sqrt(Math.PI))] as [number, number]), cls: 'sm dash' }, { pts: xg.map((v) => [v, E.erfc(v)] as [number, number]), cls: 's2' }],
       dots: x >= 0 ? [{ x, y: r.erfc, cls: 'dotr' }] : [], vlines: x >= 0 ? [{ x, cls: 'cross' }] : [] });
-    q('.big').innerHTML = `erf(${x}) = ${sig(r.erf, digitsNow())}<br>erfc(${x}) = ${sig(r.erfc, digitsNow())}`;
+    q('.big').innerHTML = `erf(${minus(x)}) = ${sig(r.erf, digitsNow())}<br>erfc(${minus(x)}) = ${sig(r.erfc, digitsNow())}`;
     q('dl').innerHTML = `<dt>e<sup>x²</sup> erfc x</dt><dd>${sig(r.erfcx, digitsNow())}</dd>`
       + `<dt>ierfc x = ∫<sub>x</sub><sup>∞</sup> erfc</dt><dd>${sig(E.ierfc(x), digitsNow())}</dd>`
       + `<dt>Within ${sig(Math.SQRT2 * Math.abs(x), 3)} σ of the mean</dt><dd>${sig(100 * Math.abs(r.erf), 6)} %</dd>`
@@ -90,9 +90,10 @@ export const mountSemiInfinite: MountFn = (el, _p, ctx) => {
       ${Object.values(SPEC).map((s) => `<div data-k="${s.key}">${ctlHtml(s, 'si')}</div>`).join('')}
       <p class="note">The body is treated as infinitely thick. The “thick enough” readout says when that holds for a real wall.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const bcSel = q<HTMLSelectElement>('#si-bc'), matSel = q<HTMLSelectElement>('#si-mat');
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(SPEC));
   const syncs = Object.values(SPEC).map((sp) => bindCtl(el, sp, 'si', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   const showBC = () => { for (const k of ['Ts', 'q0', 'h', 'Tf']) q(`[data-k="${k}"]`).hidden = !SHOW[S.bc].includes(k); bcSel.value = S.bc; matSel.value = S.mat; };
   bcSel.addEventListener('change', () => { S.bc = bcSel.value as BC; showBC(); save(); update(); });

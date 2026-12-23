@@ -5,13 +5,13 @@
    ========================================================================== */
 import { colebrookFns as Cb } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, minus, sig, finder } from './chart';
 
 const SPEC: Record<string, CtlSpec> = {
   D: { key: 'D', label: 'Inside diameter D', unit: 'mm', min: 1, max: 2000, log: true },
   v: { key: 'v', label: 'Mean velocity v', unit: 'm/s', min: 0.001, max: 50, log: true },
   L: { key: 'L', label: 'Length L', unit: 'm', min: 0.1, max: 10000, log: true },
-  e: { key: 'e', label: 'Wall roughness ε', unit: 'mm', min: 0, max: 10, step: 0.0001 },
+  e: { key: 'e', label: 'Wall roughness ε', unit: 'mm', min: 0.0001, max: 10, log: true, zero: true },
 };
 // absolute roughness: Hydraulic Institute table (new, clean pipe)
 const WALLS: [string, string, number][] = [['drawn', 'Drawn tubing, plastic', 0.0015], ['steel', 'Commercial steel', 0.0457], ['galv', 'Galvanized iron', 0.152], ['cast', 'Cast iron, uncoated', 0.26], ['conc', 'Concrete (rough end)', 3.05]];
@@ -53,6 +53,7 @@ export const mountPipeFriction: MountFn = (el, _p, ctx) => {
   el.innerHTML = `<div class="inst"><div class="figs">
       <figure class="fig"><figcaption><span><b>The pipe</b> · roughness drawn exaggerated</span></figcaption><div class="scene"></div></figure>
       <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Moody chart</b> · Colebrook solved exactly, f against Re</span>${legend([['s1', 'this pipe\'s ε/D'], ['sm', 'other ε/D'], ['sm dash', 'laminar 64/Re'], ['dotr', 'operating point']])}</figcaption><div style="position:relative"><svg class="chart md" role="img" aria-label="Moody chart with this pipe's curve and operating point"></svg><div class="tip"></div></div></figure>
+      <p class="warn rgh" hidden></p>
       <dl class="readouts key4"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
     </div>
     <div class="ctl"><div class="quick" role="group" aria-label="Examples">${Object.entries(PRESETS).map(([k, p]) => `<button type="button" data-p="${k}">${p.label}</button>`).join('')}</div>
@@ -61,9 +62,10 @@ export const mountPipeFriction: MountFn = (el, _p, ctx) => {
       ${['e', 'D', 'v', 'L'].map((k) => ctlHtml(SPEC[k], 'pf')).join('')}
       <p class="note">Colebrook–White is fitted to turbulent flow (Re above about 4000). Below 2300 the flow is laminar (f = 64/Re); between, it is uncertain and may switch.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const fSel = q<HTMLSelectElement>('#pf-fl'), wSel = q<HTMLSelectElement>('#pf-wall');
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(SPEC));
   const syncs = Object.values(SPEC).map((sp) => bindCtl(el, sp, 'pf', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; if (sp.key === 'e') showWall(); save(); update(); }));
   const showWall = () => { const w = WALLS.find(([, , e]) => Math.abs(e - S.e) < 1e-9); wSel.value = w ? w[0] : ''; fSel.value = S.fl; };
   fSel.addEventListener('change', () => { S.fl = fSel.value; save(); update(); });
@@ -75,20 +77,22 @@ export const mountPipeFriction: MountFn = (el, _p, ctx) => {
   const fOf = (Re: number, rr: number) => (Re < 2300 ? Cb.laminar(Re) : Cb.colebrook(Re, rr));
   const md = new Chart(q('.md'), {
     h: 280, ylog: true,
-    xf: (v) => (Math.abs(v - Math.round(v)) > 1e-9 ? '' : `10<tspan dy="-5" font-size="10">${Math.round(v)}</tspan>`),
-    yf: (v) => sig(v, 2),
-    hover: (lr) => { const Re = 10 ** lr, rr = S.e / S.D, f = fOf(Re, rr); return { x: lr, pts: [{ y: f, cls: 'dot1' }], rows: [`Re = ${sig(Re, 3)}`, `<i>f</i> ${sig(f, 4)}${Re >= 2300 && Re < 4000 ? ' (transitional)' : ''}`] }; },
+    xf: (v) => (Math.abs(v - Math.round(v)) > 1e-9 ? '' : `10<tspan dy="-5" font-size="10">${minus(Math.round(v))}</tspan>`),
+        hover: (lr) => { const Re = 10 ** lr, rr = S.e / S.D, f = fOf(Re, rr); return { x: lr, pts: [{ y: f, cls: 'dot1' }], rows: [`Re = ${sig(Re, 3)}`, `<i>f</i> ${sig(f, 4)}${Re >= 2300 && Re < 4000 ? ' (transitional)' : ''}`] }; },
   }, q('.md').nextElementSibling as HTMLElement);
 
   function update() {
-    const fl = FLUIDS[S.fl], D = S.D / 1000, Re = (S.v * D) / fl.nu, rr = S.e / S.D, reg = Cb.regime(Re), f = fOf(Re, rr);
+    const fl = FLUIDS[S.fl], D = S.D / 1000, Re = (S.v * D) / fl.nu, rr = S.e / S.D, reg = Cb.regime(Re), wild = rr > 0.2, f = wild ? NaN : fOf(Re, rr);
+    q('.rgh').hidden = rr <= 0.05;
+    q('.rgh').textContent = wild ? `ε/D = ${sig(rr, 2)}: the bumps fill the pipe, so a friction factor for a rough wall means nothing here.` : `ε/D = ${sig(rr, 2)} is beyond 0.05, the roughest pipe Colebrook–White is fitted to. Take the figures as a guide only.`;
     const dp = Cb.pressureDrop(f, S.L, D, fl.rho, S.v), Q = (S.v * Math.PI * D * D) / 4;
     q('.scene').innerHTML = pipeScene(f, dp, Re, rr, reg);
     const lr = Array.from({ length: 161 }, (_, i) => 3 + (5 * i) / 160);
     const fam = [0, 1e-5, 1e-4, 1e-3, 1e-2, 5e-2].map((r) => ({ pts: lr.filter((v) => v >= Math.log10(2300)).map((v) => [v, Cb.colebrook(10 ** v, r)] as [number, number]), cls: 'sm thin' }));
     md.set({ xd: [3, 8], yd: [0.006, 0.1], xl: 'Reynolds number Re = vD/ν', yl: 'friction factor f',
       series: [...fam, { pts: lr.filter((v) => v <= Math.log10(4000)).map((v) => [v, 64 / 10 ** v] as [number, number]), cls: 'sm dash' },
-        { pts: lr.filter((v) => v >= Math.log10(2300)).map((v) => [v, Cb.colebrook(10 ** v, rr)] as [number, number]), cls: 's1' }],
+        ...(wild ? [] : [{ pts: lr.filter((v) => v >= Math.log10(2300)).map((v) => [v, Cb.colebrook(10 ** v, rr)] as [number, number]), cls: 's1' }])],
+      texts: [...([[1e-5, '10⁻⁵'], [1e-4, '10⁻⁴'], [1e-3, '0.001'], [1e-2, '0.01'], [5e-2, 'ε/D = 0.05']] as [number, string][]).map(([r, s]) => ({ x: 7.96, y: Cb.colebrook(1e8, r) * 1.05, s, anchor: 'end' as const })), { x: 6.6, y: Cb.colebrook(10 ** 6.6, 0) * 0.86, s: 'smooth', anchor: 'end' as const }],
       dots: Re >= 1000 && Re <= 1e8 ? [{ x: Math.log10(Re), y: f, cls: 'dotr' }] : [] });
     const h = Cb.haaland(Re, rr), sj = Cb.swameeJain(Re, rr), pct = (a: number) => `${a >= f ? '+' : '−'}${sig(Math.abs(100 * (a / f - 1)), 2)} %`;
     const fmtP = (p: number) => (p >= 1e5 ? `${sig(p / 1e5, 3)}<small>bar</small>` : p >= 1e3 ? `${sig(p / 1e3, 3)}<small>kPa</small>` : `${sig(p, 3)}<small>Pa</small>`);

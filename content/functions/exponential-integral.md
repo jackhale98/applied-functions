@@ -5,7 +5,7 @@ short: Exponential integral E₁
 glyph: expint
 type: function
 status: checked
-summary: "E₁(x) = ∫ₓ^∞ e⁻ᵗ/t dt: the response of an infinite medium to a line source switched on and left on. Groundwater engineers call it the well function W(u); the same curve gives the temperature around a heated needle, which is how soil and rock conductivity are measured."
+summary: "E₁(x), the integral of e⁻ᵗ/t from x to ∞: the response of an infinite medium to a line source switched on and left on. Groundwater engineers call it the well function W(u); the same curve gives the temperature around a heated needle, which is how soil and rock conductivity are measured."
 keywords: [exponential integral, E1, Ei, Ein, well function, Theis, line source, hot wire, needle probe, incomplete gamma, continued fraction, Cooper–Jacob]
 relations:
   - { type: related-identity, target: exponential-function, note: "the integral of e⁻ᵗ/t" }

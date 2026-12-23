@@ -22,6 +22,7 @@ import katex from 'katex';
 import YAML from 'yaml';
 import { WIDGET_NAMES } from '../src/widgets/names';
 import { GLYPHS } from '../src/app/glyphs';
+import { scripts as subs } from '../src/content/notation';
 import { AnalogySchema, CoverageSchema, ElsewhereSchema, TaxonomySchema, TopicMetaSchema, type Analogy, type Coverage, type Elsewhere, type IndexEntry, type TopicMeta, type TopicPage } from '../src/content/schema';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -48,9 +49,6 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const slug = (s: string) => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 const md = new MarkdownIt({ html: true, typographer: true, linkify: false });
-/** Link labels and titles use plain-text subscripts (J_ν, I_ν); render them as <sub>. */
-const subs = (html: string) => html.replace(/([A-Za-zΓ])_\{?([A-Za-z0-9ν,]+)\}?/g, '$1<sub>$2</sub>');
-
 function walkTests(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => d.isDirectory() ? walkTests(path.join(dir, d.name)) : d.name.endsWith('.test.ts') ? [path.join(dir, d.name)] : []);
 }
@@ -144,6 +142,7 @@ function render(r: Raw): TopicPage {
     if (inline.children) {
       const last = inline.children[inline.children.length - 1];
       if (last?.type === 'text') last.content = last.content.replace(/\s*\{#[a-z0-9-]+\}\s*$/, '');
+      for (const c of inline.children) if (c.type === 'text') { const h = subs(esc(c.content)); if (h !== esc(c.content)) { c.type = 'html_inline'; c.content = h; } }
     }
     hid ||= slug(inline.content);
     t.attrSet('id', hid);

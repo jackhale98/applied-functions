@@ -5,7 +5,7 @@
    ========================================================================== */
 import { fresnelFns as F } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, css, ctlHtml, type CtlSpec, legend, onTheme, readColours, sig, sizeCanvas } from './chart';
+import { Chart, bindCtl, clampTo, css, ctlHtml, type CtlSpec, legend, onTheme, readColours, sig, sizeCanvas, finder, minus } from './chart';
 import { observeResize } from '../app/resize';
 import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
@@ -27,7 +27,7 @@ export const mountFresnelExplorer: MountFn = (el, _p, ctx) => {
     <div class="cols2" style="margin-top:12px"><div class="ctl">${ctlHtml(XSPEC, 'fr')}
       <div class="quick" role="group" aria-label="Examples">${[['0.5', 0.5], ['1', 1], ['√2', Math.SQRT2], ['3', 3], ['6', 6]].map(([n, v]) => `<button type="button" data-x="${v}">${n}</button>`).join('')}</div></div>
       <div class="evalbox" style="margin-top:0">${digitsHtml()}<div class="big"></div><dl></dl></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const setX = (v: number) => { x = Math.min(XSPEC.max, Math.max(0, +v.toFixed(4))); P.set({ fx: x }); sync(); draw(); };
   const sync = bindCtl(el, XSPEC, 'fr', () => x, (v) => { x = v; P.set({ fx: x }); draw(); });
   q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) setX(+b.dataset.x!); });
@@ -79,7 +79,7 @@ export const mountFresnelExplorer: MountFn = (el, _p, ctx) => {
     const r = F.fresnel(x);
     cs.set({ xd: [0, 8], yd: [-0.05, 0.9], xl: 'x', series: [{ pts: [[0, 0.5], [8, 0.5]], cls: 'sm dash thin' }, { pts: xs.map((v, i) => [v, tab[i].C] as [number, number]), cls: 's1' }, { pts: xs.map((v, i) => [v, tab[i].S] as [number, number]), cls: 's2' }],
       dots: [{ x, y: r.C, cls: 'dotr' }, { x, y: r.S, cls: 'dotr' }], vlines: [{ x, cls: 'cross' }] });
-    q('.big').innerHTML = `C(${x}) = ${sig(r.C, digitsNow())}<br>S(${x}) = ${sig(r.S, digitsNow())}`;
+    q('.big').innerHTML = `C(${minus(x)}) = ${sig(r.C, digitsNow())}<br>S(${minus(x)}) = ${sig(r.S, digitsNow())}`;
     const dist = Math.hypot(r.f, r.g);
     q('dl').innerHTML = `<dt>Auxiliary f, g</dt><dd>${sig(r.f, digitsNow())}, ${sig(r.g, digitsNow())}</dd>`
       + `<dt>Distance to (½, ½)</dt><dd>${sig(dist, 6)}${x > 0.5 ? ` · 1/(πx) = ${sig(1 / (Math.PI * x), 6)}` : ''}</dd>`
@@ -122,13 +122,14 @@ export const mountClothoidTurn: MountFn = (el, _p, ctx) => {
       <p class="note lsnote"></p>
       <p class="note">Symmetric turn: the same transition on the way in and out. The wheelbase only sets the steering readouts (bicycle model, tan δ = Wκ).</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const LS = TSPEC[2];
   const lsR = q<HTMLInputElement>('#ct-Ls-r'), lsN = q<HTMLInputElement>('#ct-Ls-n');
   /** The transition cannot be longer than RΔ (then the turn is all spiral): keep the slider's range in step. */
   const fitLs = () => { LS.max = +(S.R * S.d * DEG).toPrecision(4); lsR.max = String(LS.max); lsN.max = String(LS.max); lsR.step = String(LS.max / 1000); if (S.Ls > LS.max) S.Ls = LS.max; };
   fitLs();
   const save = () => P.set({ ...S });
+  clampTo(S, TSPEC);
   const syncs = TSPEC.map((sp) => bindCtl(el, sp, 'ct', () => (S as unknown as Record<string, number>)[sp.key], (v) => {
     (S as unknown as Record<string, number>)[sp.key] = v;
     if (sp.key === 'R' || sp.key === 'd') { const share = S.Ls / LS.max; fitLs(); S.Ls = +(share * LS.max).toPrecision(4); syncs[2]?.(); }

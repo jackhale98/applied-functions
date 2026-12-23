@@ -6,7 +6,7 @@
    ========================================================================== */
 import { finFns as F } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, onTheme, readColours, sig } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, onTheme, readColours, sig, finder } from './chart';
 import { annularScene } from './scenes';
 import { MATERIALS } from './materials';
 
@@ -31,7 +31,7 @@ export const mountAnnularFin: MountFn = (el, _p, ctx) => {
   el.innerHTML = `<div class="inst"><div class="figs">
       <figure class="fig"><figcaption><span><b>The fin, seen along the tube</b> · coloured by temperature</span></figcaption><div class="scene"></div></figure>
       <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Temperature across the fin</b> (above the air)</span>${legend([['s1', 'annular fin'], ['sm dash', 'straight fin, same length']])}</figcaption><div style="position:relative"><svg class="chart pr" role="img" aria-label="Temperature excess along the fin radius"></svg><div class="tip"></div></div></figure>
-      <dl class="readouts key4"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
+      <p class="warn dow" hidden>The fin’s outside diameter must be larger than the tube.</p><dl class="readouts key4"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
       <figure class="fig" style="margin-top:18px"><figcaption><span><b>Efficiency against fin size</b> (this tube, thickness and h)</span>${legend([['s1', 'annular'], ['sm dash', 'straight, same length']])}</figcaption><div style="position:relative"><svg class="chart ef" role="img" aria-label="Fin efficiency against outside diameter"></svg><div class="tip"></div></div></figure>
     </div>
     <div class="ctl"><div class="quick" role="group" aria-label="Examples">${Object.entries(PRESETS).map(([k, p]) => `<button type="button" data-p="${k}">${p.label}</button>`).join('')}</div>
@@ -40,9 +40,10 @@ export const mountAnnularFin: MountFn = (el, _p, ctx) => {
       <label class="chk"><input type="checkbox" id="af-rim"> Allow for heat lost from the rim (corrected radius r<sub>2</sub> + t/2)</label>
       <p class="note">Both faces lose heat; the rim is insulated unless the box is ticked. Typical h: still air 5–25, a fan 25–250 W/(m² K).</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const mSel = q<HTMLSelectElement>('#af-mat'), rim = q<HTMLInputElement>('#af-rim');
   const save = () => P.set({ mat: S.mat, Di: S.Di, Do: S.Do, t: S.t, h: S.h, dT: S.dT, rim: S.rim ? '1' : '0' });
+  clampTo(S, Object.values(SPEC));
   const syncs = Object.values(SPEC).map((sp) => bindCtl(el, sp, 'af', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   const sync = () => { mSel.value = S.mat; rim.checked = S.rim; syncs.forEach((f) => f()); };
   mSel.addEventListener('change', () => { S.mat = mSel.value; save(); update(); });
@@ -57,6 +58,9 @@ export const mountAnnularFin: MountFn = (el, _p, ctx) => {
 
   let C = readColours();
   function update() {
+    const none = S.Do <= S.Di;
+    q('.dow').hidden = !none;
+    if (none) { q('.scene').innerHTML = ''; q('.key4').innerHTML = q('.rest').innerHTML = ''; for (const c of [pr, ef]) c.set({ xd: [0, 1], yd: [0, 1], series: [] }); return; }
     const f = fin(), r = F.solveAnnular(f), r1 = f.r1 * 1000, r2 = f.r2 * 1000, L = (r.r2c - f.r1);
     q('.scene').innerHTML = annularScene({ C, r1: f.r1, r2: f.r2, theta: r.theta, thetaB: S.dT });
     const rs = Array.from({ length: 121 }, (_, i) => r1 + ((r2 - r1) * i) / 120);

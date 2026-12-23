@@ -1,7 +1,7 @@
 /* Bessel J_ν widgets: explorer + evaluator, zeros table, orthogonality check. They share ν through the page parameters. */
 import { besselJ, besselJInfo, besselJPrime, besselJZeros, gamma, gaussLegendre01, mcmahonZero } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, legend, minus, sig } from './chart';
+import { Chart, legend, minus, sig, finder } from './chart';
 import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
 const NU_MAX = 10;
@@ -9,7 +9,7 @@ const clampNu = (v: number) => Math.min(NU_MAX, Math.max(0, v));
 
 export const mountExplorer: MountFn = (el, _props, ctx) => {
   const P = ctx.params;
-  const S = { nu: clampNu(P.num('nu', 0)), xmax: P.num('xmax', 30), x: P.num('x', 2.4048), zeros: P.bool('zr', true), small: P.bool('sm', false), large: P.bool('lg', true), nb: P.bool('nb', false) };
+  const S = { nu: clampNu(P.num('nu', 0)), xmax: Math.min(60, Math.max(5, P.num('xmax', 30))), x: Math.min(1000, Math.max(0, P.num('x', 2.4048))), zeros: P.bool('zr', true), small: P.bool('sm', false), large: P.bool('lg', true), nb: P.bool('nb', false) };
   el.innerHTML = `<div class="inst figfirst">
     <figure class="fig figs"><figcaption><span><b>J<sub>ν</sub>(x)</b> for <span class="nucap"></span> · tap the curve to evaluate</span><span class="lg"></span></figcaption>
       <div style="position:relative"><svg class="chart" role="img" aria-label="Plot of J nu of x"></svg><div class="tip"></div></div>
@@ -26,7 +26,7 @@ export const mountExplorer: MountFn = (el, _props, ctx) => {
       <div class="evalbox">${digitsHtml()}<div class="c" style="padding-top:0"><label for="bj-x"><span>Evaluate at x</span><span class="num"><input type="number" id="bj-x" min="0" max="1000" step="any"></span></label></div>
         <div class="big"></div><dl></dl><p class="note rec"></p></div>
     </div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   if (window.matchMedia('(max-width: 1099px)').matches) (q('.inst') as HTMLElement).style.gridTemplateAreas = "'figs' 'ctl'";
   const tip = q<SVGSVGElement>('svg.chart').nextElementSibling as HTMLElement;
   const chart = new Chart(q('svg.chart'), {

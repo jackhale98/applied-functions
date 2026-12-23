@@ -22,6 +22,7 @@
    ========================================================================== */
 import { besselJ, besselJ0Zeros, besselJZeros } from './special';
 import type { Geometry } from './conduction';
+import { erfc, erfcx } from './erf';
 
 export const NB = 200; // modes kept
 export const dimOf = (g: Geometry) => ({ slab: 0, cylinder: 1, sphere: 2 }[g]);
@@ -103,8 +104,30 @@ export function biotTerms(m: BiotModes, Fo: number, tol = 1e-12): number {
   return m.lam.length;
 }
 
+/**
+ * Before Fo = 1e-4 the 200 kept modes no longer converge, but the change is then confined to a thin skin and has a
+ * closed form. Writing θ = 1 − ρ^{−c}·w with c = 0, ½, 1 for slab, cylinder, sphere turns the problem into a flat wall
+ * with surface coefficient b = Bi − c (exact for slab and sphere up to e^{−1/4Fo}; error O(Fo) for the cylinder):
+ *   1 − θ = ρ^{−c} (Bi/b) [erfc η − e^{−η²} erfcx(η + b√Fo)],  η = (1 − ρ)/(2√Fo).
+ */
+export const FO_EARLY = 1e-4;
+export function biotEarly(g: Geometry, Bi: number, rho: number, Fo: number): number {
+  if (Fo <= 0) return 1;
+  const s = Math.sqrt(Fo), eta = (1 - rho) / (2 * s);
+  if (eta > 8) return 1; // erfc(8) ≈ 1e-29
+  const c = dimOf(g) / 2, b0 = Bi - c, b = Math.abs(b0) < 1e-6 ? 1e-6 : b0;
+  return 1 - rho ** -c * (Bi / b) * (erfc(eta) - Math.exp(-eta * eta) * erfcx(eta + b * s));
+}
+/** Early mean from the heat balance: 1 − θ̄ = (d+1) Bi ∫₀^Fo θ_surface dFo, by Simpson's rule in √Fo, where the integrand is smooth. */
+function biotEarlyMean(g: Geometry, Bi: number, Fo: number): number {
+  const n = 64, S = Math.sqrt(Fo); let sum = 0;
+  for (let i = 1; i <= n; i++) { const s = (S * i) / n; sum += (i === n ? 1 : i % 2 ? 4 : 2) * biotEarly(g, Bi, 1, s * s) * 2 * s; }
+  return 1 - (dimOf(g) + 1) * Bi * ((sum * S) / (3 * n));
+}
+
 export function biotTheta(g: Geometry, Bi: number, rho: number, Fo: number, N?: number): number {
   if (Bi === 0) return 1;
+  if (N === undefined && Fo < FO_EARLY) return biotEarly(g, Bi, rho, Fo);
   const m = biotModes(g, Bi), n = N ?? biotTerms(m, Fo);
   let s = 0;
   for (let i = 0; i < n; i++) { const e = Math.exp(-(m.lam[i] ** 2) * Fo); if (e === 0) break; s += m.C[i] * shapeOf(g, m.lam[i] * rho) * e; }
@@ -112,6 +135,7 @@ export function biotTheta(g: Geometry, Bi: number, rho: number, Fo: number, N?: 
 }
 export function biotMean(g: Geometry, Bi: number, Fo: number, N?: number): number {
   if (Bi === 0) return 1;
+  if (N === undefined && Fo < FO_EARLY) return biotEarlyMean(g, Bi, Fo);
   const m = biotModes(g, Bi), n = N ?? biotTerms(m, Fo);
   let s = 0;
   for (let i = 0; i < n; i++) s += m.meanW[i] * Math.exp(-(m.lam[i] ** 2) * Fo);

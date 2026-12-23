@@ -6,7 +6,7 @@
    ========================================================================== */
 import { hertzFns as HZ } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, sig, finder } from './chart';
 
 const roHtml = (rows: (string | boolean)[][]) => rows.map(([k, v, key]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 const txt = (x: number, y: number, s: string, anchor = 'start', fill = 'var(--ink)', size = 14) => `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${fill}" font-size="${size}" font-family="var(--sans)">${s}</text>`;
@@ -59,9 +59,10 @@ export const mountHertz: MountFn = (el, _p, ctx) => {
       <div class="pt">${ctlHtml(CS.P, 'hz')}</div><div class="ln">${ctlHtml(CS.w, 'hz')}</div>
       <p class="note">Elastic, frictionless, smooth surfaces; the contact small compared with the radii and the bodies (Hertz's assumptions). Concave radii must be larger than the convex ones that fit into them.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const sel = (id: string) => q<HTMLSelectElement>(`#hz-${id}`);
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(CS));
   const syncs = [
     ...['r1x', 'r1y', 'r2x', 'r2y', 'P', 'w'].map((k) => bindCtl(el, CS[k], 'hz', () => (S as unknown as Record<string, number>)[k], (v) => { (S as unknown as Record<string, number>)[k] = v; save(); update(); })),
     bindCtl(el, { ...CS.r1x, label: 'Radius' }, 'hzl', () => S.r1x, (v) => { S.r1x = v; save(); update(); }),
@@ -70,7 +71,7 @@ export const mountHertz: MountFn = (el, _p, ctx) => {
   const selSync = () => { sel('kind').value = S.kind; (['s1x', 's1y', 's2x', 's2y'] as const).forEach((k) => (sel(k).value = S[k])); sel('s2l').value = S.s2x; sel('m1').value = S.m1; sel('m2').value = S.m2; };
   (['s1x', 's1y', 's2x', 's2y'] as const).forEach((k) => sel(k).addEventListener('change', () => { S[k] = sel(k).value as Shape; save(); update(); }));
   sel('s2l').addEventListener('change', () => { S.s2x = sel('s2l').value as Shape; save(); update(); });
-  sel('kind').addEventListener('change', () => { S.kind = sel('kind').value as St['kind']; save(); update(); });
+  sel('kind').addEventListener('change', () => { S.kind = sel('kind').value as St['kind']; syncs.forEach((f) => f()); selSync(); save(); update(); });
   sel('m1').addEventListener('change', () => { S.m1 = sel('m1').value; save(); update(); });
   sel('m2').addEventListener('change', () => { S.m2 = sel('m2').value; save(); update(); });
   const setAll = (o: St) => { Object.assign(S, o); syncs.forEach((f) => f()); selSync(); save(); update(); };

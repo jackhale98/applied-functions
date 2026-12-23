@@ -162,3 +162,12 @@ describe('applications', () => {
     }
   });
 });
+
+describe('slow shaking', () => {
+  it('a 0.2 m pendulum shaken at only 3.15 Hz can still be held up, by 105 mm: q above 0.9 is searched too', () => {
+    const k = kapitzaMinAmplitude(0.2, 3.15);
+    expect(k.exact * 1000).toBeCloseTo(105.35, 2);
+    const at = (A: number) => { const p = pendulumAQ(0.2, A, 3.15, true); return floquet(p.a, p.q).stable; };
+    expect(at(k.exact * 0.99)).toBe(false); expect(at(k.exact * 1.01)).toBe(true);
+  });
+});

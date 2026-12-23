@@ -51,7 +51,7 @@ At $\omega = 2\omega_0$, $a = 1$: the tip of the first instability tongue. There
 - **No damping:** a small swing grows ten-fold every 9.2 s.
 - **ζ = 0.01** (threshold 2.5 mm): ten-fold every 12.3 s.
 - **ζ = 0.05** (threshold 12.5 mm): it dies away.
-- **Pumped at its own frequency instead:** a = 4, inside the second tongue, whose width grows only like q². Undamped it does grow, but about 130 times more slowly (×10 in about 40 minutes), and damping above about ζ = 0.00015, or a mistuning of 0.04 %, stops it.
+- **Pumped at its own frequency instead:** a = 4, inside the second tongue, whose width grows only like q². Undamped it does grow, but about 270 times more slowly (×10 in about 40 minutes), and damping above about ζ = 0.00015, or a mistuning of 0.04 %, stops it.
 
 A child on a swing pumps twice per cycle by standing up at the bottom and squatting at the ends, which changes the effective length at twice the swing frequency.
 

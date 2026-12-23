@@ -189,7 +189,8 @@ export function pendulumAQ(L: number, A: number, f: number, inverted: boolean) {
 /** Smallest pivot amplitude (m) that holds the inverted pendulum up: a = −4g/(Lω²) must lie above a₀(q). */
 export function kapitzaMinAmplitude(L: number, f: number): { exact: number; estimate: number } {
   const w = 2 * Math.PI * f, a = (-4 * G) / (L * w * w);
-  let lo = 0, hi = 0.9; // q range of the first stable region near a ≈ 0
+  let lo = 0, hi = 0.9;
+  while (mathieuA(0, hi) > a && hi < 100) hi *= 2; // slow shaking needs a large q: a₀(q) falls roughly as −2q
   if (mathieuA(0, hi) > a) return { exact: NaN, estimate: Math.sqrt(2 * G * L) / w };
   for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (mathieuA(0, m) < a) hi = m; else lo = m; }
   return { exact: (hi * L) / 2, estimate: Math.sqrt(2 * G * L) / w };

@@ -9,7 +9,7 @@
    ========================================================================== */
 import { osc } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, type ChartData, bindCtl, css, ctlHtml, type CtlSpec, legend, minus, onTheme, readColours, sig, sizeCanvas } from './chart';
+import { Chart, type ChartData, bindCtl, clampTo, css, ctlHtml, type CtlSpec, legend, minus, onTheme, readColours, sig, sizeCanvas, finder } from './chart';
 import { observeResize } from '../app/resize';
 
 type Sys = osc.Sys;
@@ -17,6 +17,9 @@ const pts = (n: number, f: (i: number) => [number, number]) => Array.from({ leng
 const fmtHz = (f: number) => (f >= 1000 ? `${sig(f / 1000, 3)} kHz` : `${sig(f, 3)} Hz`);
 const fmtT = (t: number) => (!Number.isFinite(t) ? '—' : t === 0 ? '0 s' : t < 1e-3 ? `${sig(t * 1e6, 3)} µs` : t < 1 ? `${sig(t * 1e3, 3)} ms` : `${sig(t, 3)} s`);
 const tickT = (tmax: number) => (tmax < 1e-3 ? { d: 1e-6, u: 'µs' } : tmax < 1 ? { d: 1e-3, u: 'ms' } : { d: 1, u: 's' });
+
+/** ωₙ inside an SVG label. */
+const WN = 'ω<tspan dy="3" font-size="75%">n</tspan><tspan dy="-3">​</tspan>';
 
 /* ---- shared panels ---- */
 function poleData(s: Sys, extra: { zetas?: boolean } = {}): ChartData {
@@ -29,7 +32,7 @@ function poleData(s: Sys, extra: { zetas?: boolean } = {}): ChartData {
   ];
   const p = osc.poles(s);
   return {
-    xd: [-3.2, 0.6], yd: [-1.4, 1.4], xl: 'Re s / ωn (−decay rate)', yl: 'Im s / ωn (oscillation)',
+    xd: [-3.2, 0.6], yd: [-1.4, 1.4], xl: `Re s / ${WN} (−decay rate)`, yl: `Im s / ${WN} (oscillation)`,
     series: [{ pts: circle, cls: 'sm dash thin' }, ...locus, { pts: [[0, -1.4], [0, 1.4]], cls: 'sm' }],
     dots: p.map((q) => ({ x: q.re / s.wn, y: q.im / s.wn, cls: 'dotr', r: 6 })),
   };
@@ -82,18 +85,32 @@ const KINDS = {
   },
 } as const;
 
+/** At most ~900 columns, keeping the lowest and highest sample of each, so a fast oscillation shows its full height. */
+function thin(t: Float64Array, y: Float64Array): [number, number][] {
+  const n = t.length, w = Math.ceil(n / 900);
+  if (w === 1) return Array.from(t, (x, i) => [x, y[i]]);
+  const out: [number, number][] = [];
+  for (let i = 0; i < n; i += w) {
+    let lo = i, hi = i;
+    for (let k = i; k < Math.min(n, i + w); k++) { if (y[k] < y[lo]) lo = k; if (y[k] > y[hi]) hi = k; }
+    for (const k of lo < hi ? [lo, hi] : [hi, lo]) out.push([t[k], y[k]]);
+  }
+  return out;
+}
+
 export const mountOscillator: MountFn = (el, props, ctx) => {
   const kind = props.kind === 'electrical' ? 'electrical' : 'mechanical';
   const K = KINDS[kind], P = ctx.params, pre = `os-${kind}`;
   const S: Record<string, number> = {};
   for (const sp of K.specs) S[sp.key] = P.num(sp.key, (K.def as Record<string, number | string>)[sp.key] as number);
   let input = P.str('in', K.def.in);
+  if (!(input in K.inputs)) input = K.def.in;
   let tNow = P.num('tt', 0);
   const spec = (k: string) => K.specs.find((s) => s.key === k)!;
   el.innerHTML = `<div class="inst">
     <div class="figs">
       <figure class="fig"><figcaption><span><b>${kind === 'mechanical' ? 'The system' : 'The circuit'}</b> at the current time${kind === 'electrical' ? ' · dots move with the charge that has flowed' : ''}</span></figcaption><canvas class="sch" style="width:100%;aspect-ratio:2.6;min-height:170px;max-height:230px;display:block" aria-label="Animated schematic"></canvas></figure>
-      <figure class="fig" data-dock="primary" style="margin-top:10px"><figcaption><span><b>Response</b> ${K.out.replace('_C', '<sub>C</sub>')}</span>${legend([['s1', 'response'], ['sm dash', 'decay envelope'], ['sk dash thin', 'input']])}</figcaption><div style="position:relative"><svg class="chart resp" role="img" aria-label="Response against time"></svg><div class="tip"></div></div></figure>
+      <figure class="fig" data-dock="primary" style="margin-top:10px"><figcaption><span><b>Response</b> ${K.out.replace('_C', '<sub>C</sub>')}</span><span class="rlg"></span></figcaption><div style="position:relative"><svg class="chart resp" role="img" aria-label="Response against time"></svg><div class="tip"></div></div></figure>
       <div class="timebar"><button class="play" type="button" aria-label="Play"></button><label class="small" for="${pre}-t">Time</label><input type="range" id="${pre}-t" min="0" max="1000" step="1"><span class="tval"></span></div>
       <dl class="readouts key4"></dl>
       <details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
@@ -104,17 +121,18 @@ export const mountOscillator: MountFn = (el, props, ctx) => {
       ${ctlHtml(spec('a'), pre)}
       <div class="fdrive">${ctlHtml(spec('f'), pre)}</div>
       <button type="button" class="ghost twin" style="width:100%;margin-top:8px"></button>
-      <p class="note">The twin has the same natural frequency and damping ratio, so the same curves.</p>
+      <p class="note twn">The twin has the same natural frequency and damping ratio, so the same curves.</p>
       <button type="button" class="ghost reset" style="margin-top:6px">Reset</button>
     </div>
   </div>
   <div class="cols2" style="margin-top:24px">
-    <figure class="fig"><figcaption><span><b>Poles</b> roots of s² + 2ζω<sub>n</sub>s + ω<sub>n</sub>² = 0</span>${legend([['s3', 'all damping ratios'], ['sm dash thin', 'radius ωn']])}</figcaption><svg class="chart pz" role="img" aria-label="Pole positions"></svg></figure>
+    <figure class="fig"><figcaption><span><b>Poles</b> roots of s² + 2ζω<sub>n</sub>s + ω<sub>n</sub>² = 0</span>${legend([['s3', 'all damping ratios'], ['sm dash thin', 'radius ω<sub>n</sub>']])}</figcaption><svg class="chart pz" role="img" aria-label="Pole positions"></svg></figure>
     <figure class="fig"><figcaption><span><b>Frequency response</b> gain to a sine input</span></figcaption><div style="position:relative"><svg class="chart bode" role="img" aria-label="Gain against frequency"></svg><div class="tip"></div></div></figure>
   </div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const ampSpec = spec('a');
   const syncs: (() => void)[] = [];
+  clampTo(S, K.specs);
   for (const sp of K.specs) syncs.push(bindCtl(el, sp, pre, () => S[sp.key], (v) => { S[sp.key] = v; tNow = 0; update(); persist(); }));
   const inSel = q<HTMLSelectElement>(`#${pre}-in`);
   inSel.value = input;
@@ -122,21 +140,30 @@ export const mountOscillator: MountFn = (el, props, ctx) => {
   const persist = () => P.set({ ...S, in: input, tt: +tNow.toPrecision(4) });
   q('.reset').addEventListener('click', () => { stopPlay(); for (const sp of K.specs) S[sp.key] = (K.def as Record<string, number | string>)[sp.key] as number; input = K.def.in; inSel.value = input; tNow = 0; syncs.forEach((f) => f()); update(); persist(); });
 
-  /* twin */
+  /* twin: the same ωₙ and ζ in the other domain, with every component inside that page's limits */
+  function twin(): Record<string, string | number> | null {
+    const s = K.sys(S), there = KINDS[kind === 'mechanical' ? 'electrical' : 'mechanical'].specs;
+    // free choice of scale: characteristic impedance √(L/C) near 10 Ω, or stiffness near 1000 N/m
+    const base = kind === 'mechanical' ? 10 : 1000;
+    for (let i = 0; i <= 240; i++) {
+      const g = base * 10 ** (((i % 2 ? 1 : -1) * Math.ceil(i / 2)) / 20);
+      const v: Record<string, number> = kind === 'mechanical'
+        ? { L: (1e3 * g) / s.wn, C: 1e6 / (g * s.wn), R: 2 * s.zeta * g }
+        : { m: g / (s.wn * s.wn), k: g, c: (2 * s.zeta * g) / s.wn };
+      if (Object.entries(v).every(([k, x]) => { const sp = there.find((o) => o.key === k)!; return x >= sp.min && x <= sp.max; }))
+        return { ...Object.fromEntries(Object.entries(v).map(([k, x]) => [k, +x.toPrecision(4)])), a: kind === 'mechanical' ? 5 : 10, f: +S.f.toPrecision(4), in: input };
+    }
+    return null;
+  }
   q('.twin').textContent = kind === 'mechanical' ? 'Same dynamics as an RLC circuit →' : 'Same dynamics as a mass on a spring →';
   q('.twin').addEventListener('click', () => {
-    const s = K.sys(S);
-    let p: Record<string, string | number>;
-    // Choose twin component values that keep every control inside its range:
-    // electrical with characteristic impedance √(L/C) = 10 Ω; mechanical with stiffness near 1000 N/m.
-    if (kind === 'mechanical') { const Z0 = 10, L = Z0 / s.wn, C = 1 / (Z0 * s.wn), R = 2 * s.zeta * Z0; p = { L: +(L * 1e3).toPrecision(4), C: +(C * 1e6).toPrecision(4), R: +R.toPrecision(4), a: 5, f: +S.f.toPrecision(4), in: input }; }
-    else { const m = Math.min(1000, Math.max(1e-4, 1000 / (s.wn * s.wn))), k = m * s.wn * s.wn, c = 2 * s.zeta * Math.sqrt(k * m); p = { m: +m.toPrecision(4), k: +k.toPrecision(4), c: +c.toPrecision(4), a: 10, f: +S.f.toPrecision(4), in: input }; }
+    const p = twin(); if (!p) return;
     const qs = new URLSearchParams(Object.entries(p).map(([a, b]) => [a, String(b)]));
     ctx.go(`#/t/${kind === 'mechanical' ? 'rlc-transient' : 'mass-spring-damper'}?${qs}`);
   });
 
   /* charts */
-  let R: { s: Sys; t: Float64Array; y: Float64Array; v: Float64Array; u: (t: number) => number; tEnd: number; scale: number; ymax: number } | null = null;
+  let R: { s: Sys; t: Float64Array; y: Float64Array; u: (t: number) => number; tEnd: number; scale: number; ymax: number; band: [number, number][]; drive: [number, number][] } | null = null;
   const resp = new Chart(q('.resp'), {
     pick: (x) => { stopPlay(); tNow = x * tickT(R!.tEnd).d; draw(); },
     hover: (x) => { if (!R) return null; const i = idx(x * tickT(R.tEnd).d); return { x, pts: [{ y: R.y[i] * R.scale, cls: 'dot1' }], rows: [`t = ${fmtT(R.t[i])}`, `${minus((R.y[i] * R.scale).toPrecision(4))} ${K.outUnit}`] }; },
@@ -225,15 +252,17 @@ export const mountOscillator: MountFn = (el, props, ctx) => {
     void ampSpec;
     const slow = Math.min(...osc.poles(s).map((p) => Math.abs(p.re)).filter((x) => x > 0), Infinity);
     const Tn = (2 * Math.PI) / s.wn;
-    let tEnd = Math.min(30 * Tn, Math.max(4 * Tn, Number.isFinite(slow) ? 5 / slow : 30 * Tn));
-    if (input === 'sine') tEnd = Math.max(tEnd, 10 * (2 * Math.PI) / wd);
-    tEnd = Math.min(tEnd, 400 * Tn, input === 'sine' ? 400 * (2 * Math.PI) / wd + tEnd : Infinity);
+    // long enough to settle (or 30 periods if it barely does); an overdamped system can take far longer than its period
+    let tEnd = Math.max(4 * Tn, Number.isFinite(slow) ? 5 / slow : 30 * Tn);
+    if (s.zeta < 1) tEnd = Math.min(30 * Tn, tEnd);
+    if (input === 'sine') { const Td = (2 * Math.PI) / wd; tEnd = Math.min(3000 * Td, Math.max(tEnd, 10 * Td)); }
     const u = input === 'step' ? () => 1 : input === 'sine' ? (t: number) => Math.sin(wd * t) : () => 0;
     const n = Math.min(40000, Math.max(2000, Math.ceil((tEnd / Math.min(Tn, input === 'sine' ? (2 * Math.PI) / wd : Tn)) * 60)));
-    const sim = osc.simulate(s, u, input === 'release' ? 1 : 0, 0, tEnd, n);
+    const f = osc.forced(s, wd), yOf = input === 'release' ? (t: number) => osc.free(s, 1, 0, t) : input === 'step' ? (t: number) => osc.step(s, t) : f;
+    const T = Float64Array.from({ length: n + 1 }, (_, i) => (tEnd * i) / n), Y = T.map(yOf);
     const scale = input === 'release' ? S.a : K.scale(S, input);
-    let ymax = 0; for (const v of sim.y) ymax = Math.max(ymax, Math.abs(v));
-    R = { s, t: sim.t, y: sim.y, v: sim.v, u, tEnd, scale, ymax: ymax || 1 };
+    let ymax = 0; for (const v of Y) ymax = Math.max(ymax, Math.abs(v));
+    R = { s, t: T, y: Y, u, tEnd, scale, ymax: ymax || 1, band: thin(T, Y), drive: input === 'sine' ? thin(T, T.map(u)) : [[0, 1], [tEnd, 1]] };
     if (tNow > tEnd) tNow = 0;
 
     const ro_ = ([k, v, u_, key]: [string, string, string, boolean?]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}${u_ ? `<small>${u_}</small>` : ''}</dd></div>`;
@@ -251,21 +280,23 @@ export const mountOscillator: MountFn = (el, props, ctx) => {
       ['Peak time (step)', fmtT(m.peakTime), ''],
       ...(input === 'sine' ? [['Steady amplitude ratio at drive', sig(osc.freq(s, wd).mag, 3), '×']] : []),
     ].map((r) => ro_(r as [string, string, string])).join('');
+    const tw = !!twin();
+    q<HTMLButtonElement>('.twin').disabled = !tw;
+    q('.twn').textContent = tw ? 'The twin has the same natural frequency and damping ratio, so the same curves.' : 'No twin: these values fall outside the component ranges of the other page.';
     pz.set(poleData(s));
     bode.set(bodeData(s, input === 'sine' ? wd / s.wn : undefined));
     draw();
   }
   function draw() {
     if (!R) return;
-    const tu = tickT(R.tEnd), N = R.t.length, stepI = Math.max(1, Math.floor(N / 900));
-    const ys: [number, number][] = [];
-    for (let i = 0; i < N; i += stepI) ys.push([R.t[i] / tu.d, R.y[i] * R.scale]);
+    const tu = tickT(R.tEnd), sc = (p: [number, number][]) => p.map(([t, y]) => [t / tu.d, y * R!.scale] as [number, number]);
     const a = R.s.zeta * R.s.wn, env = input === 'release' && R.s.zeta < 1 && R.s.zeta > 0;
     const amp = R.scale * (env ? Math.sqrt(1 + (R.s.zeta ** 2) / (1 - R.s.zeta ** 2)) : 1);
     const series: { pts: [number, number][]; cls: string }[] = [];
     if (env) for (const sg of [1, -1]) series.push({ pts: pts(200, (i) => { const t = (R!.tEnd * i) / 199; return [t / tu.d, sg * amp * Math.exp(-a * t)]; }), cls: 'sm dash' });
-    if (input !== 'release') series.push({ pts: pts(input === 'sine' ? 600 : 2, (i) => { const t = (R!.tEnd * i) / (input === 'sine' ? 599 : 1); return [t / tu.d, R!.u(t) * R!.scale]; }), cls: 'sk dash thin' });
-    series.push({ pts: ys, cls: 's1' });
+    if (input !== 'release') series.push({ pts: sc(R.drive), cls: input === 'sine' ? 'sm thin' : 'sk dash thin' });
+    series.push({ pts: sc(R.band), cls: 's1' });
+    q('.rlg').innerHTML = legend([['s1', 'response'], ...(env ? [['sm dash', 'decay envelope']] : []), ...(input !== 'release' ? [[input === 'sine' ? 'sm thin' : 'sk dash thin', kind === 'mechanical' ? 'F/k, the steady push' : 'source voltage']] : [])] as [string, string][]);
     let lo = 0, hi = 0; for (const s of series) for (const [, y] of s.pts) { lo = Math.min(lo, y); hi = Math.max(hi, y); }
     const pad = (hi - lo) * 0.08 || 1, i = idx(tNow);
     resp.set({ xd: [0, R.tEnd / tu.d], yd: [lo - pad, hi + pad], xl: `time (${tu.u})`, yl: `${K.outUnit}`, series, vlines: [{ x: tNow / tu.d, cls: 'sr' }], dots: [{ x: R.t[i] / tu.d, y: R.y[i] * R.scale, cls: 'dotr' }] });
@@ -282,7 +313,7 @@ export const mountOscillator: MountFn = (el, props, ctx) => {
    ========================================================================== */
 export const mountOde2Explorer: MountFn = (el, _props, ctx) => {
   const P = ctx.params;
-  let zeta = P.num('z', 0.2);
+  let zeta = Math.min(2.5, Math.max(0, P.num('z', 0.2)));
   el.innerHTML = `<div class="c" style="max-width:520px"><label for="o2-z"><span>Damping ratio ζ</span><span class="num"><b class="zv"></b>&nbsp;<span class="chip rg"></span></span></label><input type="range" id="o2-z" min="0" max="2.5" step="0.01" aria-label="Damping ratio"></div>
     <div class="quick" role="group" aria-label="Presets">${[[0, 'none'], [0.1, 'light'], [0.707, '0.707'], [1, 'critical'], [2, 'heavy']].map(([z, t]) => `<button type="button" data-z="${z}">${t}</button>`).join('')}</div>
     <div class="ms4 o2">
@@ -302,9 +333,9 @@ export const mountOde2Explorer: MountFn = (el, _props, ctx) => {
     el.querySelectorAll<HTMLButtonElement>('[data-z]').forEach((b) => b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.z! - zeta) < 1e-3)));
     const pd = poleData(s); A.set({ ...pd, xl: 'Re', yl: 'Im' });
     const T = 25;
-    B.set({ xd: [0, T], yd: [-0.05, 2.05], xl: 'ωn t', series: [{ pts: [[0, 1], [T, 1]], cls: 'sk dash thin' }, { pts: pts(400, (i) => { const t = (T * i) / 399; return [t, osc.step(s, t)]; }), cls: 's1' }] });
-    Cc.set({ xd: [0, T], yd: [-1.05, 1.05], xl: 'ωn t', series: [{ pts: pts(400, (i) => { const t = (T * i) / 399; return [t, osc.impulse(s, t)]; }), cls: 's1' }] });
-    D.set({ ...bodeData(s), xl: 'ω / ωn', yl: 'dB' });
+    B.set({ xd: [0, T], yd: [-0.05, 2.05], xl: `${WN} t`, series: [{ pts: [[0, 1], [T, 1]], cls: 'sk dash thin' }, { pts: pts(400, (i) => { const t = (T * i) / 399; return [t, osc.step(s, t)]; }), cls: 's1' }] });
+    Cc.set({ xd: [0, T], yd: [-1.05, 1.05], xl: `${WN} t`, series: [{ pts: pts(400, (i) => { const t = (T * i) / 399; return [t, osc.impulse(s, t)]; }), cls: 's1' }] });
+    D.set({ ...bodeData(s), xl: `ω / ${WN}`, yl: 'dB' });
   };
   r.addEventListener('input', () => { zeta = +r.value; P.set({ z: zeta }); draw(); });
   el.querySelector('.quick')!.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) { zeta = +b.dataset.z!; P.set({ z: zeta }); draw(); } });
@@ -317,11 +348,11 @@ export const mountOde2Explorer: MountFn = (el, _props, ctx) => {
    ========================================================================== */
 export const mountExpExplorer: MountFn = (el, _props, ctx) => {
   const P = ctx.params;
-  let sg = P.num('sg', -0.3), om = P.num('om', 2);
+  let sg = Math.min(0.4, Math.max(-1.5, P.num('sg', -0.3))), om = Math.min(8, Math.max(0, P.num('om', 2)));
   el.innerHTML = `<div class="cols2">
     <figure class="fig"><figcaption><span><b>e<sup>−t/τ</sup></b> the time constant</span></figcaption><svg class="chart a" role="img" aria-label="Exponential decay with time-constant marks"></svg>
       <p class="note">After τ, 3τ and 5τ: 36.8 %, 5.0 % and 0.7 % left. The tangent at the start reaches zero at τ.</p></figure>
-    <figure class="fig"><figcaption><span><b>Re e<sup>st</sup></b>, s = σ + iω</span>${legend([['s1', 'e^{σt} cos ωt'.replace('{σt}', '<sup>σt</sup>')], ['sm dash', 'envelope e<sup>σt</sup>']])}</figcaption><svg class="chart b" role="img" aria-label="Real part of e to the s t"></svg>
+    <figure class="fig"><figcaption><span><b>Re e<sup>st</sup></b>, s = σ + iω</span>${legend([['s1', 'e<sup>σt</sup> cos ωt'], ['sm dash', 'envelope e<sup>σt</sup>']])}</figcaption><svg class="chart b" role="img" aria-label="Real part of e to the s t"></svg>
       <div class="c"><label for="ex-s"><span>σ (growth or decay)</span><span class="num"><b class="sv"></b></span></label><input type="range" id="ex-s" min="-1.5" max="0.4" step="0.01" aria-label="sigma"></div>
       <div class="c"><label for="ex-w"><span>ω (oscillation)</span><span class="num"><b class="wv"></b></span></label><input type="range" id="ex-w" min="0" max="8" step="0.05" aria-label="omega"></div>
       <p class="note kind"></p></figure></div>`;

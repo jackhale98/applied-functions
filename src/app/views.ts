@@ -32,7 +32,7 @@ export function homeView(lib: Library): string {
   const apps = topics.filter((t) => t.type === 'application');
   const liveApps = live.filter((t) => t.type === 'application'), liveLib = live.filter((t) => t.type !== 'application');
   const chapters = lib.index.coverage.filter((c) => c.live).length;
-  const card = (t: IndexEntry) => `<li><a href="${topicHref(t.id)}">${glyphSvg(t.glyph, 240, 80)}<b>${fmt(t.short ?? t.title)}</b><span>${esc(TYPE_LABEL[t.type])}</span></a></li>`;
+  const card = (t: IndexEntry) => `<li><a href="${topicHref(t.id)}">${glyphSvg(t.glyph, 240, 80)}<b>${fmt(t.short ?? t.title)}</b></a></li>`;
   const areas = lib.index.taxonomy.domains.map((d) => {
     const inD = apps.filter((t) => t.domains[0] === d.id), on = inD.filter((t) => t.live), planned = inD.length - on.length;
     const also = liveApps.filter((t) => t.domains.includes(d.id) && t.domains[0] !== d.id);
@@ -58,10 +58,10 @@ export function homeView(lib: Library): string {
       <figcaption>Four problems, four kinds of function, each drawn by the code of its own page.</figcaption></figure>
   </section>
   <ul class="stats" aria-label="What is here">
-    <li><b>${liveApps.length}</b><span>problems you can work</span></li>
-    <li><b>${liveLib.length}</b><span>functions, equations and methods</span></li>
-    <li><a href="#/coverage"><b>${chapters}</b><span>of 36 DLMF chapters covered, every equation number checked</span></a></li>
-    <li><b>${apps.length - liveApps.length + topics.filter((t) => t.type !== 'application' && !t.live).length}</b><span>more topics planned</span></li>
+    <li><b>${liveApps.length}</b> problems you can work</li>
+    <li><b>${liveLib.length}</b> functions, equations and methods</li>
+    <li><a href="#/coverage"><b>${chapters}</b> of 36 DLMF chapters covered</a></li>
+    <li><b>${apps.length - liveApps.length + topics.filter((t) => t.type !== 'application' && !t.live).length}</b> more topics planned</li>
   </ul>
   <h2>New</h2>
   <ul class="tiles recent">${recent.map(card).join('')}</ul>
@@ -70,9 +70,9 @@ export function homeView(lib: Library): string {
   <a class="mapcta" href="#/map"><span><b>Map of connections</b><span class="mute">See which functions link problems across fields, including fields outside engineering.</span></span><span aria-hidden="true">→</span></a>
   <h2>The mathematics</h2>
   <p class="mute" style="margin:0 0 6px">Each function page explains what it is, where it comes from in engineering, and how it is computed here, with an explorer.</p>
-  <ul class="tiles small">${liveLib.map(card).join('')}</ul>
+  <ul class="tiles">${liveLib.map(card).join('')}</ul>
   <p style="margin-top:10px"><a href="#/library">The whole library, with what is planned →</a></p>
-  <section class="checked">
+  <section class="numbers">
     <h2>How the numbers are checked</h2>
     <ul class="keyline">
       <li><b>Reference values</b>the special functions are compared with mpmath at 40–60 significant digits, across their whole range, not just friendly points</li>
@@ -155,7 +155,7 @@ export function relatedHtml(lib: Library, t: IndexEntry): string {
   const keys = [...groups.keys()].sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99);
   return `<div class="relbody">${keys.map((k) => {
     const items = groups.get(k)!.map(({ id, note }) => ({ e: lib.byId.get(id)!, note })).sort((a, b) => Number(b.e.live) - Number(a.e.live));
-    return `<h4>${esc(k)}</h4><ul>${items.map(({ e, note }) => `<li><a href="${topicHref(e.id)}" ${e.live ? '' : 'class="pl" style="color:var(--mute)"'}>${label(e)}</a>${e.live ? '' : ' <small class="mute">planned</small>'}${note ? `<span class="nt">${esc(note)}</span>` : ''}</li>`).join('')}</ul>`;
+    return `<h4>${esc(k)}</h4><ul>${items.map(({ e, note }) => `<li><a href="${topicHref(e.id)}" ${e.live ? '' : 'class="pl" style="color:var(--mute)"'}>${label(e)}</a>${e.live ? '' : ' <small class="mute">planned</small>'}${note ? `<span class="nt">${fmt(note)}</span>` : ''}</li>`).join('')}</ul>`;
   }).join('')}</div>`;
 }
 
@@ -178,8 +178,8 @@ export function topicView(lib: Library, t: IndexEntry, page: TopicPage | null, s
     return `${head}<article data-topic="${t.id}"><p>This topic is planned and has no page yet. It is listed so you can see where it fits and what it connects to.</p>
       ${crossFieldHtml(lib, t)}${rel ? `<h2>Connections</h2>${rel}` : ''}</article>`;
   }
-  const toc = page.toc.length > 1 ? `<nav class="toc" aria-label="On this page">${page.toc.map((h) => `<button type="button" data-sec="${h.id}">${esc(h.title)}</button>`).join('')}</nav>` : '';
-  const refs = t.references.length ? `<h2 id="references">References</h2><ul class="reflist">${t.references.map((r) => `<li><a href="${esc(r.url)}">${esc(r.label)}</a></li>`).join('')}</ul>` : '';
+  const toc = page.toc.length > 1 ? `<nav class="toc" aria-label="On this page">${page.toc.map((h) => `<button type="button" data-sec="${h.id}">${fmt(h.title)}</button>`).join('')}</nav>` : '';
+  const refs = t.references.length ? `<h2 id="references">References</h2><ul class="reflist">${t.references.map((r) => `<li><a href="${esc(r.url)}">${fmt(r.label)}</a></li>`).join('')}</ul>` : '';
   const how = `<details class="howchecked"><summary>How this page was checked · ${STATUS_LABEL[t.status]}</summary><p>${esc(t.verification ?? 'Not yet recorded.')}</p></details>`;
   return `${head}${toc}<article data-topic="${t.id}">${page.html}${crossFieldHtml(lib, t)}${rel ? `<div class="relinline"><h2 id="related">Related</h2>${rel}</div>` : ''}${refs}${how}</article>`;
 }

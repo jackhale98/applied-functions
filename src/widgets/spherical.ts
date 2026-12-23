@@ -5,7 +5,7 @@
    ========================================================================== */
 import { sphFns as B } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig, finder } from './chart';
 import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
 const NS: CtlSpec = { key: 'n', label: 'Order n', unit: '', min: 0, max: 40, step: 1 };
@@ -19,10 +19,10 @@ const METHOD_NOTE: Record<B.JMethod, string> = {
 };
 
 /** How far the naive upward recurrence is from the true value, in words. */
-function upwardNote(naive: number, value: number): string {
+function upwardNote(naive: number, value: number, n: number, x: number): string {
   if (value === 0) return naive === 0 ? 'agrees' : 'gives a non-zero value where the true one underflows';
   const ratio = naive / value, err = Math.abs(ratio - 1), sign = ratio < 0 ? ', wrong sign' : '';
-  if (err < 1e-12) return 'agrees (n is below x)';
+  if (err < 1e-12) return n < x ? 'agrees (n is below x)' : 'agrees here, though n is not below x';
   if (Math.abs(ratio) >= 10 || ratio < 0) return `off by a factor of ${sig(Math.abs(ratio), 2)}${sign}`;
   return `off by ${sig(100 * err, 2)} %`;
 }
@@ -40,7 +40,7 @@ export const mountSphBesselExplorer: MountFn = (el, _p, ctx) => {
       ${ctlHtml(XS, 'sb')}
       <p class="note">j<sub>0</sub> = sin x / x is the shape of every radially symmetric mode in a cooling sphere; with the surface held at a fixed temperature its zeros nπ set the decay rates.</p></div>
       <div class="evalbox" style="margin-top:0">${digitsHtml()}<div class="big"></div><dl></dl></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const save = () => P.set({ sn: n, sx: x, sy: showY ? 1 : null });
   const syncN = bindCtl(el, NS, 'sb', () => n, (v) => { n = Math.round(v); save(); draw(); });
   const syncX = bindCtl(el, XS, 'sb', () => x, (v) => { x = v; save(); draw(); });
@@ -64,7 +64,7 @@ export const mountSphBesselExplorer: MountFn = (el, _p, ctx) => {
     const ser = [{ pts: jx, cls: 's1' }];
     if (showY) ser.push({ pts: xs.filter((v) => v > 0).map((v) => [v, B.sphY(n, v)] as [number, number]), cls: 's2' });
     const m = Math.max(1e-300, ...jx.map((p) => Math.abs(p[1]))); // scale to the function shown: j_n is small at high order
-    A.set({ xd: [0, XMAX], yd: showY ? [-1.6 * m, 1.1 * m] : [-0.45 * m, 1.1 * m], xl: 'x', series: [{ pts: [[0, 0], [XMAX, 0]], cls: 'sm thin' }, ...ser],
+    A.set({ xd: [0, XMAX], yd: showY ? [-1.6 * m, 1.1 * m] : [1.1 * Math.min(-0.05 * m, ...jx.map((p) => p[1])), 1.1 * m], xl: 'x', series: [{ pts: [[0, 0], [XMAX, 0]], cls: 'sm thin' }, ...ser],
       dots: x <= XMAX ? [{ x, y: B.sphJ(n, x), cls: 'dotr' }] : [], vlines: x <= XMAX ? [{ x, cls: 'cross' }] : [] });
     q('.lg').innerHTML = legend(([['s1', `j<sub>${n}</sub>`]] as [string, string][]).concat(showY ? [['s2', `y<sub>${n}</sub>`]] : []));
     // |j_k(x)| against k: correct and naive upward
@@ -82,7 +82,7 @@ export const mountSphBesselExplorer: MountFn = (el, _p, ctx) => {
     const zeros = B.sphJZeros(n, 3);
     q('dl').innerHTML = `<dt>j<sub>n</sub>′(x)</dt><dd>${sig(B.sphJPrime(n, x), D)}</dd>`
       + `<dt>Method</dt><dd>${METHOD_NOTE[r.method]}${r.method === 'downward (Miller)' ? ` · starts at n = ${r.terms}` : r.method === 'power series' ? ` · ${r.terms} terms` : ''}</dd>`
-      + `<dt>Upward recurrence</dt><dd>${x > 0 && n >= 2 ? upwardNote(naive, r.value) : '—'}</dd>`
+      + `<dt>Upward recurrence</dt><dd>${x > 0 && n >= 2 ? upwardNote(naive, r.value, n, x) : '—'}</dd>`
       + `<dt>First zeros of j<sub>${n}</sub></dt><dd>${zeros.map((z) => sig(z, Math.min(D, 10))).join(', ')}</dd>`
       + `<dt>Accuracy</dt><dd>about 10<sup>−14</sup> relative at the tested points; near a zero, 10<sup>−14</sup> absolute</dd>`;
   }

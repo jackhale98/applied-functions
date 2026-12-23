@@ -25,7 +25,7 @@ export function crossFieldHtml(lib: Library, t: IndexEntry): string {
       <p class="takeaway">${esc(a.why)}</p>
       <div class="eq"><div class="tex">${a.equationHtml}</div></div>
       <div class="scroll"><table class="wtable dict"><thead><tr><th>Role</th><th>Here: ${label(t)}</th><th>There: <a href="${topicHref(other.id)}">${label(other)}</a></th></tr></thead>
-      <tbody>${a.map.map((r) => { const [k, x, y] = col(r); return `<tr><th>${esc(k)}</th><td>${esc(x)}</td><td>${esc(y)}</td></tr>`; }).join('')}</tbody></table></div>
+      <tbody>${a.map.map((r) => { const [k, x, y] = col(r); return `<tr><th>${fmt(k)}</th><td>${fmt(x)}</td><td>${fmt(y)}</td></tr>`; }).join('')}</tbody></table></div>
       <p class="proof"><span class="chip checked">Proven by a test</span> <code>${esc(a.test)}</code>${a.sources.length ? ` · ${a.sources.map((x) => ext(x.url, esc(x.label))).join(' · ')}` : ''}</p></section>`;
   }
   let uses: { e: Elsewhere; via?: IndexEntry }[] = [];

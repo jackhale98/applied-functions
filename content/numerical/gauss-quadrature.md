@@ -36,10 +36,10 @@ The nodes bunch towards the ends of the interval, and the weights there are smal
 
 ## The race {#race}
 
-<p class="takeaway">How fast the error falls depends on how smooth the integrand is, not on the rule alone. For analytic integrands Gauss wins by many orders of magnitude; across a kink or an infinite slope every rule is slow, unless a grid point happens to sit on the kink.</p>
+<p class="takeaway">How fast the error falls depends on how smooth the integrand is, not on the rule alone. For analytic integrands Gauss wins by many orders of magnitude once there are enough points to resolve them; across a kink or an infinite slope every rule is slow, unless a grid point happens to sit on the kink.</p>
 
 - **Smooth** ($e^x\cos 4x$), 11 function evaluations: Gauss is within $2 \times 10^{-14}$ (relative), Simpson's rule about $6 \times 10^{-4}$ out and the trapezium rule about $4 \times 10^{-2}$. Gauss's error falls faster than any power of $n$.
-- **Runge's function** $1/(1 + 25x^2)$ is smooth on the real line but has poles at $\pm i/5$. Gauss still converges geometrically, but more slowly, about as $\rho^{-2n}$ with $\rho = \tfrac15 + \sqrt{1 + \tfrac1{25}} = 1.22$: an error of $2.4 \times 10^{-9}$ at $n = 50$.
+- **Runge's function** $1/(1 + 25x^2)$ is smooth on the real line but has poles at $\pm i/5$. Gauss still converges geometrically, but more slowly, about as $\rho^{-2n}$ with $\rho = \tfrac15 + \sqrt{1 + \tfrac1{25}} = 1.22$: a relative error of $4.4 \times 10^{-9}$ at $n = 50$.
 - **A kink** ($|x|$): Gauss's advantage is gone. Its error falls only as about $n^{-2}$ ($7.5 \times 10^{-3}$ at $n = 10$, $5 \times 10^{-4}$ at $n = 40$), and a node on the kink, with odd $n$, does not help. The trapezium rule with an odd number of points has a grid point exactly on the kink, so it integrates the two straight pieces exactly. That luck is the real lesson: split the interval at a kink and every rule becomes accurate again.
 - **Infinite slope at the ends** ($\sqrt{1 - x^2}$): every rule converges only algebraically, Gauss as $n^{-3}$.
 

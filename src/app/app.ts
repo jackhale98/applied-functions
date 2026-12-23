@@ -20,17 +20,29 @@ let current: { view: View; title: string } | null = null;
 
 /* ---------- theme ---------- */
 const THEME_KEY = 'af-theme';
+/** The button shows the setting in force, so a click has a visible result even when the colours do not change. */
+const THEME_ICON: Record<string, string> = {
+  auto: '<circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 3.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/>',
+  light: '<circle cx="10" cy="10" r="3.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1.8v2.4M10 15.8v2.4M1.8 10h2.4M15.8 10h2.4M4.2 4.2l1.7 1.7M14.1 14.1l1.7 1.7M4.2 15.8l1.7-1.7M14.1 5.9l1.7-1.7" stroke="currentColor" stroke-width="1.5" fill="none"/>',
+  dark: '<path d="M16.2 12.2A7 7 0 0 1 7.8 3.8a7 7 0 1 0 8.4 8.4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
+};
 function initTheme() {
   const btn = $('themeBtn');
   let mode = 'auto';
   try { mode = localStorage.getItem(THEME_KEY) ?? 'auto'; } catch { /* storage unavailable */ }
+  if (!(mode in THEME_ICON)) mode = 'auto';
+  const barColour = () => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.body).backgroundColor);
   const apply = () => {
     if (mode === 'auto') document.documentElement.removeAttribute('data-theme');
     else document.documentElement.dataset.theme = mode;
-    btn.setAttribute('aria-label', `Colour theme: ${mode === 'auto' ? 'automatic' : mode}`);
-    btn.title = `Theme: ${mode === 'auto' ? 'automatic' : mode}`;
+    const name = mode === 'auto' ? 'same as the device' : mode;
+    btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">${THEME_ICON[mode]}</svg>`;
+    btn.setAttribute('aria-label', `Colour theme: ${name}`);
+    btn.title = `Theme: ${name}`;
+    barColour();
   };
-  if (mode !== 'auto') apply();
+  apply();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', barColour);
   btn.addEventListener('click', () => {
     mode = ({ auto: 'light', light: 'dark', dark: 'auto' } as Record<string, string>)[mode];
     try { localStorage.setItem(THEME_KEY, mode); } catch { /* ignore */ }
@@ -73,7 +85,7 @@ function sidebar(view: View) {
   const t = view.kind === 'topic' ? lib.byId.get(view.id) : undefined;
   const curDomain = view.kind === 'domain' ? view.id : t?.type === 'application' ? t.domains[0] : null;
   const curType = t && t.type !== 'application' ? t.type : null;
-  const link = (e: IndexEntry) => `<a href="${topicHref(e.id)}" ${e.id === t?.id ? 'aria-current="page"' : ''} ${e.live ? '' : 'class="pl"'}><span>${label(e)}</span>${e.live ? '<small>live</small>' : ''}</a>`;
+  const link = (e: IndexEntry) => `<a href="${topicHref(e.id)}" ${e.id === t?.id ? 'aria-current="page"' : ''} ${e.live ? '' : 'class="pl"'}><span>${label(e)}</span></a>`;
   const apps = lib.index.topics.filter((x) => x.type === 'application');
   const areas = lib.index.taxonomy.domains.map((d) => {
     const inner = d.groups.map((g) => {
@@ -116,11 +128,45 @@ function navigate(hash: string) {
   router.go(hash, from);
 }
 
+/** The contents row sticks to the top on wide screens; keep section headings clear of it, and mark the section in view. */
+function wireToc(main: HTMLElement) {
+  const toc = main.querySelector<HTMLElement>('.toc'), root = document.documentElement;
+  if (!toc) return;
+  const btns = [...toc.querySelectorAll<HTMLButtonElement>('[data-sec]')];
+  const heads = btns.map((b) => document.getElementById(b.dataset.sec!));
+  let raf = 0, now = -1;
+  const fit = () => { root.style.scrollPaddingTop = getComputedStyle(toc).position === 'sticky' ? `${56 + toc.offsetHeight + 12}px` : ''; };
+  const mark = () => {
+    raf = 0;
+    const line = (parseFloat(getComputedStyle(root).scrollPaddingTop) || 72) + 24;
+    let i = -1;
+    heads.forEach((h, k) => { if (h && h.getBoundingClientRect().top <= line) i = k; });
+    if (i === now) return;
+    now = i;
+    btns.forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  };
+  const onScroll = () => { raf ||= requestAnimationFrame(mark); };
+  const onResize = () => { fit(); onScroll(); };
+  btns.forEach((b, k) => b.addEventListener('click', () => { fit(); heads[k]?.scrollIntoView({ block: 'start' }); }));
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onResize);
+  fit(); mark();
+  cleanups.push(() => { cancelAnimationFrame(raf); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onResize); root.style.scrollPaddingTop = ''; });
+}
+
+/** Re-render after a filter change, keeping the keyboard on the button that was pressed. */
+async function refilter(view: View, sel: string) {
+  await render(view, { scroll: window.scrollY });
+  $('main').querySelector<HTMLElement>(sel)?.focus({ preventScroll: true });
+}
+
 let renderGen = 0;
 async function render(view: View, state: NavState) {
   // A slower, older render (still fetching its page) must not overwrite a newer one.
   const gen = ++renderGen;
   const stale = () => gen !== renderGen;
+  // After following a link, start reading (and tabbing) at the new page rather than wherever the old link was.
+  if (current && !document.activeElement?.closest('.searchpop:not([hidden])')) $('main').focus({ preventScroll: true });
   for (const c of cleanups.reverse()) c();
   cleanups = [];
   const main = $('main');
@@ -137,7 +183,7 @@ async function render(view: View, state: NavState) {
     main.querySelectorAll<HTMLButtonElement>('[data-try]').forEach((b) => b.addEventListener('click', () => {
       const i = $('q2') as HTMLInputElement; i.value = b.dataset.try!; i.dispatchEvent(new Event('input')); i.focus();
     }));
-    import('../widgets/hero').then((m) => { const c = m.heroShowcase($('heroGrid')); if (c) cleanups.push(c); });
+    import('../widgets/hero').then((m) => { if (!stale()) cleanups.push(m.heroShowcase($('heroGrid'))); });
   } else if (view.kind === 'domain') {
     main.innerHTML = domainView(lib, view.id, view.params);
     title = lib.index.taxonomy.domains.find((d) => d.id === view.id)?.title ?? title;
@@ -145,7 +191,7 @@ async function render(view: View, state: NavState) {
       const p = new URLSearchParams(view.params);
       if (b.dataset.v) p.set(b.dataset.facet!, b.dataset.v); else p.delete(b.dataset.facet!);
       router.replaceQuery(p);
-      render({ ...view, params: p }, { scroll: window.scrollY });
+      refilter({ ...view, params: p }, `[data-facet="${b.dataset.facet}"][data-v="${b.dataset.v}"]`);
     }));
   } else if (view.kind === 'library') {
     main.innerHTML = libraryView(lib);
@@ -154,6 +200,10 @@ async function render(view: View, state: NavState) {
     const { mapShell, mountMap } = await import('./map');
     if (stale()) return;
     main.innerHTML = mapShell(lib);
+    // Working out the layout takes a second or so: show the page, saying so, before starting on it.
+    main.querySelector('.mapstage')!.insertAdjacentHTML('beforeend', '<p class="mapwait" role="status">Arranging the map…</p>');
+    await new Promise<void>((done) => { requestAnimationFrame(() => setTimeout(done)); setTimeout(done, 200); }); // frames stop in a hidden tab
+    if (stale()) return;
     title = 'Map of connections';
     const here = location.hash.split('?')[0];
     cleanups.push(mountMap(main, lib, view.params.get('focus'), (id) => {
@@ -161,6 +211,7 @@ async function render(view: View, state: NavState) {
       if (id) p.set('focus', id); else p.delete('focus');
       router.replaceQuery(p, here);
     }));
+    main.querySelector('.mapwait')?.remove();
   } else if (view.kind === 'coverage') {
     main.innerHTML = coverageView(lib);
     title = 'DLMF coverage';
@@ -174,7 +225,7 @@ async function render(view: View, state: NavState) {
       const p = new URLSearchParams(view.params);
       if (b.dataset.type) p.set('type', b.dataset.type); else p.delete('type');
       router.replaceQuery(p);
-      render({ ...view, params: p }, { scroll: window.scrollY });
+      refilter({ ...view, params: p }, `[data-type="${b.dataset.type}"]`);
     }));
   } else {
     const t = lib.byId.get(view.id);
@@ -189,7 +240,7 @@ async function render(view: View, state: NavState) {
       main.innerHTML = topicView(lib, t, page, state);
       rel.innerHTML = page ? relatedHtml(lib, t) : '';
       main.querySelector('[data-back]')?.addEventListener('click', () => history.back());
-      main.querySelectorAll<HTMLButtonElement>('.toc [data-sec]').forEach((b) => b.addEventListener('click', () => document.getElementById(b.dataset.sec!)?.scrollIntoView({ block: 'start' })));
+      wireToc(main);
       const here = location.hash.split('?')[0];
       const params = new ParamStore(view.params, (p) => router.replaceQuery(p, here));
       await mountWidgets(main, params);
@@ -229,6 +280,7 @@ export async function boot() {
   initTheme();
   initTextSize();
   initDrawer();
+  $('skip').addEventListener('click', (e) => { e.preventDefault(); $('main').focus(); $('main').scrollIntoView({ block: 'start' }); }); // the hash belongs to the router
   try { lib = await loadLibrary(); } catch (e) {
     $('main').innerHTML = notFound(`The content index could not be loaded (${esc((e as Error).message)}).`);
     return;

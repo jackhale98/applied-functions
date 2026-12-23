@@ -239,7 +239,7 @@ test('hyperbolic explorer: cosh − sinh computed directly is 0 at x = 20, while
   await w.getByRole('button', { name: '20', exact: true }).click();
   await expect(page).toHaveURL(/hx=20/, { timeout: 2000 });
   const dl = w.locator('.evalbox dl');
-  await expect(dl).toContainText('2.06115 × 10−9');
+  await expect(dl).toContainText('2.06115 × 10⁻⁹');
   await expect(dl.locator('dd').nth(3)).toContainText('0');
 });
 
@@ -951,4 +951,33 @@ test('Mathieu: a₂(5) and the Floquet verdict; parametric: Kapitza stays up, pu
   await expect(w.locator('.key4')).toContainText('passes');
   await w.locator('.quick button', { hasText: 'm/z 99' }).click();
   await expect(w.locator('.key4')).toContainText('lost on the x rods');
+});
+
+test('a link with impossible values opens a working page, with the values brought into range', async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/#/t/thick-walled-cylinder?a=-1000000000&b=1000000000&p=1000000000&mode=zzz');
+  await expect(page.locator('.widget .key4 dd').first()).not.toHaveText(/NaN|undefined/);
+  await page.goto('/#/t/beam-deflection?nm=%3Cimg%20src%3Dx%20onerror%3D%22window.__hit%3D1%22%3E&L=1');
+  await expect(page.locator('.widget .key4 dd').first()).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __hit?: number }).__hit)).toBeUndefined();
+  expect(errors).toEqual([]);
+});
+
+test('phone: every control still works while its plot is pinned (the pinned figure has left the widget)', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'dock is for narrow screens');
+  const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('./#/');
+  await page.evaluate(() => localStorage.setItem('af-pin-plots', '1'));
+  await page.reload(); // the setting is read at start-up
+  for (const id of ['bessel-j', 'membrane-vibration', 'parametric-resonance', 'spherical-bessel', 'struve-functions', 'thick-walled-cylinder']) {
+    await page.goto(`./#/t/${id}`);
+    await expect(page.locator('.widget-loading')).toHaveCount(0);
+    const ctl = page.locator('.widget .ctl').first();
+    await expect(ctl).toBeVisible();
+    await page.waitForTimeout(300);
+    await ctl.evaluate((c) => window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY + 60));
+    await expect(page.locator('.dock')).toBeVisible();
+    await ctl.evaluate((c) => { for (const r of c.querySelectorAll<HTMLInputElement>('input[type=range]')) { r.value = String((+r.min + +r.max) / 2); r.dispatchEvent(new Event('input', { bubbles: true })); } });
+    expect(errors, id).toEqual([]);
+  }
 });

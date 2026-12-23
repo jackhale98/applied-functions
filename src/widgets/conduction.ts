@@ -7,7 +7,7 @@ import { conduction as C } from '../numerics';
 import type { MountFn } from '../app/params';
 import { MATERIALS } from './materials';
 import {
-  Chart, type Colours, bindCtl, css, ctlHtml, type CtlSpec, fT, fTime, legend, minus, niceTicks, onTheme, rampAt, readColours, sig, sizeCanvas, timeUnit,
+  Chart, type Colours, bindCtl, clampTo, css, ctlHtml, type CtlSpec, fT, fTime, legend, minus, niceTicks, onTheme, rampAt, readColours, sig, sizeCanvas, timeUnit, finder
 } from './chart';
 import { observeResize } from '../app/resize';
 
@@ -124,7 +124,7 @@ export function heroFigure(cv: HTMLCanvasElement): () => void {
 /* ---------- instrument ---------- */
 const PRESETS = MATERIALS;
 const GEO = {
-  slab: { L: 'Half-thickness L', sym: 'L', Ldef: 20, pos: 'distance from mid-plane x (mm)', sec: 'Section through the wall', half: 'x = L/2', mid: 'mid-plane' },
+  slab: { L: 'Half-thickness L', sym: 'L', Ldef: 20, pos: 'x from mid-plane (mm)', sec: 'Section through the wall', half: 'x = L/2', mid: 'mid-plane' },
   cylinder: { L: 'Radius R<sub>0</sub>', sym: 'R₀', Ldef: 25, pos: 'radius r (mm)', sec: 'Cross-section', half: 'r = R₀/2', mid: 'axis' },
   sphere: { L: 'Radius R', sym: 'R', Ldef: 25, pos: 'radius r (mm)', sec: 'Section through the centre', half: 'r = R/2', mid: 'centre' },
 } as const;
@@ -139,6 +139,10 @@ export const mount: MountFn = (el, props, ctx) => {
     mat: P.str('mat', DEF.mat), L: P.num('L', DEF.L), k: P.num('k', DEF.k), rho: P.num('rho', DEF.rho), cp: P.num('cp', DEF.cp),
     Ti: P.num('Ti', DEF.Ti), Ts: P.num('Ts', DEF.Ts), t: P.num('t', DEF.t), N: P.num('N', DEF.N), tgt: P.num('tgt', DEF.tgt),
   };
+  // a link that names a material without spelling out its properties means that material's
+  const named = PRESETS.find((p) => p.id === S.mat);
+  if (named && !['k', 'rho', 'cp'].some((x) => P.str(x, ''))) Object.assign(S, { k: named.k, rho: named.rho, cp: named.cp });
+  else S.mat = PRESETS.find((p) => p.k === S.k && p.rho === S.rho && p.cp === S.cp)?.id ?? 'custom';
   const SPEC: Record<string, CtlSpec> = {
     k: { key: 'k', label: 'Thermal conductivity k', unit: 'W/(m·K)', min: 0.05, max: 450, log: true },
     rho: { key: 'rho', label: 'Density ρ', unit: 'kg/m³', min: 100, max: 22000, log: true },
@@ -185,13 +189,14 @@ export const mount: MountFn = (el, props, ctx) => {
       <div style="position:relative"><canvas class="heat" style="width:100%;height:230px;display:block;touch-action:pan-y" aria-label="Heat map of temperature over position and time"></canvas><div class="tip"></div></div></figure>
   </div>
   </div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const syncs: Record<string, () => void> = {};
   const setVal = (key: string, v: number) => {
     (S as unknown as Record<string, number>)[key] = v;
     if (['k', 'rho', 'cp'].includes(key)) { const p = PRESETS.find((x) => x.k === S.k && x.rho === S.rho && x.cp === S.cp); S.mat = p ? p.id : 'custom'; }
     update(); persist();
   };
+  clampTo(S, Object.values(SPEC));
   for (const key of Object.keys(SPEC)) syncs[key] = bindCtl(el, SPEC[key], pre, () => (S as unknown as Record<string, number>)[key], (v) => setVal(key, v));
   const persist = () => P.set({ mat: S.mat, L: S.L, k: S.k, rho: S.rho, cp: S.cp, Ti: S.Ti, Ts: S.Ts, t: S.t, N: S.N, tgt: S.tgt });
   const matSel = q<HTMLSelectElement>(`#${pre}-mat`);
@@ -358,7 +363,7 @@ export const mount: MountFn = (el, props, ctx) => {
       ['Surface gradient ∂T/∂n', Number.isFinite(dTdx) ? sig(dTdx, 3) : 'unbounded', Number.isFinite(dTdx) ? 'K/mm' : ''],
       ['Surface heat flux (outward)', Number.isFinite(flux) ? sig(flux / qU[0], 3) : 'unbounded', Number.isFinite(flux) ? qU[1] : ''],
       [`${dT >= 0 ? 'Heat released' : 'Heat absorbed'} ${Qunit}`, sig(Math.abs(Q) / QU[0], 3), QU[1]],
-      [`Profile error with N = ${S.N}`, sig(err[Math.min(59, S.N - 1)] * Math.abs(dT), 2), 'K'],
+      Fo < FO_MIN ? [`Profile error with N = ${S.N}`, '—', ''] : [`Profile error with N = ${S.N}`, sig(err[Math.min(59, S.N - 1)] * Math.abs(dT), 2), 'K'],
     ];
     const ro = ([k, v, u, key]: [string, string, string, boolean?]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}${u ? `<small>${u}</small>` : ''}</dd></div>`;
     q('.key4').innerHTML = [items[0], items[1], items[3], items[4]].map(ro).join('');
@@ -383,7 +388,7 @@ export const mount: MountFn = (el, props, ctx) => {
       series: H.map((h, k) => ({ pts: Array.from(tables(g).HF, (f, i) => [f * tmU, Tof(h[i])] as [number, number]), cls: ['s1', 's2', 's3'][k] })),
       vlines: [{ x: S.t / tu.d, cls: 'sr', label: fTime(S.t) }],
     });
-    q('.scale').innerHTML = `<div style="height:10px;border-radius:2px;background:linear-gradient(90deg,var(--h0),var(--h1),var(--h2),var(--h3),var(--h4))"></div><div class="small mute" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px"><span>${fT(Math.min(S.Ti, S.Ts))} °C</span><span>dashed: ${g === 'slab' ? 'mid-plane' : G_.half}</span><span>${fT(Math.max(S.Ti, S.Ts))} °C</span></div>`;
+    q('.scale').innerHTML = `<div style="height:10px;border-radius:2px;background:linear-gradient(90deg,var(--h0),var(--h1),var(--h2),var(--h3),var(--h4))"></div><div class="small mute" style="display:flex;justify-content:space-between;gap:10px"><span>${fT(Math.min(S.Ti, S.Ts))} °C</span><span>${fT(Math.max(S.Ti, S.Ts))} °C</span></div><div class="small mute">dashed: ${g === 'slab' ? 'mid-plane' : G_.half}</div>`;
     drawXs(); drawHeat();
   }
   update();

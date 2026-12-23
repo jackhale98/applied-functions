@@ -9,7 +9,7 @@
    ========================================================================== */
 import { chebyshevFns as CH, filterFns as FL } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, minus, sig, finder } from './chart';
 import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
 const roHtml = (rows: (string | boolean)[][]) => rows.map(([k, v, key]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
@@ -31,7 +31,8 @@ const FUNS: Record<string, { label: string; f: (x: number) => number }> = {
 
 export const mountChebyshevExplorer: MountFn = (el, _p, ctx) => {
   const P = ctx.params;
-  const S = { n: Math.round(P.num('n', 5)), x: P.num('x', 0.5), m: Math.round(P.num('m', 13)), kind: P.str('k', 'T'), fn: P.str('fn', 'runge') };
+  const topOf = () => (S.kind === 'U' ? Math.max(3, S.n + 1.5) : 3);
+  const S = { n: Math.round(P.num('n', 5)), x: P.num('x', 0.5), m: Math.round(P.num('m', 13)), kind: P.str('k', 'T') === 'U' ? 'U' : 'T', fn: P.str('fn', 'runge') };
   if (!FUNS[S.fn]) S.fn = 'runge';
   el.innerHTML = `<div class="cols2">
       <div>
@@ -45,9 +46,10 @@ export const mountChebyshevExplorer: MountFn = (el, _p, ctx) => {
         ${ctlHtml(ES.m, 'ch')}</div>
         <div class="evalbox">${digitsHtml()}<div class="big"></div><dl></dl></div></div>
     </div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const kSel = q<HTMLSelectElement>('#ch-k'), fSel = q<HTMLSelectElement>('#ch-fn'); kSel.value = S.kind; fSel.value = S.fn;
   const save = () => P.set({ n: S.n, x: S.x, m: S.m, k: S.kind, fn: S.fn });
+  clampTo(S, Object.values(ES));
   const syncs = Object.values(ES).map((sp) => bindCtl(el, sp, 'ch', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = sp.key === 'x' ? v : Math.round(v); save(); draw(); }));
   kSel.addEventListener('change', () => { S.kind = kSel.value; save(); draw(); });
   fSel.addEventListener('change', () => { S.fn = fSel.value; save(); draw(); });
@@ -55,18 +57,18 @@ export const mountChebyshevExplorer: MountFn = (el, _p, ctx) => {
   const ch = new Chart(q('.chx'), {
     h: 250,
     pick: (v) => { S.x = Math.max(-1.3, Math.min(1.3, +v.toFixed(3))); syncs.forEach((f) => f()); save(); draw(); },
-    hover: (v) => ({ x: v, pts: [{ y: Math.max(-3, Math.min(3, val(S.n, v))), cls: 'dot1' }], rows: [`x = ${sig(v, 4)}`, `${S.kind}<sub>${S.n}</sub> ${sig(val(S.n, v), 5)}`] }),
+    hover: (v) => ({ x: v, pts: [{ y: Math.max(-topOf(), Math.min(topOf(), val(S.n, v))), cls: 'dot1' }], rows: [`x = ${sig(v, 4)}`, `${S.kind}<sub>${S.n}</sub> ${sig(val(S.n, v), 5)}`] }),
   }, q('.chx').nextElementSibling as HTMLElement);
   const ci = new Chart(q('.chi'), { h: 220 }, q('.chi').nextElementSibling as HTMLElement);
   function draw() {
     const xs = Array.from({ length: 701 }, (_, i) => -1.3 + (2.6 * i) / 700);
-    const top = S.kind === 'U' ? Math.max(3, S.n + 1.5) : 3;
+    const top = topOf();
     const zeros = S.kind === 'U' ? Array.from({ length: S.n }, (_, k) => Math.cos(((k + 1) * Math.PI) / (S.n + 1))) : CH.chebZeros(S.n);
     ch.set({ xd: [-1.3, 1.3], yd: [-top, top], xl: 'x', series: [{ pts: xs.map((x) => [x, Math.max(-top * 1.2, Math.min(top * 1.2, val(S.n, x)))] as [number, number]), cls: 's1' }], dots: zeros.map((z) => ({ x: z, y: 0, cls: 'dotm', r: S.n > 15 ? 2 : 3 })), vlines: [{ x: -1, cls: 'cross' }, { x: 1, cls: 'cross' }, { x: S.x, cls: 'cross' }] });
     const d = digitsNow(), v = val(S.n, S.x);
     q('.big').innerHTML = `${S.kind}<sub>${S.n}</sub>(${sig(S.x, 6)}) = ${sig(v, d)}`;
     const inside = Math.abs(S.x) <= 1;
-    q('dl').innerHTML = (inside ? `<dt>θ = arccos x</dt><dd>${sig(Math.acos(S.x), 6)} rad</dd><dt>Check</dt><dd>${S.kind === 'T' ? `cos nθ = ${sig(Math.cos(S.n * Math.acos(S.x)), d)}` : `sin((n+1)θ)/sin θ = ${sig(Math.sin((S.n + 1) * Math.acos(S.x)) / Math.sin(Math.acos(S.x)), d)}`}</dd>`
+    q('dl').innerHTML = (inside ? `<dt>θ = arccos x</dt><dd>${sig(Math.acos(S.x), 6)} rad</dd><dt>Check</dt><dd>${S.kind === 'T' ? `cos nθ = ${sig(Math.cos(S.n * Math.acos(S.x)), d)}` : Math.abs(S.x) === 1 ? `limit of sin((n+1)θ)/sin θ: ${S.x < 0 ? '(−1)<sup>n</sup>' : ''}(n + 1) = ${sig(S.x ** S.n * (S.n + 1), d)}` : `sin((n+1)θ)/sin θ = ${sig(Math.sin((S.n + 1) * Math.acos(S.x)) / Math.sin(Math.acos(S.x)), d)}`}</dd>`
       : `<dt>Outside [−1, 1]</dt><dd>${S.kind === 'T' ? `|T<sub>n</sub>| = cosh(n arccosh |x|) = ${sig(Math.cosh(S.n * Math.acosh(Math.abs(S.x))), d)}` : '|U<sub>n</sub>| = (r<sup>n+1</sup> − r<sup>−n−1</sup>)/(r − 1/r), r = |x| + √(x² − 1)'}</dd>`)
       + `<dt>Leading coeff.</dt><dd>${S.n === 0 ? 1 : 2 ** (S.kind === 'T' ? S.n - 1 : S.n)}</dd>`
       + (S.n ? `<dt>Best monic max</dt><dd>2<sup>1−n</sup> = ${sig(2 ** (1 - S.n), 4)}, reached by T<sub>n</sub>/2<sup>n−1</sup></dd>` : '<dt>Best monic max</dt><dd>1 (the monic constant is 1)</dd>');
@@ -171,9 +173,10 @@ export const mountLowpass: MountFn = (el, _p, ctx) => {
       <button type="button" class="ghost mk">Use the lowest order that meets the stopband</button><p class="note mknote" hidden></p>
       <p class="note">Ideal op-amps and exact part values. Real stages need an op-amp with gain-bandwidth well above f₀·Q, and 1–2 % capacitors for high-Q stages.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const kSel = q<HTMLSelectElement>('#lp-kind'); kSel.value = S.kind;
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(FS));
   const syncs = Object.values(FS).map((sp) => bindCtl(el, sp, 'lp', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = sp.key === 'n' ? Math.round(v) : v; save(); update(); }));
   kSel.addEventListener('change', () => { S.kind = kSel.value as FL.Kind; save(); update(); });
   const setAll = (o: FSt) => { Object.assign(S, o); syncs.forEach((f) => f()); kSel.value = S.kind; save(); update(); };
@@ -185,7 +188,7 @@ export const mountLowpass: MountFn = (el, _p, ctx) => {
     note.hidden = need <= 10; note.textContent = need > 10 ? `This needs order ${need}; the designer stops at 10. Try another type, a wider transition or less attenuation.` : '';
     setAll({ ...S, n: Math.max(1, Math.min(10, need)) });
   });
-  const lt = (v: number) => (Math.abs(v - Math.round(v)) > 1e-9 ? '' : `10<tspan dy="-5" font-size="10">${Math.round(v)}</tspan>`);
+  const lt = (v: number) => (Math.abs(v - Math.round(v)) > 1e-9 ? '' : `10<tspan dy="-5" font-size="10">${minus(Math.round(v))}</tspan>`);
   // Butterworth is specified by its loss r at f_p: its −3 dB point is f_p × k
   const norm = (kind: FL.Kind) => (kind === 'butterworth' ? FL.butterworth3dB(S.n, S.r) : 1);
   // the elliptic design is made for this stopband edge: selectivity f_p/f_s (kept below 1)
@@ -207,7 +210,7 @@ export const mountLowpass: MountFn = (el, _p, ctx) => {
     q('.scene').innerHTML = S.kind === 'elliptic' ? blockScene(stg, wp) : circuitScene(stg, wp, 10e3);
     const sr = (k: FL.Kind) => { const r = FL.stepResponse(spec(k), 30 * norm(k) ** -1 + 10, 3000); const sc = norm(k) * wp; const g0 = FL.dcGain(spec(k)); return r.t.map((t, i) => [(t / sc) * 1000, r.y[i] / g0] as [number, number]); };
     const a = sr(S.kind), tEnd = a[a.length - 1][0];
-    cs.set({ xd: [0, tEnd], yd: [0, 1.4], xl: 'time (ms)', yl: 'output for a unit step (circuit above)', series: [...others.map((k) => ({ pts: sr(k).filter(([t]) => t <= tEnd), cls: 'sm' })), { pts: a, cls: 's1' }] });
+    cs.set({ xd: [0, tEnd], yd: [0, 1.4], xl: 'time (ms)', yl: 'output', series: [...others.map((k) => ({ pts: sr(k).filter(([t]) => t <= tEnd), cls: 'sm' })), { pts: a, cls: 's1' }] });
     const ps = FL.poles(spec(S.kind)).map((p) => ({ re: p.re * norm(S.kind), im: p.im * norm(S.kind) })), po = others.flatMap((k) => FL.poles(spec(k)).map((p) => ({ re: p.re * norm(k), im: p.im * norm(k) })));
     const zs = FL.zeros(spec(S.kind));
     const R0 = Math.max(1.3, ...ps.map((p) => Math.hypot(p.re, p.im)), ...po.map((p) => Math.hypot(p.re, p.im)), zs.length ? Math.min(...zs) : 0) * 1.1;
@@ -220,14 +223,20 @@ export const mountLowpass: MountFn = (el, _p, ctx) => {
       ['Step overshoot', `${sig(100 * Math.max(0, over), 3)} %`],
       S.kind === 'elliptic' ? ['Stages needed', `${stg.filter((s) => !Number.isNaN(s.Q)).length} notch biquads${stg.some((s) => Number.isNaN(s.Q)) ? ' + a buffered RC' : ''} (1–4 op-amps each, by circuit)`] : ['Op-amps needed', String(stg.filter((s) => !Number.isNaN(s.Q)).length + (stg.some((s) => Number.isNaN(s.Q)) ? 1 : 0))],
     ]);
+    const f3 = crossing();
     q('.rest').innerHTML = roHtml([
       ['Stages (f₀, Q)', stg.map((s) => (Number.isNaN(s.Q) ? `RC at ${sig((s.w0 * wp) / (2 * Math.PI), 3)} Hz` : `${sig((s.w0 * wp) / (2 * Math.PI), 3)} Hz, Q ${sig(s.Q, 3)}${s.wz ? `, notch ${sig((s.wz * wp) / (2 * Math.PI), 4)} Hz` : ''}`)).join('; ')],
       ...(S.kind === 'elliptic' && ok ? [['Stopband floor', `at least ${sig(FL.ellipticDesign(S.n, S.r, Math.min(0.999, S.fc / S.fs)).As, 4)} dB everywhere above f<sub>s</sub> (equal ripple)`]] : []),
-      ['−3 dB frequency', `${sig(bisect3dB() * S.fc, 4)} Hz`],
+      ['−3 dB frequency', f3 > 0 ? `${sig(f3 * S.fc, 4)} Hz` : 'never reaches −3 dB'],
       ['Passband edge definition', S.kind !== 'butterworth' ? `gain ripples between 0 and −${sig(S.r, 3)} dB up to f<sub>p</sub>` : `−${sig(S.r, 3)} dB at f<sub>p</sub> (−3 dB at ${sig(norm('butterworth'), 4)} f<sub>p</sub>)`],
       ['DC gain', S.kind !== 'butterworth' && S.n % 2 === 0 ? `plotted −${sig(S.r, 3)} dB (even order starts at the bottom of the ripple); the unity-gain circuit drawn above gives 0 dB, so its ripple sits between 0 and +${sig(S.r, 3)} dB` : '0 dB'],
     ]);
-    function bisect3dB() { let lo = 0.01, hi = 100; for (let i = 0; i < 100; i++) { const m = Math.sqrt(lo * hi); if (gain(S.kind, m * S.fc) > -3.0103) lo = m; else hi = m; } return lo; }
+    /** First frequency (in units of f_p) where the gain falls through −3 dB; 0 if it never does (an elliptic filter with a shallow stopband). */
+    function crossing() {
+      const N = 4000, at = (i: number) => 0.01 * 1e4 ** (i / N), low = (u: number) => gain(S.kind, u * S.fc) <= -3.0103;
+      for (let i = 1; i <= N; i++) if (low(at(i))) { let lo = at(i - 1), hi = at(i); for (let k = 0; k < 60; k++) { const m = Math.sqrt(lo * hi); if (low(m)) hi = m; else lo = m; } return hi; }
+      return 0;
+    }
   }
   update();
   return () => { cg.destroy(); cs.destroy(); cp.destroy(); };

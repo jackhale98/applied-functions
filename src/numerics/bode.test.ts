@@ -49,3 +49,14 @@ describe('Bode: second-order resonance', () => {
     expect(B.resonancePeak(1, 0.3)!.Mr).toBeCloseTo(1.7471, 4);
   });
 });
+
+describe('stiff servo', () => {
+  it('a fast electrical pole does not blow the simulation up: K = 0.5, τm = 0.1 s, τe = 0.5 ms settles at 1 without overshoot', () => {
+    const y = B.servoStep({ K: 0.5, tm: 0.1, te: 0.0005 }, 20, 4000).y;
+    expect(Math.max(...y)).toBeLessThan(1.0001); expect(y[4000]).toBeGreaterThan(0.9999);
+  });
+  it('an unstable loop stays finite', () => {
+    const y = B.servoStep({ K: 5000, tm: 0.1, te: 0.01 }, 60, 1000).y;
+    expect(y.every(Number.isFinite)).toBe(true); expect(Math.max(...y.map(Math.abs))).toBeGreaterThan(5);
+  });
+});

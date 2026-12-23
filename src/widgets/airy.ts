@@ -11,7 +11,7 @@
    ========================================================================== */
 import { airyFns as A, heavyColumnFns as HC, quantumWellFns as QW, rainbowFns as RB } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, onTheme, readColours, sig } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, onTheme, readColours, sig, finder } from './chart';
 import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
 const DEG = Math.PI / 180;
@@ -33,7 +33,7 @@ export const mountAiryExplorer: MountFn = (el, _p, ctx) => {
         <div class="quick" role="group" aria-label="Examples">${[['a₁', A.airyZero(1).x], ["a′₁", A.airyZero(1, 'aip').x], ['0', 0], ['−50', -50], ['10', 10]].map(([l, v]) => `<button type="button" data-x="${v}">x = ${l}</button>`).join('')}</div></div>
         <div class="evalbox">${digitsHtml()}<div class="big"></div><dl></dl></div></div>
     </div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const num = q<HTMLInputElement>('#ay-x-n'), rng = q<HTMLInputElement>('#ay-x-r');
   const sync = () => { num.value = String(+x.toPrecision(12)); rng.value = String(Math.min(6, Math.max(-20, x))); };
   const set = (v: number) => { if (!Number.isFinite(v) || v < -2800 || v > 103) return; x = v; P.set({ ax: x }); draw(); };
@@ -61,8 +61,10 @@ export const mountAiryExplorer: MountFn = (el, _p, ctx) => {
       vlines: x >= -15 && x <= 4 ? [{ x, cls: 'cross' }] : [],
     });
     const d = digitsNow(), r = A.airyInfo(x), s = x > 0 ? A.airyScaled(x) : null;
-    const xs8 = String(+x.toPrecision(10)).replace('-', '−');
-    q('.big').innerHTML = `Ai(${xs8}) = ${sig(r.ai, d)}<br>Bi(${xs8}) = ${sig(r.bi, d)}`;
+    const xs8 = String(+x.toPrecision(12)).replace('-', '−');
+    // at a zero the last digit of x itself moves the value by about |x|^(5/4) × 10⁻¹⁶
+    const near0 = (v: number) => sig(v, d) + (x < 0 && Math.abs(v) < 4e-16 * (1 + Math.abs(x) ** 1.25) ? ' <small>(zero, to rounding)</small>' : '');
+    q('.big').innerHTML = `Ai(${xs8}) = ${near0(r.ai)}<br>Bi(${xs8}) = ${near0(r.bi)}`;
     q('dl').innerHTML = `<dt>Ai′(x)</dt><dd>${sig(r.aip, d)}</dd><dt>Bi′(x)</dt><dd>${sig(r.bip, d)}</dd>`
       + (s ? `<dt>e<sup>ζ</sup>Ai, e<sup>−ζ</sup>Bi</dt><dd>${sig(s.ai, 6)}, ${sig(s.bi, 6)}</dd>` : '')
       + `<dt>ζ = ⅔|x|<sup>3/2</sup></dt><dd>${sig(r.zeta, 5)}</dd>`
@@ -99,7 +101,6 @@ function bowLUT(aMm: number, blur: boolean): { rho: number[]; rgb: Float32Array;
   // sun's disc as a kernel on the grid: weights ∝ √(1 − u²), u = offset / 0.2665°
   const R = 0.2665, m = Math.ceil(R / RHO_STEP), ker: number[] = [];
   for (let j = -m; j <= m; j++) { const u = (j * RHO_STEP) / R; ker.push(blur && Math.abs(u) < 1 ? Math.sqrt(1 - u * u) : j === 0 ? 1 : 0); }
-  const ks = ker.reduce((s, v) => s + v, 0);
   for (const nm of RB.WAVELENGTHS.concat([650, 550, 450].filter((v) => !RB.WAVELENGTHS.includes(v)))) {
     const lam = nm / 1000, ni = RB.waterIndex(lam), raw = new Float64Array(n);
     for (let i = 0; i < n; i++) {
@@ -108,7 +109,7 @@ function bowLUT(aMm: number, blur: boolean): { rho: number[]; rgb: Float32Array;
       raw[i] = xArg > 400 ? 0 : A.airyInfo(-xArg).ai ** 2 / RB.AI2_MAX; // far inside: beyond the theory's reach, and dimmed below anyway
     }
     const I = new Float64Array(n);
-    for (let i = 0; i < n; i++) { let s = 0; for (let j = -m; j <= m; j++) { const k = i + j; if (k >= 0 && k < n) s += ker[j + m] * raw[k]; } I[i] = s / ks; }
+    for (let i = 0; i < n; i++) { let s = 0, ws = 0; for (let j = -m; j <= m; j++) { const k = i + j; if (k >= 0 && k < n) { s += ker[j + m] * raw[k]; ws += ker[j + m]; } } I[i] = s / ws; } // the kernel is cut at the ends of the grid
     Iby.set(nm, I);
     if (!RB.WAVELENGTHS.includes(nm)) continue;
     const cmf = RB.cieXYZ(nm), w = (nm / 550) ** (-1 / 3);
@@ -159,7 +160,7 @@ function paintSky(cv: HTMLCanvasElement, lut: ReturnType<typeof bowLUT>, sunDeg:
 
 /** The Descartes ray in a drop: enters at b_R, refracts, reflects once, leaves at the rainbow angle. */
 function dropScene(n: number): string {
-  const W = 320, H = 300, cx = 140, cy = 125, R = 95, Rr = RB.rainbowRay(n), i = Rr.i, r = Math.asin(Math.sin(i) / n);
+  const W = 320, H = 326, cx = 140, cy = 125, R = 95, Rr = RB.rainbowRay(n), i = Rr.i, r = Math.asin(Math.sin(i) / n);
   // entry point on the circle at height b R above the centre (light travels left to right)
   const ang = (deg: number) => [cx + R * Math.cos(deg), cy - R * Math.sin(deg)];
   // entry at height b R on the sunward side (polar angle π − i); each chord inside subtends π − 2r at the centre
@@ -192,9 +193,10 @@ export const mountRainbow: MountFn = (el, _p, ctx) => {
       <label class="chk"><input type="checkbox" id="rb-blur"> Blur by the sun’s disc (0.53° across)</label>
       <p class="note">One drop size at a time, spherical drops, Airy’s cubic-wavefront theory (accurate near the bow, less so for small drops and far inside it). Real showers mix sizes, which blurs the supernumeraries further.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const blurBox = q<HTMLInputElement>('#rb-blur');
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(RS));
   const syncs = Object.values(RS).map((sp) => bindCtl(el, sp, 'rb', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   blurBox.addEventListener('change', () => { S.blur = blurBox.checked ? 1 : 0; save(); update(); });
   const setAll = (o: RSt) => { Object.assign(S, o); syncs.forEach((f) => f()); blurBox.checked = !!S.blur; save(); update(); };
@@ -213,9 +215,10 @@ export const mountRainbow: MountFn = (el, _p, ctx) => {
     paintSky(q<HTMLCanvasElement>('.sky'), lut!, S.sun, dark());
     const geo = LAMS_CH.map(([nm]) => RB.rainbowRay(RB.waterIndex(nm / 1000)).radius / DEG);
     const peak = Math.max(...LAMS_CH.map(([nm]) => Math.max(...lut!.I.get(nm)!)));
+    const bow = RB.bowAngles(S.a * 1000, 0.55, RB.waterIndex(0.55), 3), left = Math.max(RHO_LO, Math.min(RHO_LO + 4, Math.floor((Math.PI - bow.maxima[1]) / DEG) - 1)); // keep the first supernumerary in view
     ch.set({
-      xd: [RHO_LO + 4, RHO_HI], yd: [0, peak * 1.08], xl: 'angle from the antisolar point (°)', yl: 'intensity (point-sun peak = 1)',
-      series: LAMS_CH.map(([nm, cls]) => ({ pts: lut!.rho.map((r, i) => [r, lut!.I.get(nm)![i]] as [number, number]).filter(([r]) => r >= RHO_LO + 4), cls })),
+      xd: [left, RHO_HI], yd: [0, peak * 1.08], xl: 'angle from the antisolar point (°)', yl: 'intensity (point-sun peak = 1)',
+      series: LAMS_CH.map(([nm, cls]) => ({ pts: lut!.rho.map((r, i) => [r, lut!.I.get(nm)![i]] as [number, number]).filter(([r]) => r >= left), cls })),
       vlines: geo.map((g) => ({ x: g, cls: 'cross' })),
     });
     const n = RB.waterIndex(0.55), b = RB.bowAngles(S.a * 1000, 0.55, n, 3), blue = RB.rainbowRay(RB.waterIndex(0.45)).radius, red = RB.rainbowRay(RB.waterIndex(0.65)).radius;
@@ -229,7 +232,7 @@ export const mountRainbow: MountFn = (el, _p, ctx) => {
     q('.rest').innerHTML = roHtml([
       ['Red–blue width (geometric, 650–450 nm)', `${sig((red - blue) / DEG, 3)}°`],
       ['Size parameter ka at 550 nm', sig(ka, 4)],
-      ['Peak moved in from Descartes’ angle', `${sig((b.maxima[0] - b.geometric) / DEG, 3)}° = 1.0188/(2(ka)²/D″)^{1/3}`],
+      ['Peak moved in from Descartes’ angle', `${sig((b.maxima[0] - b.geometric) / DEG, 3)}° = 1.0188/(2(ka)²/D″)<sup>1/3</sup>`],
       ['Supernumerary spacing compared with the sun', `${sig(b.spacing / DEG / 0.53, 3)} × the sun’s diameter`],
       ['Water index at 450 / 550 / 650 nm', [0.45, 0.55, 0.65].map((l) => RB.waterIndex(l).toFixed(4)).join(' / ')],
       ['D″ at the rainbow ray (550 nm)', sig(RB.rainbowRay(n).D2, 4)],
@@ -303,9 +306,10 @@ export const mountSelfBuckling: MountFn = (el, _p, ctx) => {
       ${Object.values(HS).map((s) => ctlHtml(s, 'hc')).join('')}
       <p class="note">Straight, uniform, elastic, clamped upright at the base and free at the top; no wind. Material values are typical, not design values: real masts need wind loading, a factor of safety and the code’s buckling curves.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const mSel = q<HTMLSelectElement>('#hc-mat');
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(HS));
   const syncs = Object.values(HS).map((sp) => bindCtl(el, sp, 'hc', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   mSel.addEventListener('change', () => { S.mat = mSel.value; save(); update(); });
   const setAll = (o: HSt) => { Object.assign(S, o); syncs.forEach((f) => f()); mSel.value = S.mat; save(); update(); };
@@ -347,7 +351,7 @@ export const mountSelfBuckling: MountFn = (el, _p, ctx) => {
       ['Weight of the pole', `${sig(s.w * S.L, 3)} N (${sig((s.w * S.L) / 9.81, 3)} kg)`],
       ['Bending stiffness EI', `${sig(s.EI, 3)} N m²`],
       ['Timoshenko’s estimate P ≈ π²EI/4L² − 0.3wL', `${sig((Math.PI ** 2 * s.EI) / (4 * S.L * S.L) - 0.3 * s.w * S.L, 3)} N`],
-      ['Height grows as', S.t > 0 && S.t < S.D / 2 ? 'about D^{2/3} for a thin tube (EI/w ∝ D²)' : 'd^{2/3} for a solid rod (EI/w = Ed²/16ρg)'],
+      ['Height grows as', S.t > 0 && S.t < S.D / 2 ? 'about D<sup>2/3</sup> for a thin tube (EI/w ∝ D²)' : 'd<sup>2/3</sup> for a solid rod (EI/w = Ed²/16ρg)'],
     ]);
   }
   update();
@@ -387,7 +391,7 @@ function wellScene(sys: string, h: number, lv: { zTurn: number }[], pdf: (z: num
     g += `<rect x="40" y="30" width="560" height="34" fill="var(--mute)" opacity="0.65"/>${txt(48, 54, 'gate (+)', 'start', 'var(--bg)', 17)}`;
     g += `<rect x="40" y="64" width="560" height="16" fill="var(--blue)" opacity="0.25"/>${txt(46, 77, 'oxide', 'start', 'var(--ink)', 13)}`;
     g += `<rect x="40" y="80" width="560" height="140" fill="var(--panel)" stroke="var(--rule)"/>${txt(48, 212, 'p-type silicon', 'start', 'var(--mute)', 17)}`;
-    const nmPx = 26, zMean = (2 / 3) * lv[0].zTurn;
+    const zMean = (2 / 3) * lv[0].zTurn, nmPx = Math.min(26, 136 / (2.6 * zMean * 1e9)); // the lowest state fits in the drawn silicon
     // sample depths from |ψ₁|² by inverting its cumulative distribution on a grid; x from a low-discrepancy sequence
     const zs = Array.from({ length: 400 }, (_, i) => (zMax * i) / 399), cdf = [0];
     for (let i = 1; i < zs.length; i++) cdf.push(cdf[i - 1] + 0.5 * (pdf(zs[i]) + pdf(zs[i - 1])) * (zs[i] - zs[i - 1]));
@@ -415,13 +419,14 @@ export const mountQuantumWell: MountFn = (el, _p, ctx) => {
     </div>
     <div class="ctl"><div class="quick" role="group" aria-label="Examples">${Object.entries(QP).map(([k, p]) => `<button type="button" data-p="${k}">${p.label}</button>`).join('')}</div>
       <div class="c"><label for="qw-sys"><span>System</span></label><select id="qw-sys"><option value="neutron">Neutron above a mirror</option><option value="si">Electron in a silicon (100) inversion layer</option></select></div>
-      <div class="c si-only"><label for="qw-val"><span>Valleys</span></label><select id="qw-val"><option value="0">two-fold, m_z = 0.916 m₀ (lowest ladder)</option><option value="1">four-fold, m_z = 0.190 m₀</option></select></div>
+      <div class="c si-only"><label for="qw-val"><span>Valleys</span></label><select id="qw-val"><option value="0">two-fold, effective mass 0.916 m₀ (lowest ladder)</option><option value="1">four-fold, effective mass 0.190 m₀</option></select></div>
       ${Object.values(QSP).map((s) => ctlHtml(s, 'qw')).join('')}
       <p class="note">An ideal hard floor and an exactly uniform force. For the neutron this is very nearly true. In a MOSFET the field falls off as the electrons screen it, so a self-consistent calculation gives lower levels; the triangular well is the standard first estimate.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const sSel = q<HTMLSelectElement>('#qw-sys'), vSel = q<HTMLSelectElement>('#qw-val');
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(QSP));
   const syncs = Object.values(QSP).map((sp) => bindCtl(el, sp, 'qw', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   sSel.addEventListener('change', () => { S.sys = sSel.value; save(); update(); });
   vSel.addEventListener('change', () => { S.valley = +vSel.value; save(); update(); });
@@ -439,7 +444,7 @@ export const mountQuantumWell: MountFn = (el, _p, ctx) => {
     const F = neutron ? QW.MN * QW.G0 : QW.QE * S.F * 1e8; // S.F in MV/cm for silicon: 1 MV/cm = 10⁸ V/m
     const { l, E0 } = QW.scales(m, F), lv = QW.levels(m, F, 4), many = QW.levels(m, F, 12);
     const zU = neutron ? 1e-6 : 1e-9, eU = neutron ? QW.QE * 1e-12 : QW.QE * 1e-3, zName = neutron ? 'µm' : 'nm', eName = neutron ? 'peV' : 'meV';
-    const zMax = Math.max(lv[3].zTurn * 1.25, neutron ? S.h * 1e-6 * 1.08 : 0);
+    const zMax = Math.max(lv[3].zTurn * 1.25, neutron ? S.h * 1e-6 * 1.1 : 0);
     const Emax = lv[3].E * 1.15, scaleP = (lv[0].E * 0.55) / Math.max(...Array.from({ length: 200 }, (_, i) => QW.psi(lv[0], l, (zMax * i) / 199) ** 2));
     const zs = Array.from({ length: 300 }, (_, i) => (zMax * i) / 299);
     const series = [{ pts: [[0, 0], [zMax / zU, (F * zMax) / eU]] as [number, number][], cls: 'sk' }];
@@ -448,7 +453,7 @@ export const mountQuantumWell: MountFn = (el, _p, ctx) => {
       series.push({ pts: zs.map((z) => [z / zU, (v.E + scaleP * QW.psi(v, l, z) ** 2) / eU] as [number, number]), cls: 's1' });
     }
     ch.set({ xd: [0, zMax / zU], yd: [0, Emax / eU], xl: `height z (${zName})`, yl: `energy (${eName})`, series, vlines: neutron ? [{ x: S.h, cls: 'cross', label: 'absorber' }] : [] });
-    q('.scene').innerHTML = wellScene(S.sys, S.h, lv, (z) => QW.psi(lv[0], l, z) ** 2, Math.max(zMax, S.h * 1e-6 * 1.1));
+    q('.scene').innerHTML = wellScene(S.sys, S.h, lv, (z) => QW.psi(lv[0], l, z) ** 2, zMax);
     const fits = many.filter((v) => v.zTurn < S.h * 1e-6).length; // 12 levels reach 75 µm, past the slider's 60 µm
     q('.key4').innerHTML = roHtml([
       ['Lowest level E₁', `${sig(lv[0].E / eU, 4)}<small>${eName}</small>`, true],
@@ -458,9 +463,9 @@ export const mountQuantumWell: MountFn = (el, _p, ctx) => {
     ]);
     const other = neutron ? null : QW.levels((S.valley ? QW.SI_ML : QW.SI_MT) * QW.ME, F, 1)[0];
     q('.rest').innerHTML = roHtml([
-      ['Length scale l = (ħ²/2mF)^{1/3}', `${sig(l / zU, 4)} ${zName}`],
+      ['Length scale l = (ħ²/2mF)<sup>1/3</sup>', `${sig(l / zU, 4)} ${zName}`],
       ['Energy scale E₀ = F l', `${sig(E0 / eU, 4)} ${eName}`],
-      ['E_k / E₀ = −a_k (zeros of Ai)', lv.map((v) => sig(-v.a, 5)).join(', ')],
+      ['E<sub>k</sub> / E₀ = −a<sub>k</sub> (zeros of Ai)', lv.map((v) => sig(-v.a, 5)).join(', ')],
       ...(neutron
         ? [['Vertical speed for E₁, √(2E₁/m)', `${sig(Math.sqrt((2 * lv[0].E) / m) * 100, 3)} cm/s`]]
         : [['Lowest level in the other valleys', `${sig(other!.E / eU, 4)} meV (${sig((other!.E - lv[0].E) / eU, 3)} meV ${other!.E > lv[0].E ? 'above' : 'below'})`], ['Thermal energy kT at 300 K', '25.9 meV']]),

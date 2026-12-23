@@ -54,7 +54,7 @@ export function enableDock(w: HTMLElement): () => void {
   dock.className = 'dock';
   dock.setAttribute('role', 'region');
   dock.setAttribute('aria-label', 'Pinned plots');
-  dock.innerHTML = `<div class="dockbar"><label class="sr" for="dock-${uid}">Pinned plot</label><select id="dock-${uid}" class="dsel">${names.map((n, i) => `<option value="${i}">${n.replace(/[<>&]/g, '')}</option>`).join('')}</select>
+  dock.innerHTML = `<div class="dockbar"><label class="vh" for="dock-${uid}">Pinned plot</label><select id="dock-${uid}" class="dsel">${names.map((n, i) => `<option value="${i}">${n.replace(/[<>&]/g, '')}</option>`).join('')}</select>
     ${items.length > 1 ? '<button type="button" class="dexp" aria-pressed="false" title="Pin every plot">All</button>' : ''}<button type="button" class="dunpin" title="Stop pinning plots while scrolling">Unpin</button></div><div class="dbody"></div>`;
   document.body.appendChild(dock);
   // Pin toggle in the caption of the widget's main plot (shown on narrow screens only)

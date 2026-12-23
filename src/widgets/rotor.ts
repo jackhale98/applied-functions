@@ -5,7 +5,7 @@
    ========================================================================== */
 import { rotorFns as RT } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, sig, finder } from './chart';
 
 const roHtml = (rows: (string | boolean)[][]) => rows.map(([k, v, key]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 const txt = (x: number, y: number, s: string, anchor = 'start', fill = 'var(--ink)', size = 14) => `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${fill}" font-size="${size}" font-family="var(--sans)">${s}</text>`;
@@ -37,9 +37,11 @@ export const mountJeffcott: MountFn = (el, _p, ctx) => {
       <div class="c"><label for="jf-G"><span>Balance quality (ISO 21940-11)</span></label><select id="jf-G"><option value="2.5">G 2.5 (turbines, machine-tool drives)</option><option value="6.3">G 6.3 (fans, pumps, general machinery)</option><option value="16">G 16 (agricultural, crushers)</option></select></div>
       <p class="note">Steel shaft (E = 207 GPa, 7850 kg/m³) on rigid simple supports, disc at mid-span, no gyroscopic effects. The shaft's own mass enters by Dunkerley's rule.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
+  if (![2.5, 6.3, 16].includes(S.G)) S.G = d0.G;
   const gSel = q<HTMLSelectElement>('#jf-G'); gSel.value = String(S.G);
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(CS));
   const syncs = Object.values(CS).map((sp) => bindCtl(el, sp, 'jf', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   gSel.addEventListener('change', () => { S.G = +gSel.value; save(); update(); });
   const setAll = (o: St) => { Object.assign(S, o); syncs.forEach((f) => f()); gSel.value = String(S.G); save(); update(); };
@@ -51,7 +53,7 @@ export const mountJeffcott: MountFn = (el, _p, ctx) => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function scene(rot: number) {
     const W = 600, H = 200, x0 = 30, x1 = 330, cy = 100, R = 28;
-    const defl = Math.min(40, 4 + 10 * Math.log2(1 + amp)) * Math.sin(rot - ph); // side-view: vertical component of the whirl (exaggerated)
+    const defl = Math.min(40, 4 + 10 * Math.log2(1 + amp)) * -Math.sin(rot - ph); // up in the end view is up here (SVG y points down). Side-view: vertical component of the whirl (exaggerated)
     let g = '';
     g += `<rect x="${x0 - 14}" y="${cy - 14}" width="16" height="28" fill="var(--mute)"/><rect x="${x1 - 2}" y="${cy - 14}" width="16" height="28" fill="var(--mute)"/>`;
     g += `<path d="M${x0},${cy} Q${(x0 + x1) / 2},${cy + 2 * defl} ${x1},${cy}" fill="none" stroke="var(--ink)" stroke-width="4"/>`;
@@ -72,7 +74,7 @@ export const mountJeffcott: MountFn = (el, _p, ctx) => {
     amp = wh.amp; ph = wh.phase;
     const rs = Array.from({ length: 600 }, (_, i) => 0.05 + (3 * i) / 599), nc = RT.rpm(wc);
     const top = Math.min(1 / (2 * S.z) * 1.1, 60);
-    ca.set({ xd: [0.05 * nc, 3.05 * nc], yd: [0, Math.max(3, top)], xl: 'speed (rpm)', yl: 'r / e', series: [{ pts: [[0.05 * nc, 1], [3.05 * nc, 1]], cls: 'sm dash' }, { pts: rs.map((r) => [r * nc, Math.min(top, RT.whirl(r, S.z).amp)] as [number, number]), cls: 's1' }], vlines: [{ x: nc, cls: 'cross', label: 'critical' }, { x: S.n, cls: 'cross', label: Math.abs(S.n - nc) > 0.3 * nc ? 'running' : undefined }], dots: [{ x: Math.min(S.n, 3.05 * nc), y: Math.min(top, wh.amp), cls: 'dotr', r: 5 }] });
+    ca.set({ xd: [0.05 * nc, 3.05 * nc], yd: [0, Math.max(3, top)], xl: 'speed (rpm)', yl: 'r / e', series: [{ pts: [[0.05 * nc, 1], [3.05 * nc, 1]], cls: 'sm dash' }, { pts: rs.map((r) => [r * nc, RT.whirl(r, S.z).amp] as [number, number]), cls: 's1' }], vlines: [{ x: nc, cls: 'cross', label: 'critical' }, { x: S.n, cls: 'cross', label: Math.abs(S.n - nc) > 0.3 * nc ? 'running' : undefined }], dots: [{ x: Math.min(S.n, 3.05 * nc), y: Math.min(top, wh.amp), cls: 'dotr', r: 5 }] });
     cp.set({ xd: [0.05 * nc, 3.05 * nc], yd: [0, 180], xl: 'speed (rpm)', yl: 'phase (°)', series: [{ pts: rs.map((r) => [r * nc, (180 / Math.PI) * RT.whirl(r, S.z).phase] as [number, number]), cls: 'sr' }], vlines: [{ x: nc, cls: 'cross' }, { x: S.n, cls: 'cross' }] });
     const k = RT.shaftK(rot);
     q('.key4').innerHTML = roHtml([

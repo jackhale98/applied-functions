@@ -22,7 +22,7 @@ verification: "sn, cn and dn checked against 40-digit mpmath at 136 points with 
 
 ## What they are {#definition}
 
-<p class="takeaway">Sine is the inverse of an integral: x = ∫₀^φ dθ is trivial, so sin x = sin φ. Put the elliptic integral there instead and you get sn: x = F(φ, k), sn x = sin φ. The angle φ is the amplitude am(x, k).</p>
+<p class="takeaway">Sine is the inverse of an integral: x = ∫ dθ from 0 to φ is trivial, so sin x = sin φ. Put the elliptic integral there instead and you get sn: x = F(φ, k), sn x = sin φ. The angle φ is the amplitude am(x, k).</p>
 
 :::eq dlmf=22.16.11
 \phi = \operatorname{am}(x,k), \quad x = \int_0^{\phi}\frac{d\theta}{\sqrt{1-k^2\sin^2\theta}}, \qquad \operatorname{sn}x = \sin\phi,\ \operatorname{cn}x = \cos\phi,\ \operatorname{dn}x = \sqrt{1-k^2\operatorname{sn}^2x}

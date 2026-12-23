@@ -5,7 +5,7 @@ import { Chart, bindCtl, ctlHtml, legend, minus, sig } from './chart';
 
 export const mount: MountFn = (el, _props, ctx) => {
   const P = ctx.params;
-  const S = { n: P.num('fn', 5), zoom: P.bool('fz', false) };
+  const S = { n: Math.min(100, Math.max(1, Math.round(P.num('fn', 5)))), zoom: P.bool('fz', false) };
   const spec = { key: 'n', label: 'Number of terms n', unit: '', min: 1, max: 100, step: 1 };
   el.innerHTML = `<div class="cols2"><figure class="fig"><figcaption><span><b>Partial sum</b> (4/π) Σ sin((2k+1)x)/(2k+1)</span>${legend([['s1', 'n terms'], ['sm dash', 'square wave']])}</figcaption>
       <div style="position:relative"><svg class="chart" role="img" aria-label="Square wave partial sum"></svg><div class="tip"></div></div>

@@ -34,7 +34,7 @@ Graphically, the answer is where the diode's curve meets the resistor's load lin
 
 ## Solved exactly {#lambert}
 
-<p class="takeaway">Collect the current into y = (I + I_s)R/(nV_T). The circuit equation becomes y eʸ = (known), so y is a [[lambert-w|Lambert W]].</p>
+<p class="takeaway">Collect the current into y = (I + I<sub>s</sub>)R/(nV<sub>T</sub>). The circuit equation becomes y eʸ = (known), so y is a [[lambert-w|Lambert W]].</p>
 
 $$I = \frac{nV_T}{R}\,\omega(z) - I_s, \qquad z = \ln\frac{I_s R}{nV_T} + \frac{V + I_s R}{nV_T},$$
 

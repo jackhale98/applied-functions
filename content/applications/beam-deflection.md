@@ -6,11 +6,11 @@ type: application
 status: checked
 domains: [structures]
 group: Beams and columns
-summary: "How far a robot link, shelf, gantry or pipe sags under load, and how hard it is working. The static beam equation EI v'''' = q integrates to cubics joined at the loads; the ends decide the constants. Deflection, bending moment, shear and peak stress for any pair of clamped, pinned or free ends."
+summary: "How far a robot link, shelf, gantry or pipe sags under load, and how hard it is working. The static beam equation EI d⁴v/dx⁴ = q integrates to cubics joined at the loads; the ends decide the constants. Deflection, bending moment, shear and peak stress for any pair of clamped, pinned or free ends."
 keywords: [beam deflection, cantilever, simply supported, fixed–fixed, propped cantilever, bending moment diagram, shear force diagram, Macaulay, flexural rigidity, EI, second moment of area, bending stress, robot link stiffness, sag, superposition]
 facets: { equation: [beam], geometry: [beam] }
 relations:
-  - { type: uses, target: beam-equation, note: "the same equation with no inertia: EI v'''' = q" }
+  - { type: uses, target: beam-equation, note: "the same equation with no inertia: EI d⁴v/dx⁴ = q" }
   - { type: related-identity, target: cantilever-natural-frequencies, note: "the static tip stiffness 3EI/L³ sets the payload's first frequency" }
   - { type: related-identity, target: column-buckling, note: "the same ends and the same EI; an axial load adds P v''" }
 references:

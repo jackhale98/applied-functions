@@ -156,3 +156,13 @@ describe('reliability demonstration and spares', () => {
     expect(RL.plan(0.9, 1000, 3, 0.9, 10, 0).t).toBeCloseTo(1297.7, 1);
   });
 });
+
+describe('spares for large fleets', () => {
+  it('found for any demand: about m + 1.645√m for 95 % (normal limit), and the smallest that will do', () => {
+    for (const m of [1e3, 1e4, 1e6, 8.76e6]) {
+      const { s } = RL.spares(m, 0.95);
+      expect(Math.abs((s - m) / Math.sqrt(m) - 1.645)).toBeLessThan(0.05);
+      expect(IG.poissonSf(s, m)).toBeLessThanOrEqual(0.05); expect(IG.poissonSf(s - 1, m)).toBeGreaterThan(0.05);
+    }
+  });
+});

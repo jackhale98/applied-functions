@@ -7,7 +7,7 @@
    ========================================================================== */
 import { beamBCFns as B } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, legend, sig } from './chart';
+import { Chart, legend, sig, finder } from './chart';
 
 type End = B.End;
 const NAME: Record<End, string> = { clamped: 'Clamped', pinned: 'Pinned', free: 'Free' };
@@ -49,7 +49,7 @@ export const mountBeamModes: MountFn = (el, _p, ctx) => {
       <div class="c"><label for="bm-r"><span>Right end (x = L)</span></label><select id="bm-r">${opts(right)}</select></div>
       <p class="note">Uniform beam, no axial load. The natural frequencies are ω<sub>n</sub> = λ<sub>n</sub>² √(EI / ρAL⁴), so for the same beam they scale with λ<sub>n</sub>².</p>
       <p class="note eqn"></p></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const lSel = q<HTMLSelectElement>('#bm-l'), rSel = q<HTMLSelectElement>('#bm-r');
   const set = (l: End, r: End) => { left = l; right = r; lSel.value = l; rSel.value = r; P.set({ le: l, re: r }); update(); };
   lSel.addEventListener('change', () => set(lSel.value as End, right));

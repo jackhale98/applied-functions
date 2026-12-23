@@ -25,7 +25,7 @@ verification: "H_ν checked against 40-digit mpmath at 180 points (ν from 0 to 
 
 ## What they are {#definition}
 
-<p class="takeaway">Bessel's equation with zero on the right has the solutions J and Y. Put a power of x on the right and you need one particular solution as well: that is H_ν. For large x and ν up to about 1 it looks like Y_ν plus a slowly varying offset; at higher order the offset, which grows like x^(ν−1), dominates.</p>
+<p class="takeaway">Bessel's equation with zero on the right has the solutions J and Y. Put a power of x on the right and you need one particular solution as well: that is H<sub>ν</sub>. For large x and ν up to about 1 it looks like Y<sub>ν</sub> plus a slowly varying offset; at higher order the offset, which grows like x<sup>ν−1</sup>, dominates.</p>
 
 Struve's equation is Bessel's equation with a forcing term ([DLMF 11.2.7](dlmf:11.2.7)):
 
@@ -46,7 +46,7 @@ The modified Struve function $\mathbf{L}_\nu$ is the same series with every sign
 
 ## H = Y + K {#large-x}
 
-<p class="takeaway">For large x, H_ν is the Bessel function Y_ν riding on a smooth, positive offset K_ν. For H₁ that offset tends to 2/π, so H₁ settles to 2/π with a decaying ripple.</p>
+<p class="takeaway">For large x, H<sub>ν</sub> is the Bessel function Y<sub>ν</sub> riding on a smooth, positive offset K<sub>ν</sub>. For H₁ that offset tends to 2/π, so H₁ settles to 2/π with a decaying ripple.</p>
 
 Define $\mathbf{K}_\nu = \mathbf{H}_\nu - Y_\nu$ ([DLMF 11.2.5](dlmf:11.2.5)). For $x > 0$ it is a Laplace integral with nothing oscillating in it:
 
@@ -68,7 +68,7 @@ Its large-x expansion ([DLMF 11.6.1](dlmf:11.6.1)) starts with $(x/2)^{\nu-1}/(\
 
 ## Computing them without the cancellation {#computing}
 
-<p class="takeaway">The power series converges for every x, but for H_ν its terms grow to about eˣ before cancelling. At x = 30 the largest term is 1.2 × 10¹² times the answer, and the sum in double precision keeps only about four digits.</p>
+<p class="takeaway">The power series converges for every x, but for H<sub>ν</sub> its terms grow to about eˣ before cancelling. At x = 30 the largest term is 1.2 × 10¹² times the answer, and the sum in double precision keeps only about four digits.</p>
 
 <details class="maths"><summary>Implementation notes</summary>
 
@@ -81,6 +81,6 @@ Its large-x expansion ([DLMF 11.6.1](dlmf:11.6.1)) starts with $(x/2)^{\nu-1}/(\
 
 ## Assumptions and range {#range}
 
-- **Real order 0 ≤ ν ≤ 10 and real |x| ≤ 10⁵:** negative x only for integer order. Checked to x = 500; beyond that, for ν < 1, the error grows with Y_ν's (to about 10⁻¹⁰ at x = 3 × 10⁴).
-- **L_ν up to x ≈ 700:** beyond that it overflows a double, like $e^x$.
-- **No M_ν:** $\mathbf{M}_\nu = \mathbf{L}_\nu - I_\nu$ ([DLMF 11.2.6](dlmf:11.2.6)) would need its own integral representation to avoid cancelling two huge numbers, and is not implemented.
+- **Real order 0 ≤ ν ≤ 10 and real |x| ≤ 10⁵:** negative x only for integer order. Checked to x = 500; beyond that, for ν < 1, the error grows with Y<sub>ν</sub>'s (to about 10⁻¹⁰ at x = 3 × 10⁴).
+- **L<sub>ν</sub> up to x ≈ 700:** beyond that it overflows a double, like $e^x$.
+- **No M<sub>ν</sub>:** $\mathbf{M}_\nu = \mathbf{L}_\nu - I_\nu$ ([DLMF 11.2.6](dlmf:11.2.6)) would need its own integral representation to avoid cancelling two huge numbers, and is not implemented.

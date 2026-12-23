@@ -5,7 +5,7 @@
    ========================================================================== */
 import { expintFns as E, lambertFns as L } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, minus, sig, finder } from './chart';
 import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
 const EINV = 1 / Math.E;
@@ -29,7 +29,7 @@ export const mountLambertExplorer: MountFn = (el, _p, ctx) => {
         <div class="quick" role="group" aria-label="Examples">${[['−1/e + 10⁻¹²', -EINV + 1e-12], ['−0.2', -0.2], ['1 (Ω)', 1], ['e', Math.E], ['10¹⁰⁰', 1e100]].map(([l, v]) => `<button type="button" data-x="${v}">x = ${l}</button>`).join('')}</div></div>
         <div class="evalbox">${digitsHtml()}<div class="big"></div><dl></dl></div></div>
     </div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const num = q<HTMLInputElement>('#lw-x-n'), rng = q<HTMLInputElement>('#lw-x-r');
   const sync = () => { num.value = String(x); rng.value = String(xToSlider(x)); };
   const set = (v: number, t: number | null = null) => { if (!(v >= -EINV - 1e-17) || !Number.isFinite(v)) return; x = Math.max(v, -EINV); tSet = t; P.set({ lx: x }); draw(); };
@@ -78,14 +78,14 @@ export const mountExpintExplorer: MountFn = (el, _p, ctx) => {
         <div class="quick" role="group" aria-label="Examples">${[1e-10, 0.01, 1, 10, 750].map((v) => `<button type="button" data-x="${v}">x = ${v}</button>`).join('')}</div></div>
         <div class="evalbox">${digitsHtml()}<div class="big"></div><dl></dl></div></div>
     </div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const save = () => P.set({ ex: x });
   const syncX = bindCtl(el, XS, 'e1', () => x, (v) => { x = v; save(); draw(); });
   q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; x = +b.dataset.x!; syncX(); save(); draw(); });
   const lx = (v: number) => Math.log10(v);
   const ex = new Chart(q('.ex'), {
     h: 270, ylog: true,
-    xf: (v) => (Math.abs(v - Math.round(v)) > 1e-9 ? '' : `10<tspan dy="-5" font-size="10">${Math.round(v)}</tspan>`),
+    xf: (v) => (Math.abs(v - Math.round(v)) > 1e-9 ? '' : `10<tspan dy="-5" font-size="10">${minus(Math.round(v))}</tspan>`),
     pick: (v) => { x = 10 ** v; syncX(); save(); draw(); },
     hover: (v) => { const xx = 10 ** v, r = E.e1Info(xx); return { x: v, pts: [{ y: r.value, cls: 'dot1' }, { y: r.scaled, cls: 'dot1' }], rows: [`x = ${sig(xx, 3)}`, `<i>E₁</i> ${sig(r.value, 4)}`, `<i>eˣE₁</i> ${sig(r.scaled, 4)}`] }; },
   }, q('.ex').nextElementSibling as HTMLElement);

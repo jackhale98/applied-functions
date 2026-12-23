@@ -8,7 +8,7 @@
    ========================================================================== */
 import { elasticityFns as EL } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig, sizeCanvas } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, sig, sizeCanvas, finder } from './chart';
 import { observeResize } from '../app/resize';
 
 const roHtml = (rows: (string | boolean)[][]) => rows.map(([k, v, key]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
@@ -31,9 +31,9 @@ const KS: Record<string, CtlSpec> = {
 };
 type KSt = { sx: number; sy: number; dw: number; show: string };
 const KP: Record<string, KSt & { label: string }> = {
-  bolt: { label: 'Bolt hole in a bracket pulled sideways: uniaxial tension, K_t = 3', sx: 100, sy: 0, dw: 0.2, show: 'max' },
+  bolt: { label: 'Bolt hole in a bracket pulled sideways: uniaxial tension, K<sub>t</sub> = 3', sx: 100, sy: 0, dw: 0.2, show: 'max' },
   vessel: { label: 'Nozzle hole in a pressure-vessel shell: hoop stress twice the axial', sx: 50, sy: 100, dw: 0, show: 'max' },
-  equi: { label: 'Equal tension both ways (a hole in a pressurised sphere): K_t = 2', sx: 100, sy: 100, dw: 0, show: 'max' },
+  equi: { label: 'Equal tension both ways (a hole in a pressurised sphere): K<sub>t</sub> = 2', sx: 100, sy: 100, dw: 0, show: 'max' },
   shear: { label: 'Pure shear (a hole in a twisted tube): ±σ, peaks 4σ', sx: 100, sy: -100, dw: 0, show: 'max' },
 };
 export const mountKirsch: MountFn = (el, _p, ctx) => {
@@ -42,7 +42,7 @@ export const mountKirsch: MountFn = (el, _p, ctx) => {
   el.innerHTML = `<div class="inst"><div class="figs">
       <figure class="fig"><figcaption><span><b>The plate</b> · <span class="what"></span>, red tension, blue compression; arrows show the remote load</span></figcaption><canvas class="kmap" style="width:100%;max-width:520px;aspect-ratio:1;display:block" aria-label="Stress around a hole in a plate"></canvas></figure>
       <dl class="readouts key4" style="margin-top:14px"></dl>
-      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Round the edge of the hole</b> · hoop stress against angle from σₓ</span>${legend([['s1', 'σ_θθ at r = a'], ['sm dash', 'remote σₓ and σᵧ']])}</figcaption><div style="position:relative"><svg class="chart kedge" role="img" aria-label="Hoop stress at the edge of the hole against angle"></svg><div class="tip"></div></div></figure>
+      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Round the edge of the hole</b> · hoop stress against angle from σₓ</span>${legend([['s1', 'σ<sub>θθ</sub> at r = a'], ['sm dash', 'remote σₓ and σᵧ']])}</figcaption><div style="position:relative"><svg class="chart kedge" role="img" aria-label="Hoop stress at the edge of the hole against angle"></svg><div class="tip"></div></div></figure>
       <figure class="fig" style="margin-top:18px"><figcaption><span><b>Along the ligament</b> · stress across the section through the hole (perpendicular to σₓ)</span>${legend([['s1', 'σₓ along y'], ['sm dash', 'remote σₓ']])}</figcaption><div style="position:relative"><svg class="chart klig" role="img" aria-label="Stress along the ligament beside the hole"></svg><div class="tip"></div></div></figure>
     </div>
     <div class="ctl"><div class="quick" role="group" aria-label="Examples">${Object.entries(KP).map(([k, p]) => `<button type="button" data-p="${k}">${p.label}</button>`).join('')}</div>
@@ -50,15 +50,16 @@ export const mountKirsch: MountFn = (el, _p, ctx) => {
       <div class="c"><label for="kh-show"><span>Colour by</span></label><select id="kh-show"><option value="max">largest principal stress</option><option value="vm">von Mises stress</option></select></div>
       <p class="note">Linear elastic, plane stress, a small hole far from other features (Kirsch). The finite-width factor is Heywood's fit, for uniaxial tension.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const shSel = q<HTMLSelectElement>('#kh-show'); shSel.value = S.show;
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(KS));
   const syncs = Object.values(KS).map((sp) => bindCtl(el, sp, 'kh', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   shSel.addEventListener('change', () => { S.show = shSel.value; save(); update(); });
   const setAll = (o: KSt) => { Object.assign(S, o); syncs.forEach((f) => f()); shSel.value = S.show; save(); update(); };
   q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; const { label: _l, ...p } = KP[b.dataset.p!]; setAll(p); });
   q('.reset').addEventListener('click', () => { const { label: _l, ...p } = d0; setAll(p); });
-  const ce = new Chart(q('.kedge'), { h: 200, hover: (t) => { const v = EL.kirsch(S.sx, S.sy, 1, 1, t * DEG).tt; return { x: t, pts: [{ y: v, cls: 'dot1' }], rows: [`θ = ${sig(t, 3)}°`, `σ_θθ ${sig(v, 4)} MPa`] }; } }, q('.kedge').nextElementSibling as HTMLElement);
+  const ce = new Chart(q('.kedge'), { h: 200, hover: (t) => { const v = EL.kirsch(S.sx, S.sy, 1, 1, t * DEG).tt; return { x: t, pts: [{ y: v, cls: 'dot1' }], rows: [`θ = ${sig(t, 3)}°`, `σ<sub>θθ</sub> ${sig(v, 4)} MPa`] }; } }, q('.kedge').nextElementSibling as HTMLElement);
   const cl = new Chart(q('.klig'), { h: 190 }, q('.klig').nextElementSibling as HTMLElement);
   const cv = q<HTMLCanvasElement>('.kmap');
   const field = (x: number, y: number) => {
@@ -101,12 +102,14 @@ export const mountKirsch: MountFn = (el, _p, ctx) => {
     const ly = Math.max(...lig.map((p) => Math.abs(p[1])), Math.abs(S.sx), 1) * 1.15;
     cl.set({ xd: [1, 5], yd: [Math.min(0, ...lig.map((p) => p[1])) * 1.15, ly], xl: 'distance from the centre ÷ hole radius', yl: 'σₓ (MPa)', series: [{ pts: [[1, S.sx], [5, S.sx]], cls: 'sm dash' }, { pts: lig, cls: 's1' }] });
     const ref = Math.max(Math.abs(S.sx), Math.abs(S.sy));
+    // the peak is the extreme of larger size, tension or compression; the other extreme lies a quarter turn away
+    const comp = Math.abs(pk.min) > Math.abs(pk.max), big = comp ? pk.min : pk.max, small = comp ? pk.max : pk.min, thBig = comp ? Math.PI / 2 - pk.thMax : pk.thMax, uniform = Math.abs(pk.max - pk.min) < 1e-9 * Math.max(1, ref);
     const hw = EL.heywood(S.dw);
     q('.key4').innerHTML = roHtml([
-      ['Peak stress at the hole edge', `${sig(pk.max, 4)}<small> MPa at ${sig(pk.thMax / DEG, 3)}° from σₓ</small>`, true],
-      ['K_t (peak ÷ largest remote stress)', ref > 0 ? `${sig(Math.max(Math.abs(pk.max), Math.abs(pk.min)) / ref, 4)}` : '—', true],
-      ['Most compressive point on the edge', `${sig(pk.min, 4)} MPa`],
-      ['Finite width d/W = ' + sig(S.dw, 2), S.dw > 0 ? `K_t = ${sig(hw.gross, 4)} on the gross stress (${sig(hw.net, 4)} on the net section)` : 'infinite plate'],
+      ['Peak stress at the hole edge', `${sig(big, 4)}<small> MPa ${uniform ? 'all the way round' : `at ${sig(thBig / DEG, 3)}° from σₓ`}</small>`, true],
+      ['K<sub>t</sub> (peak ÷ largest remote stress)', ref > 0 ? `${sig(Math.max(Math.abs(pk.max), Math.abs(pk.min)) / ref, 4)}` : '—', true],
+      ['Other extreme on the edge', uniform ? 'none: the stress is uniform' : `${sig(small, 4)} MPa at ${sig(90 - thBig / DEG, 3)}°`],
+      ['K<sub>t</sub> with finite width, d/W = ' + sig(S.dw, 2), S.dw > 0 ? `${sig(hw.gross, 4)}<small>on the gross stress, ${sig(hw.net, 4)} on the net section</small>` : 'infinite plate'],
     ]);
     drawMap();
   }
@@ -119,7 +122,7 @@ export const mountKirsch: MountFn = (el, _p, ctx) => {
 /* Lamé: thick cylinder and press fit                                      */
 /* ====================================================================== */
 const LS: Record<string, CtlSpec> = {
-  a: { key: 'a', label: 'Bore diameter', unit: 'mm', min: 0, max: 400, step: 0.5 },
+  a: { key: 'a', label: 'Bore diameter', unit: 'mm', min: 0.5, max: 400, step: 0.5 },
   b: { key: 'b', label: 'Outside diameter', unit: 'mm', min: 1, max: 800, step: 0.5 },
   p: { key: 'p', label: 'Internal pressure', unit: 'MPa', min: 0, max: 1000, step: 0.5 },
   ri: { key: 'ri', label: 'Shaft bore diameter (0 = solid)', unit: 'mm', min: 0, max: 300, step: 0.5 },
@@ -141,8 +144,9 @@ export const mountLame: MountFn = (el, _p, ctx) => {
   const E = 207e3, NU = 0.3; // MPa
   el.innerHTML = `<div class="inst"><div class="figs">
       <figure class="fig"><figcaption><span><b>The section</b> · coloured by hoop (circumferential) stress, red tension, blue compression</span></figcaption><canvas class="lmap" style="width:100%;max-width:420px;aspect-ratio:1;display:block" aria-label="Cross-section coloured by hoop stress"></canvas></figure>
+      <p class="warn lmw" hidden></p>
       <dl class="readouts key4" style="margin-top:14px"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
-      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Through the wall</b></span>${legend([['s1', 'hoop σ_θ'], ['sr', 'radial σ_r'], ['sm dash', 'thin-wall estimate pr/t']])}</figcaption><div style="position:relative"><svg class="chart lch" role="img" aria-label="Hoop and radial stress through the wall"></svg><div class="tip"></div></div></figure>
+      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Through the wall</b></span><span class="lmlg"></span></figcaption><div style="position:relative"><svg class="chart lch" role="img" aria-label="Hoop and radial stress through the wall"></svg><div class="tip"></div></div></figure>
     </div>
     <div class="ctl"><div class="quick" role="group" aria-label="Examples">${Object.entries(LP).map(([k, p]) => `<button type="button" data-p="${k}">${p.label}</button>`).join('')}</div>
       <div class="c"><label for="lm-mode"><span>Case</span></label><select id="lm-mode"><option value="cyl">Thick cylinder under internal pressure</option><option value="fit">Hub pressed onto a shaft</option></select></div>
@@ -150,9 +154,10 @@ export const mountLame: MountFn = (el, _p, ctx) => {
       <div class="m-fit">${['R', 'ro', 'ri', 'di', 'L'].map((k) => ctlHtml(LS[k], 'lm')).join('')}</div>
       <p class="note">Steel throughout (E = 207 GPa, ν = 0.3), elastic, open ends (no axial stress), friction coefficient 0.15 for the torque estimate.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const mSel = q<HTMLSelectElement>('#lm-mode'); mSel.value = S.mode;
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(LS));
   const syncs = Object.values(LS).map((sp) => bindCtl(el, sp, 'lm', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   mSel.addEventListener('change', () => { S.mode = mSel.value; save(); update(); });
   const setAll = (o: LSt) => { Object.assign(S, o); syncs.forEach((f) => f()); mSel.value = S.mode; save(); update(); };
@@ -181,23 +186,33 @@ export const mountLame: MountFn = (el, _p, ctx) => {
   function update() {
     (q('.m-cyl') as HTMLElement).hidden = S.mode !== 'cyl';
     (q('.m-fit') as HTMLElement).hidden = S.mode === 'cyl';
+    q('.lmlg').innerHTML = legend([['s1', 'hoop σ<sub>θ</sub>'], ['sr', 'radial σ<sub>r</sub>'], ...(S.mode === 'cyl' ? [['sm dash', 'thin-wall estimate pr/t']] : [])] as [string, string][]);
+    const bad = S.mode === 'cyl' ? (S.b <= S.a ? 'The outside diameter must be larger than the bore.' : '')
+      : S.ro <= S.R ? 'The hub must be larger than the shaft it is pressed on.' : S.ri >= S.R ? 'The shaft’s bore must be smaller than the shaft.' : '';
+    q('.lmw').hidden = !bad; q('.lmw').textContent = bad;
+    if (bad) {
+      rings = []; drawMap(); ch.set({ xd: [0, 1], yd: [0, 1], xl: 'radius', series: [] });
+      q('.key4').innerHTML = ''; q('.rest').innerHTML = '';
+      return;
+    }
     if (S.mode === 'cyl') {
-      const a = S.a / 2, b = Math.max(S.b / 2, a * 1.0001), L = EL.lame(a, b, S.p, 0), t = b - a;
+      const a = S.a / 2, b = S.b / 2, L = EL.lame(a, b, S.p, 0), t = b - a;
       const rs = Array.from({ length: 200 }, (_, i) => a + ((b - a) * i) / 199);
-      ch.set({ xd: [a, b], yd: [Math.min(-S.p, 0) * 1.1, L.st(a) * 1.15], xl: 'radius (mm)', yl: 'MPa', series: [{ pts: [[a, (S.p * a) / t], [b, (S.p * a) / t]], cls: 'sm dash' }, { pts: rs.map((r) => [r, L.sr(r)] as [number, number]), cls: 'sr' }, { pts: rs.map((r) => [r, L.st(r)] as [number, number]), cls: 's1' }] });
+      ch.set({ xd: [a, b], yd: [Math.min(-S.p, 0) * 1.1, Math.max(L.st(a), 1) * 1.15], xl: 'radius (mm)', yl: 'MPa', series: [{ pts: [[a, (S.p * a) / t], [b, (S.p * a) / t]], cls: 'sm dash' }, { pts: rs.map((r) => [r, L.sr(r)] as [number, number]), cls: 'sr' }, { pts: rs.map((r) => [r, L.st(r)] as [number, number]), cls: 's1' }] });
       rings = [{ r0: a, r1: b, st: L.st }]; rMax = b; scale = Math.max(Math.abs(L.st(a)), 1e-9);
       q('.key4').innerHTML = roHtml([
         ['Peak hoop stress (at the bore)', `${sig(L.st(a), 4)}<small> MPa</small>`, true],
-        ['Thin-wall estimate p·r/t', `${sig((S.p * a) / t, 4)}<small> MPa (${sig((100 * (L.st(a) - (S.p * a) / t)) / L.st(a), 3)} % low)</small>`, true],
+        ['Thin-wall estimate p·r/t', `${sig((S.p * a) / t, 4)}<small> MPa (${S.p > 0 ? `${sig((100 * (L.st(a) - (S.p * a) / t)) / L.st(a), 3)} % low` : 'no pressure'})</small>`, true],
         ['Hoop stress at the outside', `${sig(L.st(b), 4)} MPa`],
         ['Bore grows by', `${sig(2 * EL.lameU(L, a, E, NU) * 1000, 3)} µm in diameter`],
       ]);
       q('.rest').innerHTML = roHtml([['Wall ratio b/a', sig(b / a, 4)], ['Largest shear stress (Tresca), at the bore', `${sig((L.st(a) - L.sr(a)) / 2, 4)} MPa`]]);
     } else {
-      const R = S.R / 2, ro = Math.max(S.ro / 2, R * 1.0001), ri = Math.min(S.ri / 2, R * 0.9999), d = (S.di / 2) * 1e-3;
+      const R = S.R / 2, ro = S.ro / 2, ri = S.ri / 2, d = (S.di / 2) * 1e-3;
       const f = EL.pressFit(R, ro, ri, d, E, NU, E, NU, S.L, S.mu);
       const rsS = Array.from({ length: 100 }, (_, i) => Math.max(ri, 1e-6) + ((R - Math.max(ri, 1e-6)) * i) / 99), rsH = Array.from({ length: 100 }, (_, i) => R + ((ro - R) * i) / 99);
-      const lim = Math.max(Math.abs(f.hub.st(R)), Math.abs(f.shaft.st(R)), f.p) * 1.15;
+      const bore = ri > 0 ? f.shaft.st(ri) : f.shaft.st(R); // a hollow shaft is squeezed hardest at its own bore
+      const lim = Math.max(Math.abs(f.hub.st(R)), Math.abs(f.shaft.st(R)), Math.abs(bore), f.p, 1) * 1.15;
       ch.set({ xd: [Math.max(ri, 0), ro], yd: [-lim, lim], xl: 'radius (mm)', yl: 'MPa', series: [{ pts: rsS.map((r) => [r, f.shaft.st(r)] as [number, number]), cls: 's1' }, { pts: rsH.map((r) => [r, f.hub.st(r)] as [number, number]), cls: 's1' }, { pts: rsS.map((r) => [r, f.shaft.sr(r)] as [number, number]), cls: 'sr' }, { pts: rsH.map((r) => [r, f.hub.sr(r)] as [number, number]), cls: 'sr' }], vlines: [{ x: R, cls: 'cross', label: 'fit' }] });
       rings = [{ r0: ri, r1: R, st: f.shaft.st }, { r0: R, r1: ro, st: f.hub.st }]; rMax = ro; scale = lim / 1.15;
       q('.key4').innerHTML = roHtml([
@@ -205,8 +220,9 @@ export const mountLame: MountFn = (el, _p, ctx) => {
         ['Torque it can carry (μ = 0.15)', `${sig(f.torque / 1000, 4)}<small> N·m</small>`, true],
         ['Hoop stress at the hub bore', `${sig(f.hubBore, 4)} MPa (tension)`],
         ['Hoop stress at the shaft surface', `${sig(f.shaftSurface, 4)} MPa`],
+        ...(ri > 0 ? [['Hoop stress at the shaft’s bore', `${sig(bore, 4)} MPa`]] : []),
       ]);
-      q('.rest').innerHTML = roHtml([['Radial interference', `${sig(d * 1000, 3)} µm`], ['Hub bore equivalent stress: Tresca σ_θ − σ_r / von Mises', `${sig(f.hubBore + f.p, 4)} / ${sig(Math.sqrt(f.hubBore ** 2 + f.p ** 2 + f.hubBore * f.p), 4)} MPa`], ['Axial force to press it on (same μ)', `${sig((2 * Math.PI * S.mu * f.p * R * S.L) / 1000, 4)} kN`]]);
+      q('.rest').innerHTML = roHtml([['Radial interference', `${sig(d * 1000, 3)} µm`], ['Hub bore equivalent stress: Tresca σ<sub>θ</sub> − σ<sub>r</sub> / von Mises', `${sig(f.hubBore + f.p, 4)} / ${sig(Math.sqrt(f.hubBore ** 2 + f.p ** 2 + f.hubBore * f.p), 4)} MPa`], ['Axial force to press it on (same μ)', `${sig((2 * Math.PI * S.mu * f.p * R * S.L) / 1000, 4)} kN`]]);
     }
     drawMap();
   }

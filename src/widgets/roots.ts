@@ -5,7 +5,7 @@
    ========================================================================== */
 import { beamFns as Bm, rootFns as Rt } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, minus, sig } from './chart';
+import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, minus, sig, finder } from './chart';
 
 interface Eq { label: string; f: (x: number) => number; df: (x: number) => number; a: number; b: number; x0: number; xr: [number, number]; note: string; tex: string }
 const PI = Math.PI;
@@ -24,6 +24,7 @@ export const mountRootRace: MountFn = (el, _p, ctx) => {
   let key = P.str('eq', 'cant'); if (!EQS[key]) key = 'cant';
   let x0 = P.num('x0', EQS[key].x0), show: Rt.Method = (P.str('show', 'newton') as Rt.Method);
   if (!NAME[show]) show = 'newton';
+  x0 = Math.min(EQS[key].xr[1], Math.max(EQS[key].xr[0], x0));
   const X0: CtlSpec = { key: 'x0', label: 'Start for Newton and secant', unit: '', min: EQS[key].xr[0], max: EQS[key].xr[1], step: 0.01 };
   el.innerHTML = `<div class="cols2">
       <figure class="fig" data-dock="primary"><figcaption><span><b>Error against step</b> |x<sub>k</sub> − root|</span>${legend(Rt.METHODS.map((m) => [CLS[m], NAME[m]] as [string, string]))}</figcaption><div style="position:relative"><svg class="chart cv" role="img" aria-label="Error against iteration for each method"></svg><div class="tip"></div></div></figure>
@@ -35,7 +36,7 @@ export const mountRootRace: MountFn = (el, _p, ctx) => {
       </div>
       <p class="note eqnote" style="margin-top:0"></p></div>
     <div class="scroll" style="margin-top:8px"><table class="wtable res"></table></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const eqSel = q<HTMLSelectElement>('#rr-eq'), showSel = q<HTMLSelectElement>('.show');
   eqSel.value = key; showSel.value = show;
   const save = () => P.set({ eq: key, x0, show });

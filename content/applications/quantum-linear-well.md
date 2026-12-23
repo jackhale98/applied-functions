@@ -64,6 +64,6 @@ At 1 MV/cm the gaps between levels (120–130 meV) are several times the thermal
 
 <ul class="keyline">
 <li><b>Hard floor, uniform force</b>very nearly exact for the neutron (its wavefunction penetrates the glass only about 10 nm, against l = 5.9 µm); for the MOSFET the field falls with depth as the electrons screen it</li>
-<li><b>Effective mass</b>a single parabolic band with mass m_z across the interface; non-parabolicity and valley splitting are left out</li>
+<li><b>Effective mass</b>a single parabolic band with mass m<sub>z</sub> across the interface; non-parabolicity and valley splitting are left out</li>
 <li><b>No penetration into the oxide</b>the oxide barrier is about 3 eV high, so the wavefunction leaks into it slightly; the ideal floor ignores this</li>
 </ul>

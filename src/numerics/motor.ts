@@ -8,7 +8,7 @@
      ω/V = K / (L J s² + (R J + L b) s + (R b + K²))
    so ωn² = (R b + K²)/(L J), 2ζωn = (R J + L b)/(L J), DC gain K/(R b + K²).
    ========================================================================== */
-import type { Sys } from './oscillator';
+import { impulse, step, type Sys } from './oscillator';
 
 export interface Motor { R: number; L: number; K: number; J: number; b: number }
 
@@ -29,6 +29,21 @@ export const stallTorque = (m: Motor, V: number) => (m.K * V) / m.R;
 export const stallCurrent = (m: Motor, V: number) => V / m.R;
 export const tauElectrical = (m: Motor) => m.L / m.R;
 export const tauMechanical = (m: Motor) => (m.R * m.J) / (m.K * m.K + m.R * m.b);
+
+/**
+ * Exact speed and current for a constant voltage V from rest, with a constant load torque T applied from t = tLoad on.
+ * Superposing the two inputs on the transfer functions (D = LJs² + (RJ + Lb)s + a0, a0 = Rb + K²):
+ *   ω = V·K/D − T·(Ls + R)/D,   i = V·(Js + b)/D + T·K/D,
+ * where 1/D has the step response step(t)/a0 and s/D its derivative, impulse(t)/a0. Nothing is stepped, so stiff
+ * motors (electrical time constant ≪ mechanical) are as accurate as any other.
+ */
+export function motorResponse(m: Motor, V: number, T = 0, tLoad = 0): (t: number) => SteadyState {
+  const { sys } = speedSystem(m), a0 = m.R * m.b + m.K * m.K;
+  return (t) => {
+    const s = step(sys, t), d = impulse(sys, t), t2 = t - tLoad, on = T !== 0 && t2 > 0, s2 = on ? step(sys, t2) : 0, d2 = on ? impulse(sys, t2) : 0;
+    return { speed: (V * m.K * s - T * (m.R * s2 + m.L * d2)) / a0, current: (V * (m.b * s + m.J * d) + T * m.K * s2) / a0 };
+  };
+}
 
 /** RK4 simulation of current and speed from rest. V(t) and T(t) are inputs. */
 export function simulateMotor(m: Motor, V: (t: number) => number, T: (t: number) => number, tEnd: number, n: number) {

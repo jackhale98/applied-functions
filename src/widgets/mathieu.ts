@@ -4,7 +4,7 @@
    ========================================================================== */
 import { mathieuFns as M } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, sig, finder } from './chart';
 import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
 const roHtml = (rows: (string | boolean)[][]) => rows.map(([k, v, key]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
@@ -38,11 +38,12 @@ export const mountMathieuExplorer: MountFn = (el, _p, ctx) => {
       <div class="c" style="margin-top:6px"><label for="me-k"><span>Function</span></label><select id="me-k"><option value="ce">ceₙ (even)</option><option value="se">seₙ (odd)</option></select></div></figure></div>
     <div class="cols2" style="margin-top:6px"><div class="ctl">${Object.values(EX).map((s) => ctlHtml(s, 'me')).join('')}</div>
     <div class="evalbox">${digitsHtml()}<div class="big"></div><dl></dl></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const A = new Chart(q('.a'), { h: 280, hover: (x) => ({ x, pts: [], rows: [`q = ${sig(x, 3)}`, `a₀ ${sig(M.mathieuA(0, x), 4)}`, `b₁ ${sig(M.mathieuB(1, x), 4)}`, `a₁ ${sig(M.mathieuA(1, x), 4)}`] }) }, q('.a').nextElementSibling as HTMLElement);
   const B = new Chart(q('.b'), { h: 280 }, q('.b').nextElementSibling as HTMLElement);
   const kSel = q<HTMLSelectElement>('#me-k'); kSel.value = S.kind;
   const save = () => P.set({ mq: S.q, ma: S.a, mn: S.n, mk: S.kind });
+  clampTo(S, Object.values(EX));
   const syncs = Object.values(EX).map((sp) => bindCtl(el, sp, 'me', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = sp.key === 'n' ? Math.round(v) : v; save(); draw(); }));
   kSel.addEventListener('change', () => { S.kind = kSel.value; if (S.kind === 'se' && S.n < 1) S.n = 1; syncs.forEach((f) => f()); save(); draw(); });
   function draw() {
@@ -110,9 +111,10 @@ export const mountParametric: MountFn = (el, _p, ctx) => {
       <div class="trapc">${Object.values(TS).map((s) => ctlHtml(s, 'pr')).join('')}
         <p class="note">Ideal hyperbolic field, r₀ = 4 mm, RF at 1 MHz. The ion starts 80 µm off axis in x and y, at rest, at the start of an RF cycle; it is lost if it reaches r₀.</p></div>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const mSel = q<HTMLSelectElement>('#pr-mode'), iSel = q<HTMLSelectElement>('#pr-inv');
   const save = () => P.set({ ...S });
+  clampTo(S, [...Object.values(PS), ...Object.values(TS)]);
   const syncs = [...Object.values(PS), ...Object.values(TS)].map((sp) => bindCtl(el, sp, 'pr', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   const syncSel = () => { mSel.value = S.mode; iSel.value = String(S.inv); q('.pendc').style.display = S.mode === 'pend' ? '' : 'none'; q('.trapc').style.display = S.mode === 'trap' ? '' : 'none'; };
   mSel.addEventListener('change', () => { S.mode = mSel.value; syncSel(); save(); update(); });
@@ -204,13 +206,13 @@ export const mountParametric: MountFn = (el, _p, ctx) => {
       q('.tlg').innerHTML = '';
       const rateS = (d.rate * p.w) / 2; // per second
       const verdict = d.stable
-        ? (S.inv ? `<b>stays up</b>, swaying at ${sig((d.nu * p.w) / 2 / (2 * Math.PI), 3)} Hz` : `<b>stable</b>: a disturbance dies away`)
+        ? (S.inv ? `<b>stays up</b>, swaying at ${sig((d.nu * p.w) / 2 / (2 * Math.PI), 3)} Hz` : S.z > 0 ? '<b>stable</b>: a disturbance dies away' : '<b>stable</b>: a disturbance stays bounded (with no damping it never dies away)')
         : `<b>${S.inv ? 'falls' : 'swings up'}</b>: grows ×10 every ${sig(Math.log(10) / rateS, 3)} s`;
       const k = S.inv ? M.kapitzaMinAmplitude(S.L, S.f) : null;
       q('.key4').innerHTML = roHtml([
         ['Mathieu parameters', `a = ${sig(p.a, 4)}, q = ${sig(p.q, 4)}`, true],
         ['Linear verdict', verdict, true],
-        [S.inv ? 'Least pivot amplitude to stay up' : 'Natural frequency f₀', S.inv ? (Number.isFinite(k!.exact) ? `${sig(k!.exact * 1000, 4)} mm<small> (Kapitza's estimate √(2gL)/ω: ${sig(k!.estimate * 1000, 4)} mm)</small>` : 'none at this frequency') : `${sig(F0(S.L), 4)} Hz<small> (pivot at ${sig(S.f / F0(S.L), 3)}× f₀)</small>`],
+        [S.inv ? 'Least pivot amplitude to stay up' : 'Natural frequency f₀', S.inv ? (Number.isFinite(k!.exact) ? `${sig(k!.exact * 1000, 4)} mm<small> (Kapitza's estimate √(2gL)/ω: ${sig(k!.estimate * 1000, 4)} mm)</small>` : 'far beyond this chart') : `${sig(F0(S.L), 4)} Hz<small> (pivot at ${sig(S.f / F0(S.L), 3)}× f₀)</small>`],
         ['Damping', `ζ = ${sig(S.z, 3)}<small> (c = ${sig(c, 3)} in Mathieu time; undamped exponent ${und.stable ? '0' : sig(und.mu, 3)})</small>`],
       ]);
       q('.rest').innerHTML = roHtml([

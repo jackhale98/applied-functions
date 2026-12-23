@@ -4,7 +4,7 @@
    ========================================================================== */
 import { kelvinFns as K } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, minus, onTheme, rampAt, readColours, sig, sizeCanvas } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, minus, onTheme, rampAt, readColours, sig, sizeCanvas, finder } from './chart';
 import { observeResize } from '../app/resize';
 import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
@@ -16,14 +16,14 @@ const logLab = (v: number) => { const e = Math.round(v); return Math.abs(v - e) 
 /* ---------------- Kelvin explorer ---------------- */
 export const mountKelvinExplorer: MountFn = (el, _p, ctx) => {
   const P = ctx.params;
-  let x = P.num('kx', 4), xmax = P.num('kxm', 10), der = P.bool('kd', false);
+  let x = Math.min(60, Math.max(0, P.num('kx', 4))), xmax = Math.min(20, Math.max(2, P.num('kxm', 10))), der = P.bool('kd', false);
   el.innerHTML = `<div class="cols2">
     <figure class="fig"><figcaption><span><b>ber x and bei x</b></span><span class="lg"></span></figcaption><div style="position:relative"><svg class="chart a" role="img" aria-label="Kelvin functions"></svg><div class="tip"></div></div>
       <label class="toggle"><input type="checkbox" class="dv"><span>Show derivatives ber′, bei′</span></label></figure>
     <figure class="fig"><figcaption><span><b>ber x + i bei x</b> in the complex plane</span><span class="lgd"><span>radius on a log scale</span></span></figcaption><svg class="chart b" role="img" aria-label="Complex-plane spiral"></svg></figure></div>
     <div class="cols2" style="margin-top:6px"><div class="ctl">${ctlHtml({ key: 'x', label: 'Evaluate at x', unit: '', min: 0, max: 60 }, 'ke')}${ctlHtml({ key: 'xm', label: 'Plot range up to', unit: '', min: 2, max: 20 }, 'ke')}</div>
     <div class="evalbox">${digitsHtml()}<div class="big"></div><dl></dl></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const A = new Chart(q('.a'), { h: 260, pick: (v) => { x = +v.toFixed(3); save(); draw(); }, hover: (v) => { const k = K.kelvin(v); return { x: v, pts: [{ y: k.ber, cls: 'dot1' }, { y: k.bei, cls: 'dot1' }], rows: [`x = ${v.toFixed(3)}`, `<i>ber</i> ${sig(k.ber, 5)}`, `<i>bei</i> ${sig(k.bei, 5)}`] }; } }, q('.a').nextElementSibling as HTMLElement);
   const B = new Chart(q('.b'), { h: 260 });
   const dv = q<HTMLInputElement>('.dv'); dv.checked = der;
@@ -62,6 +62,7 @@ const SP: CtlSpec[] = [
 export const mountSkin: MountFn = (el, _p, ctx) => {
   const P = ctx.params;
   const S = { d: P.num('d', 2), f: P.num('f', 20000), mat: P.str('mat', 'cu') };
+  if (!MATS.some((m) => m.id === S.mat)) S.mat = 'cu';
   el.innerHTML = `<div class="inst"><div class="figs">
       <div class="pair">
         <figure class="fig"><figcaption><span><b>Current density</b> across the wire</span></figcaption><div class="xsec"><canvas class="xs" aria-label="Wire cross-section coloured by current density"></canvas><div class="tip"></div></div><div class="scale small mute" style="display:flex;justify-content:space-between;margin-top:6px"></div></figure>
@@ -72,9 +73,10 @@ export const mountSkin: MountFn = (el, _p, ctx) => {
     <div class="ctl"><div class="c"><label for="sk-mat"><span>Conductor</span></label><select id="sk-mat">${MATS.map((m) => `<option value="${m.id}">${m.n}</option>`).join('')}</select></div>
       ${SP.map((s) => ctlHtml(s, 'sk')).join('')}<p class="note">Conductivities are illustrative values near 20 °C; μ = μ<sub>0</sub> (non-magnetic).</p></div></div>
     <figure class="fig" data-dock="primary" style="margin-top:22px"><figcaption><span><b>AC resistance / DC resistance</b> against frequency, this wire</span>${legend([['s1', 'exact (Kelvin functions)'], ['sm dash', 'thick-wire limit a/2δ + ¼'], ['sr', 'now']])}</figcaption><div style="position:relative"><svg class="chart rf" role="img" aria-label="Resistance ratio against frequency"></svg><div class="tip"></div></div></figure>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const sel = q<HTMLSelectElement>('#sk-mat'); sel.value = S.mat;
   sel.addEventListener('change', () => { S.mat = sel.value; save(); update(); });
+  clampTo(S, SP);
   SP.forEach((s) => bindCtl(el, s, 'sk', () => (S as unknown as Record<string, number>)[s.key], (v) => { (S as unknown as Record<string, number>)[s.key] = v; save(); update(); }));
   const save = () => P.set({ d: S.d, f: S.f, mat: S.mat });
   const sigma = () => MATS.find((m) => m.id === S.mat)!.s;

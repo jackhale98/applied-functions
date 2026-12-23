@@ -63,7 +63,7 @@ With $c = 0$, a design twice as good as required fails $1 - \sqrt{0.1} = 68$ % o
 
 ## Wear-out: Weibull with a known shape {#weibayes}
 
-<p class="takeaway">Bearings, gears and seals wear out, so their failure rate rises (Weibull shape β > 1). If β is known from past data, t^β behaves like the exponential case, and the same chi-squared plan applies (Weibayes).</p>
+<p class="takeaway">Bearings, gears and seals wear out, so their failure rate rises (Weibull shape β > 1). If β is known from past data, t<sup>β</sup> behaves like the exponential case, and the same chi-squared plan applies (Weibayes).</p>
 
 Substituting $s = t^\beta$ makes a Weibull life with known β exponential, with mean $\eta^\beta$. With $n$ units each run for $t$ hours and $r$ failures, the lower bound on the characteristic life is then $\eta_L = (2nt^\beta/\chi^2_{1-C;\,2r+2})^{1/\beta}$. Without failures this is exact. With failures, $nt^\beta$ becomes the sum of $t_i^\beta$ over each unit's actual time on test, and the Poisson count needs failed units to be restored to their condition just before failure (see the assumptions). To show reliability $R$ at a mission time $t_m$:
 
@@ -94,7 +94,7 @@ For a remote station with 12 controllers, about one failure is expected per 6-mo
 
 ## Assumptions {#assumptions}
 
-- **Constant failure rate, or a known Weibull shape.** Infant mortality (β < 1) and an unknown β both break the plan.
+- **Constant failure rate, or a known Weibull shape.** An unknown β breaks the plan.
 - **Repair, replacement and wear-out:** the test is stopped at its planned time (time-terminated). For β = 1 a failed unit may be repaired or replaced. For β ≠ 1 with failures allowed, the count is Poisson only if a failed unit is restored to the condition it had just before failing (minimal repair). Replacing worn-out units (β > 1) with new ones gives fewer failures than the plan assumes, so its real confidence is lower than stated. The widget warns in that case. Plans with no failures allowed are exact either way. The bench simulation uses minimal repair.
 - **Test conditions:** the test environment matches use, or a known acceleration factor converts test hours.
 - **Spares:** failures across the fleet are independent and every failure consumes one spare. A repair loop or pooled stock between sites changes the numbers.

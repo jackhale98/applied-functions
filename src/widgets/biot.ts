@@ -6,7 +6,7 @@
    ========================================================================== */
 import { besselJ, biotFns as Bt, conduction as Cd } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, css, ctlHtml, type CtlSpec, fT, fTime, legend, onTheme, readColours, sig, sizeCanvas } from './chart';
+import { Chart, bindCtl, clampTo, css, ctlHtml, type CtlSpec, fT, fTime, legend, onTheme, readColours, sig, sizeCanvas, finder } from './chart';
 import { drawSection, NR } from './conduction';
 import { MATERIALS } from './materials';
 
@@ -52,10 +52,11 @@ export const mountBiotCooling: MountFn = (el, props, ctx) => {
       ${Object.values(SPEC).map((s) => ctlHtml(s, 'bc')).join('')}
       <p class="note">Typical h in W/(m² K): free convection in gases 2–25 (for parts a few centimetres and up; millimetre parts see more, since h ≥ 2k<sub>fluid</sub>/D for a sphere), in liquids 50–1000; forced convection in gases 25–250, in liquids 100–20 000. Size is the half-thickness of a wall or the radius of a cylinder or sphere.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const gSel = q<HTMLSelectElement>('#bc-g'), mSel = q<HTMLSelectElement>('#bc-mat');
   const sizeLabel = () => { const l = el.querySelector('label[for="bc-L-n"] span'); if (l) l.textContent = GEO[S.g].size; };
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(SPEC));
   const syncs = Object.values(SPEC).map((sp) => bindCtl(el, sp, 'bc', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   const syncSel = () => { gSel.value = S.g; mSel.value = S.mat; sizeLabel(); };
   gSel.addEventListener('change', () => { S.g = gSel.value as G; sizeLabel(); save(); update(); });
@@ -128,7 +129,7 @@ export const mountBiotCooling: MountFn = (el, props, ctx) => {
     const ts = Array.from({ length: 201 }, (_, i) => (tmax * i) / 200), foOf = (tt: number) => (a * tt) / (Lm * Lm);
     const line = (f: (Fo: number) => number) => ts.map((tt) => [tt / tAx.d, tt === 0 ? S.Ti : T(f(foOf(tt)))] as [number, number]);
     hist.set({ xd: [0, tmax / tAx.d], yd: [Math.min(S.Ti, S.Tf) - 0.04 * Math.abs(dT || 1), Math.max(S.Ti, S.Tf) + 0.04 * Math.abs(dT || 1)], xl: `time (${tAx.u})`, yl: 'temperature (°C)',
-      series: [{ pts: line((F) => Bt.lumpedTheta(g, Bi, F)), cls: 'sr dash' }, { pts: line((F) => Bt.biotMean(g, Bi, F)), cls: 's3' }, { pts: line((F) => Bt.biotTheta(g, Bi, 1, F)), cls: 's2' }, { pts: line((F) => Bt.biotTheta(g, Bi, 0, F)), cls: 's1' }],
+      series: [{ pts: line((F) => Bt.biotMean(g, Bi, F)), cls: 's3' }, { pts: line((F) => Bt.biotTheta(g, Bi, 1, F)), cls: 's2' }, { pts: line((F) => Bt.biotTheta(g, Bi, 0, F)), cls: 's1' }, { pts: line((F) => Bt.lumpedTheta(g, Bi, F)), cls: 'sr dash' }],
       vlines: [{ x: S.t / tAx.d, cls: 'cross', label: 't' }] });
     const BiVA = Bt.biotVA(g, Bi), tau = (m.rho * m.cp * (Lm / (Bt.dimOf(g) + 1))) / S.h, t95L = tau * Math.log(20);
     const tc = T(Bt.biotTheta(g, Bi, 0, Fo)), ts_ = T(Bt.biotTheta(g, Bi, 1, Fo)), tm = T(Bt.biotMean(g, Bi, Fo));
@@ -177,7 +178,7 @@ export const mountBiotRoots: MountFn = (el, _p, ctx) => {
         <div class="scroll" style="margin-top:8px"><table class="wtable tb"></table></div>
         <p class="note">Dashed lines: where the roots go as Bi → ∞ (surface held at the fluid temperature).</p></div>
     </div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const gSel = q<HTMLSelectElement>('#br-g'); gSel.value = g;
   const A = new Chart(q('.a'), { h: 280 }, q('.a').nextElementSibling as HTMLElement);
   const save = () => P.set({ eg: g, bi: Bi });

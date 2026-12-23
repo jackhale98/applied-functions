@@ -8,11 +8,11 @@
    ========================================================================== */
 import { bodeFns as BD } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, minus, sig, finder } from './chart';
 
 const roHtml = (rows: (string | boolean)[][]) => rows.map(([k, v, key]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 const txt = (x: number, y: number, s: string, anchor = 'start', fill = 'var(--ink)', size = 14) => `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${fill}" font-size="${size}" font-family="var(--sans)">${s}</text>`;
-const lt = (v: number) => (Math.abs(v - Math.round(v)) > 1e-9 ? '' : `10<tspan dy="-5" font-size="10">${Math.round(v)}</tspan>`);
+const lt = (v: number) => (Math.abs(v - Math.round(v)) > 1e-9 ? '' : `10<tspan dy="-5" font-size="10">${minus(Math.round(v))}</tspan>`);
 const D = Math.PI / 180;
 
 const CS: Record<string, CtlSpec> = {
@@ -47,9 +47,10 @@ export const mountBode: MountFn = (el, _p, ctx) => {
       <div class="m-res">${ctlHtml(CS.fn, 'bd')}${ctlHtml(CS.z, 'bd')}${ctlHtml(CS.fd, 'bd')}</div>
       <p class="note">Linear models: no saturation, friction or backlash. Frequencies on the charts are in rad/s.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const mSel = q<HTMLSelectElement>('#bd-mode'); mSel.value = S.mode;
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(CS));
   const syncs = Object.values(CS).map((sp) => bindCtl(el, sp, 'bd', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   mSel.addEventListener('change', () => { S.mode = mSel.value; save(); update(); });
   const setAll = (o: St) => { Object.assign(S, o); syncs.forEach((f) => f()); mSel.value = S.mode; save(); update(); };
@@ -88,11 +89,11 @@ export const mountBode: MountFn = (el, _p, ctx) => {
   q('.again').addEventListener('click', animate);
 
   const mount = (amp: number, phase: number) => {
-    const W = 560, H = 200, bx = 150, base = 175, m = Math.min(60, 12 * amp), ph = phase;
+    const W = 560, H = 200, bx = 150, base = 175, u = Math.min(12, 60 / amp), m = u * amp, ph = phase;
     let g = `<rect x="${bx - 70}" y="${base}" width="140" height="14" fill="var(--mute)" fill-opacity="0.5"/>`;
     g += `<path d="M${bx},${base} ${Array.from({ length: 9 }, (_, i) => `L${bx + (i % 2 ? 14 : -14)},${base - 12 - i * 9}`).join(' ')} L${bx},${base - 96}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
     g += `<rect x="${bx - 40}" y="${base - 146}" width="80" height="50" rx="4" fill="var(--blue)" fill-opacity="0.35" stroke="var(--blue)"/>`;
-    g += `<line x1="${bx + 95}" x2="${bx + 95}" y1="${base + 7 - 12}" y2="${base + 7 + 12}" stroke="var(--mute)" stroke-width="6"/>` + txt(bx + 110, base + 12, 'force: ±1 static deflection', 'start', 'var(--mute)', 14);
+    g += `<line x1="${bx + 95}" x2="${bx + 95}" y1="${base + 7 - Math.max(1, u)}" y2="${base + 7 + Math.max(1, u)}" stroke="var(--mute)" stroke-width="6"/>` + txt(bx + 110, base + 12, 'force: ±1 static deflection', 'start', 'var(--mute)', 14);
     g += `<line x1="${bx + 95}" x2="${bx + 95}" y1="${base - 121 - m}" y2="${base - 121 + m}" stroke="var(--blue)" stroke-width="6"/>` + txt(bx + 110, base - 116, `mass: ±${sig(amp, 3)}, lagging ${sig(-ph, 3)}°`, 'start', 'var(--blue)', 15);
     return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-width:560px" role="img" aria-label="A mass on a spring mount, driven by an oscillating force">${g}</svg>`;
   };
@@ -109,7 +110,7 @@ export const mountBode: MountFn = (el, _p, ctx) => {
   function updateServo() {
     const sv = { K: S.K, tm: S.tm, te: S.te }, mg = BD.servoMargins(sv), stable = BD.servoStable(sv);
     q('.cap').innerHTML = '<b>The joint</b> · commanded to 60°, following the closed-loop step response (slowed to 2.5 s)';
-    const lw0 = Math.log10(0.1 / S.tm), lw1 = Math.log10(30 / S.te), lws = Array.from({ length: 300 }, (_, i) => lw0 + ((lw1 - lw0) * i) / 299);
+    const lw0 = Math.log10(Math.min(0.1 / S.tm, 0.1 / S.te, 0.3 * mg.wgc)), lw1 = Math.log10(Math.max(30 / S.te, 30 / S.tm, 3 * mg.wgc, 3 * mg.wpc)), lws = Array.from({ length: 300 }, (_, i) => lw0 + ((lw1 - lw0) * i) / 299);
     const mag = lws.map((lw) => [lw, 20 * Math.log10(BD.servoL(sv, 10 ** lw).mag)] as [number, number]);
     const yTop = Math.max(...mag.map((p) => p[1])) + 5, yBot = Math.max(-100, Math.min(...mag.map((p) => p[1])) - 5);
     cm.set({ xd: [lw0, lw1], yd: [yBot, yTop], xl: 'ω (rad/s)', yl: '|L| (dB)', series: [{ pts: lws.map((lw) => [lw, BD.servoAsymptoteDb(sv, 10 ** lw)] as [number, number]), cls: 'sm dash' }, { pts: [[lw0, 0], [lw1, 0]], cls: 'sm' }, { pts: mag, cls: 's1' }, { pts: [[Math.log10(mg.wpc), 0], [Math.log10(mg.wpc), -mg.gmDb]], cls: 'sr' }], vlines: [{ x: Math.log10(mg.wgc), cls: 'cross', label: '|L| = 1' }, { x: Math.log10(mg.wpc), cls: 'cross', label: '−180°' }] });
@@ -117,6 +118,7 @@ export const mountBode: MountFn = (el, _p, ctx) => {
     const tEnd = Math.min(60, Math.max(8 / mg.wgc, 10 * S.te)) * (stable ? 1 : 0.5);
     step = BD.servoStep(sv, tEnd, 4000);
     const over = Math.max(...step.y) - 1;
+    step.y = step.y.map((v) => Math.max(-3, Math.min(3, v))); // an unstable joint swings to its stops
     cs.set({ xd: [0, tEnd], yd: [0, Math.max(1.6, Math.min(3, Math.max(...step.y) * 1.1))], xl: 'time (s)', series: [{ pts: [[0, 1], [tEnd, 1]], cls: 'sm dash' }, { pts: step.t.map((t, i) => [t, Math.max(-1, Math.min(3, step!.y[i]))] as [number, number]), cls: 's1' }] });
     q('.key4').innerHTML = roHtml([
       ['Phase margin', stable ? `${sig(mg.pm, 3)}°` : 'negative: unstable', true],

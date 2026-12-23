@@ -11,7 +11,7 @@
 import { legendreFns as LG, orbitFns as OR } from '../numerics';
 import type { MountFn } from '../app/params';
 import { observeResize } from '../app/resize';
-import { Chart, bindCtl, css, ctlHtml, type CtlSpec, legend, onTheme, readColours, sig, sizeCanvas } from './chart';
+import { Chart, bindCtl, clampTo, css, ctlHtml, type CtlSpec, legend, onTheme, readColours, minus, sig, sizeCanvas, finder } from './chart';
 import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
 const DEG = Math.PI / 180;
@@ -57,8 +57,9 @@ export const mountLegendreExplorer: MountFn = (el, _p, ctx) => {
         <div class="quick" role="group" aria-label="Examples">${[[2, 0.5], [5, 0.9], [10, 0.99], [40, 0.3]].map(([n, x]) => `<button type="button" data-n="${n}" data-x="${x}">P<sub>${n}</sub>(${x})</button>`).join('')}</div></div>
         <div class="evalbox">${digitsHtml()}<div class="big"></div><dl></dl></div></div>
     </div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(LS));
   const syncs = Object.values(LS).map((sp) => bindCtl(el, sp, 'lg', () => (S as Record<string, number>)[sp.key], (v) => { (S as Record<string, number>)[sp.key] = sp.key === 'n' ? Math.round(v) : v; save(); draw(); }));
   q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; S.n = +b.dataset.n!; S.x = +b.dataset.x!; syncs.forEach((f) => f()); save(); draw(); });
   const ch = new Chart(q('.lgx'), {
@@ -103,7 +104,7 @@ interface Integrand { label: string; f: (x: number) => number; exact: number; no
 const INTS: Record<string, Integrand> = {
   smooth: { label: 'eˣ cos 4x (smooth)', f: (x) => Math.exp(x) * Math.cos(4 * x), exact: ((Math.exp(1) * (Math.cos(4) + 4 * Math.sin(4))) - (Math.exp(-1) * (Math.cos(-4) + 4 * Math.sin(-4)))) / 17, note: 'Analytic everywhere: Gauss gains digits faster and faster.' },
   runge: { label: '1/(1 + 25x²) (Runge)', f: (x) => 1 / (1 + 25 * x * x), exact: 0.4 * Math.atan(5), note: 'Smooth on the line but with poles at ±i/5: Gauss still converges geometrically, about 1.22<sup>−2n</sup>.' },
-  peak: { label: 'e^{−100x²} (a narrow peak)', f: (x) => Math.exp(-100 * x * x), exact: Math.sqrt(Math.PI) / 10 * erfApprox(10), note: 'Smooth but narrow: every method needs enough points to see the peak first.' },
+  peak: { label: 'exp(−100x²) (a narrow peak)', f: (x) => Math.exp(-100 * x * x), exact: Math.sqrt(Math.PI) / 10 * erfApprox(10), note: 'Smooth but narrow: every method needs enough points to see the peak first.' },
   kink: { label: '|x| (a kink)', f: Math.abs, exact: 1, note: 'A kink in the middle: Gauss falls to about n⁻². The trapezium rule with an odd number of points puts a point on the kink and is exact: the lesson is to split at kinks.' },
   circle: { label: '√(1 − x²) (vertical ends)', f: (x) => Math.sqrt(Math.max(0, 1 - x * x)), exact: Math.PI / 2, note: 'Infinite slope at both ends: all three converge only algebraically, Gauss as n⁻³.' },
 };
@@ -115,7 +116,7 @@ const GN: CtlSpec = { key: 'n', label: 'Number of function evaluations', unit: '
 
 export const mountGaussRace: MountFn = (el, _p, ctx) => {
   const P = ctx.params;
-  const S: GSt = { fn: P.str('fn', 'smooth'), n: Math.round(P.num('n', 7)) };
+  const S: GSt = { fn: P.str('fn', 'smooth'), n: Math.min(60, Math.max(2, Math.round(P.num('n', 7)))) };
   if (!INTS[S.fn]) S.fn = 'smooth';
   el.innerHTML = `<div class="inst"><div class="figs">
       <figure class="fig" data-dock="primary"><figcaption><span><b>Error against number of samples</b> · relative, log scale</span>${legend([['s1', 'Gauss–Legendre'], ['sr', 'Simpson'], ['sm', 'trapezium'], ['dotr', 'this n']])}</figcaption><div style="position:relative"><svg class="chart gr" role="img" aria-label="Integration error against number of function evaluations"></svg><div class="tip"></div></div></figure>
@@ -125,12 +126,12 @@ export const mountGaussRace: MountFn = (el, _p, ctx) => {
     <div class="ctl"><div class="c"><label for="gr-fn"><span>Integrand on [−1, 1]</span></label><select id="gr-fn">${Object.entries(INTS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}</select></div>
       ${ctlHtml(GN, 'gr')}
       <p class="note gr-note"></p></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const sel = q<HTMLSelectElement>('#gr-fn'); sel.value = S.fn;
   const save = () => P.set({ ...S });
   bindCtl(el, GN, 'gr', () => S.n, (v) => { S.n = Math.round(v); save(); update(); });
   sel.addEventListener('change', () => { S.fn = sel.value; save(); update(); });
-  const lt = (v: number) => (Math.abs(v - Math.round(v)) > 1e-9 ? '' : `10<tspan dy="-5" font-size="10">${Math.round(v)}</tspan>`);
+  const lt = (v: number) => (Math.abs(v - Math.round(v)) > 1e-9 ? '' : `10<tspan dy="-5" font-size="10">${minus(Math.round(v))}</tspan>`);
   const err = (it: Integrand, kind: 'g' | 's' | 't', n: number) => {
     if (kind === 's' && n < 3) return NaN; // Simpson needs at least three points
     const v = kind === 'g' ? LG.gaussIntegrate(it.f, -1, 1, n) : kind === 's' ? LG.simpson(it.f, -1, 1, n % 2 ? n - 1 : n - 2) : LG.trapezoid(it.f, -1, 1, n - 1);
@@ -206,23 +207,33 @@ export const mountSunSync: MountFn = (el, _p, ctx) => {
       <button type="button" class="ghost mk">Make it Sun-synchronous</button>
       <p class="note">Circular orbit, Earth's J₂ only (first order, secular rates). Real missions also trim for drag, the Sun and Moon, and higher harmonics.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(OS));
   const syncs = Object.values(OS).map((sp) => bindCtl(el, sp, 'ss', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   const setAll = (o: OSt) => { Object.assign(S, o); syncs.forEach((f) => f()); save(); update(); };
   q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; const { label: _l, ...p } = OP[b.dataset.p!]; setAll(p); });
   q('.reset').addEventListener('click', () => { const { label: _l, ...p } = d0; setAll(p); });
   q('.mk').addEventListener('click', () => { const i = OR.sunSyncInclination(OR.RE + S.h); if (Number.isFinite(i)) setAll({ ...S, i: +(i / DEG).toFixed(2) }); });
-  const ch = new Chart(q('.ltan'), { h: 230, yf: (v) => (Math.abs(v - Math.round(v)) > 1e-9 || Math.round(v) % 3 ? '' : `${String(((Math.round(v) % 24) + 24) % 24).padStart(2, '0')}:00`) }, q('.ltan').nextElementSibling as HTMLElement);
+  const ch = new Chart(q('.ltan'), { h: 230, yf: (v) => `${String(v).padStart(2, '0')}:00` }, q('.ltan').nextElementSibling as HTMLElement);
   let raf = 0;
   function update() {
-    const a = OR.RE + S.h, inc = S.i * DEG, rate = OR.nodalRate(a, 0, inc) * OR.DAY / DEG, sun = OR.SUN_RATE * OR.DAY / DEG, iss = OR.sunSyncInclination(a);
+    const a = OR.RE + S.h, inc = S.i * DEG, rate0 = OR.nodalRate(a, 0, inc) * OR.DAY / DEG, rate = Math.abs(rate0) < 1e-9 ? 0 : rate0, // cos 90° is 6e-17 in floating point
+      sun = OR.SUN_RATE * OR.DAY / DEG, iss = OR.sunSyncInclination(a);
     const drift = rate - sun; // degrees per day of the node relative to the Sun; 15° = 1 hour of local time
     const ltan = (day: number) => 10.5 + (drift * day) / 15; // descending node, starting at 10:30
     const days = Array.from({ length: 366 }, (_, k) => k);
-    const wrapPts = days.map((d) => [d, ltan(d)] as [number, number]);
-    const ylo = Math.min(...wrapPts.map(([, y]) => y)), yhi = Math.max(...wrapPts.map(([, y]) => y));
-    ch.set({ xd: [0, 365], yd: [Math.floor(Math.min(ylo, 10.5) - 1), Math.ceil(Math.max(yhi, 10.5) + 1)], xl: 'day of the year', yl: 'local time of the node', series: [{ pts: [[0, 10.5], [365, 10.5]], cls: 'sm dash' }, { pts: wrapPts, cls: 's1' }] });
+    (q('.mk') as HTMLButtonElement).disabled = !Number.isFinite(iss);
+    const raw = days.map((d) => [d, ltan(d)] as [number, number]), ylo = Math.min(...raw.map(([, y]) => y)), yhi = Math.max(...raw.map(([, y]) => y));
+    const fits = ylo > 0 && yhi < 24 && yhi - ylo < 8;
+    if (fits) { // hardly drifts: a close-up
+      const y0 = Math.floor(Math.min(ylo, 10.5) - 1), y1 = Math.ceil(Math.max(yhi, 10.5) + 1);
+      ch.set({ xd: [0, 365], yd: [y0, y1], yticks: Array.from({ length: Math.floor((y1 - y0) / (y1 - y0 > 6 ? 2 : 1)) + 1 }, (_, k) => y0 + k * (y1 - y0 > 6 ? 2 : 1)), xl: 'day of the year', yl: 'local time of the node', series: [{ pts: [[0, 10.5], [365, 10.5]], cls: 'sm dash' }, { pts: raw, cls: 's1' }] });
+    } else { // drifts round the clock: one line per trip through the 24 hours
+      const runs = new Map<number, [number, number][]>();
+      for (let k = 0; k <= 365 * 24; k++) { const d = k / 24, y = ltan(d), trip = Math.floor(y / 24); if (!runs.has(trip)) runs.set(trip, []); runs.get(trip)!.push([d, y - 24 * trip]); }
+      ch.set({ xd: [0, 365], yd: [0, 24], yticks: [0, 6, 12, 18, 24], xl: 'day of the year', yl: 'local time of the node', series: [{ pts: [[0, 10.5], [365, 10.5]], cls: 'sm dash' }, ...[...runs.values()].map((pts) => ({ pts, cls: 's1' }))] });
+    }
     cancelAnimationFrame(raf);
     // day 0: Earth at angle 0, so the Sun is in direction 180°; a descending node at 10:30 local time lies 22.5° (1.5 h) from the Sun direction (the line of nodes is drawn whole)
     const node = (day: number) => 180 - 22.5 + rate * day;
@@ -233,7 +244,7 @@ export const mountSunSync: MountFn = (el, _p, ctx) => {
     q('.key4').innerHTML = roHtml([
       ['Node drift dΩ/dt', `${sig(rate, 4)}<small>°/day</small>`, true],
       ['Sun-synchronous inclination at this altitude', Number.isFinite(iss) ? `${sig(iss / DEG, 5)}°` : '— (too high: J₂ is too weak)', true],
-      ['Node drift relative to the Sun', `${Math.abs(drift) < 0.01 ? drift.toFixed(4) : sig(drift, 3)} °/day: ${Math.abs((drift * 365.2422) / 15) < 0.1 ? ((drift * 365.2422) / 15 * 60).toFixed(1) + ' min' : sig((drift * 365.2422) / 15, 3) + ' h'} of local time a year`],
+      ['Node drift relative to the Sun', `${Math.abs(drift) < 0.01 ? minus(drift.toFixed(4)) : sig(drift, 3)} °/day: ${Math.abs((drift * 365.2422) / 15) < 0.1 ? minus(((drift * 365.2422) / 15 * 60).toFixed(1)) + ' min' : sig((drift * 365.2422) / 15, 3) + ' h'} of local time a year`],
       ['Period', `${sig(OR.period(a) / 60, 4)} min`],
     ]);
     q('.rest').innerHTML = roHtml([

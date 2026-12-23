@@ -7,7 +7,7 @@ type: application
 status: checked
 domains: [control, electrical]
 group: Filtering and sampling
-summary: "A sensor read fs times a second cannot tell a tone at f from one at f ± fs. Anything above fs/2 folds back into the band below it, which is why a 1.2 kHz bearing fault shows up at 200 Hz, mains hum turns into a slow 10 Hz wobble, and wagon wheels turn backwards on film."
+summary: "A sensor read f_s times a second cannot tell a tone at f from one at f ± f_s. Anything above f_s/2 folds back into the band below it, which is why a 1.2 kHz bearing fault shows up at 200 Hz, mains hum turns into a slow 10 Hz wobble, and wagon wheels turn backwards on film."
 keywords: [sampling, aliasing, Nyquist frequency, Nyquist rate, sample rate, ADC, folding, Nyquist zone, undersampling, anti-aliasing filter, wagon-wheel effect, stroboscopic effect, encoder, accelerometer, vibration monitoring, mains hum, harmonics, Fourier series]
 facets: { equation: [algebraic], geometry: [lumped] }
 relations:
@@ -16,14 +16,14 @@ references:
   - { label: "W. Kester, MT-002: What the Nyquist criterion means to your sampled data system design, Analog Devices", url: "https://www.analog.com/media/en/training-seminars/tutorials/MT-002.pdf", kind: other }
   - { label: "Maxim Integrated (Analog Devices), Tutorial 928: Filter basics: anti-aliasing (the wagon-wheel example)", url: "https://www.analog.com/en/resources/technical-articles/guide-to-antialiasing-filter-basics.html", kind: other }
   - { label: DLMF 1.8.1, url: "https://dlmf.nist.gov/1.8", kind: dlmf }
-verification: "The folding rule is tested by checking that 50 samples of f and of its computed alias agree (sine with the signed alias, cosine with the folded one) for five pairs of f and fs. The bearing, mains, ADC, square-wave and wagon-wheel numbers below are tested in src/numerics/sampling.test.ts."
+verification: "The folding rule is tested by checking that 50 samples of f and of its computed alias agree (sine with the signed alias, cosine with the folded one) for five pairs of f and f_s. The bearing, mains, ADC, square-wave and wagon-wheel numbers below are tested in src/numerics/sampling.test.ts."
 ---
 
 ::widget{name="aliasing"}
 
 ## The rule {#rule}
 
-<p class="takeaway">Samples taken every 1/fs seconds see a tone at f exactly as they see one at f + fs, or at fs − f (with its phase reversed). So every frequency lands somewhere between 0 and fs/2, folding back and forth like a strip of paper creased at every multiple of fs/2.</p>
+<p class="takeaway">Samples taken every 1/f<sub>s</sub> seconds see a tone at f exactly as they see one at f + f<sub>s</sub>, or at f<sub>s</sub> − f (with its phase reversed). So every frequency lands somewhere between 0 and f<sub>s</sub>/2, folding back and forth like a strip of paper creased at every multiple of f<sub>s</sub>/2.</p>
 
 At the sample times $t_n = n/f_s$,
 
@@ -37,13 +37,13 @@ for any whole number $k$, and $\cos$ is even, so $-f$ looks the same as $f$. The
 
 ## Harmonics fold too {#harmonics}
 
-<p class="takeaway">A square wave is a sum of odd harmonics at f, 3f, 5f… with amplitudes 4/(πn) (its Fourier series). Each one folds on its own, so a signal whose fundamental is safely below fs/2 can still put harmonics back into the band, on top of real signals.</p>
+<p class="takeaway">A square wave is a sum of odd harmonics at f, 3f, 5f… with amplitudes 4/(πn) (its Fourier series). Each one folds on its own, so a signal whose fundamental is safely below f<sub>s</sub>/2 can still put harmonics back into the band, on top of real signals.</p>
 
-A 300 Hz square wave sampled at 1 kHz has its fundamental where it belongs. Its 3rd harmonic (900 Hz, a third of the fundamental's amplitude) folds to **100 Hz**, below the fundamental, the 5th (1.5 kHz) lands exactly at **500 Hz** = fs/2, where how big it looks depends on its phase, and the 7th and 9th fold onto 100 Hz and onto the 300 Hz fundamental itself, changing its apparent size. Every harmonic lands on 100, 300 or 500 Hz. The chart's red stems show where each harmonic ends up; see [[fourier-series|Fourier series]] for why the amplitudes fall as 1/n.
+A 300 Hz square wave sampled at 1 kHz has its fundamental where it belongs. Its 3rd harmonic (900 Hz, a third of the fundamental's amplitude) folds to **100 Hz**, below the fundamental, the 5th (1.5 kHz) lands exactly at **500 Hz** = f<sub>s</sub>/2, where how big it looks depends on its phase, and the 7th and 9th fold onto 100 Hz and onto the 300 Hz fundamental itself, changing its apparent size. Every harmonic lands on 100, 300 or 500 Hz. The chart's red stems show where each harmonic ends up; see [[fourier-series|Fourier series]] for why the amplitudes fall as 1/n.
 
 ## The wagon wheel {#wheel}
 
-<p class="takeaway">A film camera is a sampler. A wheel with N identical spokes repeats its picture N times per turn, so the camera sees the spoke-passing rate folded into ±fs/2, and a negative result means the wheel seems to turn backwards.</p>
+<p class="takeaway">A film camera is a sampler. A wheel with N identical spokes repeats its picture N times per turn, so the camera sees the spoke-passing rate folded into ±f<sub>s</sub>/2, and a negative result means the wheel seems to turn backwards.</p>
 
 A five-spoke wheel at 4.6 rev/s passes 23 spokes a second; at 24 frames a second each frame shows the spokes slightly *behind* where they were, so on film it creeps **backwards at 0.2 rev/s**. At 4.8 rev/s (exactly 24 spokes a second) every frame is identical and the wheel, or a five-bladed helicopter rotor, appears to **stand still**. The drawing above advances one photograph at a time.
 

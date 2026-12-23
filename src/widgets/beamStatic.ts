@@ -6,7 +6,7 @@
    ========================================================================== */
 import { beamFns as Bm, beamStaticFns as B } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, sig, finder } from './chart';
 import { MATERIALS } from './materials';
 import { beamScene } from './beamScene';
 
@@ -59,9 +59,10 @@ export const mountBeamStatic: MountFn = (el, _p, ctx) => {
       ${['D', 't', 'b', 'h'].map((k) => `<div data-k="${k}">${ctlHtml(SPEC[k], 'bs')}</div>`).join('')}</details>
       <p class="note">Slender, straight, linear-elastic beam with small deflections and ideal supports; shear deformation is ignored (about 3 % extra deflection at span ÷ depth = 10 for a simply supported rectangle; several times more with clamped ends or thin-walled tubes). Yield strengths are typical values.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const le = q<HTMLSelectElement>('#bs-le'), re = q<HTMLSelectElement>('#bs-re'), mSel = q<HTMLSelectElement>('#bs-mat'), kSel = q<HTMLSelectElement>('#bs-kind'), sw = q<HTMLInputElement>('#bs-sw');
   const save = () => P.set({ le: S.left, re: S.right, mat: S.mat, kind: S.kind, L: S.L, D: S.D, t: S.t, b: S.b, h: S.h, P: S.P, a: S.a, q: S.q, sw: S.sw ? '1' : '0' });
+  clampTo(S, Object.values(SPEC));
   const syncs = Object.values(SPEC).map((sp) => bindCtl(el, sp, 'bs', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   const showAll = () => { for (const k of ['D', 't', 'b', 'h']) q(`[data-k="${k}"]`).hidden = !SHOW[S.kind].includes(k); kSel.value = S.kind; mSel.value = S.mat; le.value = S.left; re.value = S.right; sw.checked = S.sw; };
   le.addEventListener('change', () => { S.left = le.value as B.End; save(); update(); });
@@ -100,12 +101,14 @@ export const mountBeamStatic: MountFn = (el, _p, ctx) => {
     const m = MATERIALS.find((x) => x.id === S.mat)!, { s, c } = section(), { A, I } = Bm.sectionProps(s);
     const L = S.L * mm, qs = S.sw ? m.rho * A * G : 0, EI = m.E * I;
     const prob: B.BeamProblem = { L, EI, left: S.left, right: S.right, points: S.P > 0 ? [{ a: S.a * L, P: S.P }] : [], udls: S.q + qs > 0 ? [{ c: 0, d: L, q: S.q + qs }] : [] };
-    const sol = B.solveBeam(prob); cur = { sol, L };
+    const sol0 = B.solveBeam(prob), total = S.P + (S.q + qs) * L;
+    // shear just inside the ends: a load standing on a support goes straight into it and bends nothing
+    const sol = { ...sol0, V: (x: number) => { const v = sol0.V(Math.max(x, L * 1e-9)); return Math.abs(v) < 1e-9 * total ? 0 : v; } }; cur = { sol, L };
     const xs = Array.from({ length: 401 }, (_, i) => (L * i) / 400), aL = S.a * L;
     if (S.P > 0 && aL > 0 && aL < L) xs.push(aL * (1 - 1e-9), aL * (1 + 1e-9)); // sharp corner in M and jump in V at the load
     xs.sort((u, w) => u - w);
     q('.scene').innerHTML = beamScene({ L, left: S.left, right: S.right, points: prob.points, udl: prob.udls[0] ?? null, v: sol.v,
-      label: `${S.kind === 'tube' ? `${sig(S.D, 3)} × ${sig(S.t, 2)} mm tube` : S.kind === 'rod' ? `${sig(S.D, 3)} mm rod` : `${sig(S.b, 3)} × ${sig(S.h, 3)} mm bar`}, ${m.name.toLowerCase()}` }).svg;
+      label: `${S.kind === 'tube' && S.t < S.D / 2 ? `${sig(S.D, 3)} × ${sig(S.t, 2)} mm tube` : S.kind !== 'rect' ? `${sig(S.D, 3)} mm rod` : `${sig(S.b, 3)} × ${sig(S.h, 3)} mm bar`}, ${m.name.toLowerCase()}` }).svg;
     const vmax = B.extreme(sol.v, L, [aL]), Mmax = B.extreme(sol.M, L, [aL, 0, L]), Vmax = B.extreme(sol.V, L, [0, L]);
     const vs = xs.map((x) => -sol.v(x) * 1000), vr = Math.max(1e-6, Math.abs(vmax.value) * 1000) * 1.2;
     df.set({ xd: [0, S.L], yd: [-vr, Math.max(vr * 0.25, ...vs) * 1.05], xl: 'x (mm)', yl: 'height change (mm)', series: [{ pts: [[0, 0], [S.L, 0]], cls: 'sm thin' }, { pts: xs.map((x, i) => [x * 1000, vs[i]] as [number, number]), cls: 's1' }],

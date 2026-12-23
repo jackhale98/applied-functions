@@ -51,17 +51,14 @@ export function plan(R: number, tm: number, beta: number, C: number, n: number, 
 /** Probability that the plan passes when the true characteristic life is η: N ~ Poisson(n (t/η)^β). */
 export const planPass = (p: Plan, n: number, beta: number, c: number, eta: number) => passProb(c, n * Math.pow(p.t / eta, beta));
 
-/** Smallest number of spares s with Pr(demand ≤ s) ≥ target, demand ~ Poisson(m). Also returns the probabilities for 0 … s + 3. */
+/** Smallest number of spares s with Pr(demand ≤ s) ≥ target, demand ~ Poisson(m), by bisection (Q(s + 1, m) rises with s).
+ *  Also returns the probabilities for 0 … s + 3, unless s is above 1000. */
 export function spares(m: number, target: number): { s: number; probs: number[] } {
-  const probs: number[] = [];
-  let s = -1;
-  for (let k = 0; k < 10000; k++) {
-    const p = gammaQ(k + 1, m);
-    probs.push(p);
-    if (s < 0 && p >= target) s = k;
-    if (s >= 0 && k >= s + 3) break;
-  }
-  return { s, probs };
+  const ok = (k: number) => gammaQ(k + 1, m) >= target;
+  let lo = -1, hi = Math.ceil(m + 10 * Math.sqrt(m) + 10);
+  while (!ok(hi)) hi *= 2;
+  while (hi - lo > 1) { const k = Math.floor((lo + hi) / 2); if (ok(k)) hi = k; else lo = k; }
+  return { s: hi, probs: hi > 1000 ? [] : Array.from({ length: hi + 4 }, (_, k) => gammaQ(k + 1, m)) };
 }
 
 /**

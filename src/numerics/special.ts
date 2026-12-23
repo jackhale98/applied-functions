@@ -69,7 +69,7 @@ export function besselJHankel(v: number, x: number): { value: number; terms: num
   return { value: Math.sqrt(2 / (Math.PI * x)) * (P * Math.cos(w) - Q * Math.sin(w)), terms: k };
 }
 
-const fmtOrder = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(3).replace(/0+$/, ''));
+const fmtOrder = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(3).replace(/\.?0+$/, ''));
 
 /** J_nu(x) with the method used. Domain: 0 <= nu <= 11, x >= 0. */
 export function besselJInfo(nu: number, x: number): EvalResult {
@@ -93,7 +93,7 @@ export function besselJInfo(nu: number, x: number): EvalResult {
   return {
     value: jm,
     method: 'Hankel + recurrence',
-    detail: `J_${fmtOrder(mu)}, J_${fmtOrder(mu + 1)} by DLMF 10.17.3; ${n - 1} upward steps of 10.6.1`,
+    detail: `J<sub>${fmtOrder(mu)}</sub>, J<sub>${fmtOrder(mu + 1)}</sub> by DLMF 10.17.3; ${n - 1} upward steps of 10.6.1`,
   };
 }
 

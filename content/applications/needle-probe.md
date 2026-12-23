@@ -36,7 +36,7 @@ The slope of $\Delta T$ against $\ln t$ is $q/(4\pi k)$, so $k$ follows from the
 
 ## Why early data are thrown away {#window}
 
-<p class="takeaway">The straight line is only the late-time form. Differentiating E₁ gives the exact slope at any time: (q/4πk)·e^{−u}. A fit made while u is not yet small sees a shallower slope and overestimates k by about the factor e^{u}, with u taken near the middle of the fitting window (in log time).</p>
+<p class="takeaway">The straight line is only the late-time form. Differentiating E₁ gives the exact slope at any time: (q/4πk)·e<sup>−u</sup>. A fit made while u is not yet small sees a shallower slope and overestimates k by about the factor e<sup>u</sup>, with u taken near the middle of the fitting window (in log time).</p>
 
 - **Moist sand (illustrative):** $k = 1.5$ W/(m K), $\rho c = 2.5$ MJ/(m³ K), a 0.6 mm needle radius and 5 W/m. Fitting from 20 to 60 s ($u = 0.0075$ at the start, 0.0043 at the log-middle, 35 s) gives $k = 1.507$, 0.45 % high, as $e^{0.0043}$ predicts. The needle warms by only 1.4 K.
 - **The same test fitted from 0.2 to 2 s** ($u = 0.75$ at the start, 0.24 at the log-middle) gives $1.95$, 30 % high; $e^{0.24}$ predicts 27 %. The widget's preset shows the curve still bending.

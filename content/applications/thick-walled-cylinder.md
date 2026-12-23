@@ -49,7 +49,7 @@ and friction $\mu$ over a fit length $L$ carries a torque $T = 2\pi\mu pR^2L$.
   - **Torque:** with $\mu$ = 0.15 over 40 mm, about 880 N·m.
 - **The same hub on a shaft with a 20 mm bore:** the shaft gives more, so the pressure drops to 46.6 MPa.
 
-The hub's bore tension is the stress to watch, but check yield with an equivalent stress, not σ_θ alone: the bore also carries σ_r = −p. For the gear hub, Tresca σ_θ − σ_r is 155 MPa and von Mises 136 MPa, against a hoop stress of 97 MPa. The same holds in a pressurised tube: at 400 MPa the tube's bore sees a Tresca stress of 900 MPa. Brittle hubs (cast iron) can split, and the stress adds to whatever the running load and speed produce.
+The hub's bore tension is the stress to watch, but check yield with an equivalent stress, not σ<sub>θ</sub> alone: the bore also carries σ<sub>r</sub> = −p. For the gear hub, Tresca σ<sub>θ</sub> − σ<sub>r</sub> is 155 MPa and von Mises 136 MPa, against a hoop stress of 97 MPa. The same holds in a pressurised tube: at 400 MPa the tube's bore sees a Tresca stress of 900 MPa. Brittle hubs (cast iron) can split, and the stress adds to whatever the running load and speed produce.
 
 ## Assumptions {#assumptions}
 

@@ -49,7 +49,7 @@ Let $w_I$ be the solution that starts at $w = 1, w' = 0$. The characteristic exp
 
 ## Characteristic values and the chart {#chart}
 
-<p class="takeaway">The boundaries between stable and unstable are the curves a = a_n(q) and a = b_n(q). They start at a = n² when q = 0 and open into tongues of instability as q grows.</p>
+<p class="takeaway">The boundaries between stable and unstable are the curves a = a<sub>n</sub>(q) and a = b<sub>n</sub>(q). They start at a = n² when q = 0 and open into tongues of instability as q grows.</p>
 
 - **Order for q > 0:** $a_0 < b_1 < a_1 < b_2 < a_2 < \cdots$ ([DLMF 28.2.25](dlmf:28.2.25)).
 - **The tongues:** between $b_n$ and $a_n$ the motion is unstable, and so is everything below $a_0$. In between, $a_n < a < b_{n+1}$, it is stable.
@@ -57,7 +57,7 @@ Let $w_I$ be the solution that starts at $w = 1, w' = 0$. The characteristic exp
 - **Sign of q:** it does not matter for stability, since shifting z by π/2 flips the sign of cos 2z. The individual curves swap: $a_{2n+1}(-q) = b_{2n+1}(q)$ ([DLMF 28.2.27](dlmf:28.2.27)), while $a_{2n}$ and $b_{2n+2}$ are even in q ([DLMF 28.2.26](dlmf:28.2.26), [28.2.28](dlmf:28.2.28)).
 - **At q = 0:** $a_n(0) = b_n(0) = n^2$ ([DLMF 28.2.23](dlmf:28.2.23), [28.2.24](dlmf:28.2.24)).
 
-## The Mathieu functions ce_n and se_n {#functions}
+## The Mathieu functions ceₙ and seₙ {#functions}
 
 On the curve $a = a_n(q)$ there is an even periodic solution $\mathrm{ce}_n(z, q)$; on $a = b_n(q)$ an odd one, $\mathrm{se}_n(z, q)$. At $q = 0$ they are $\cos nz$ and $\sin nz$ (and $1/\sqrt2$ for $\mathrm{ce}_0$). They are normalised so that $\int_0^{2\pi}\mathrm{ce}_n^2\,dz = \pi$ ([DLMF 28.2.30](dlmf:28.2.30)), and their sign is fixed by continuity from q = 0 ([DLMF 28.2.29](dlmf:28.2.29)); for real q that is the same as $\mathrm{ce}_n(0,q) > 0$ and $\mathrm{se}_n'(0,q) > 0$. For large q they crowd into the region round $z = \pi/2$, where $a - 2q\cos 2z$ is largest.
 

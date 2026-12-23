@@ -5,7 +5,7 @@
    ========================================================================== */
 import { hypFns as H } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig, finder, minus } from './chart';
 import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
 const XS: CtlSpec = { key: 'x', label: 'x', unit: '', min: -40, max: 40, step: 0.001 };
@@ -20,7 +20,7 @@ export const mountHyperbolicExplorer: MountFn = (el, _p, ctx) => {
       <div class="quick" role="group" aria-label="Examples">${[1e-6, 0.5, 2, 10, 20, 30].map((v) => `<button type="button" data-x="${v}">${v}</button>`).join('')}</div>
       <p class="note">Red dots on the right-hand plot sit exactly on zero and drop off the log scale: cosh x and sinh x round to the same number.</p></div>
       <div class="evalbox" style="margin-top:0">${digitsHtml()}<div class="big"></div><dl></dl></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const setX = (v: number) => { x = Math.min(XS.max, Math.max(XS.min, +v.toPrecision(6))); P.set({ hx: x }); sync(); draw(); };
   const sync = bindCtl(el, XS, 'hy', () => x, (v) => { x = v; P.set({ hx: x }); draw(); });
   q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) setX(+b.dataset.x!); });
@@ -36,7 +36,7 @@ export const mountHyperbolicExplorer: MountFn = (el, _p, ctx) => {
     lg.set({ xd: [0, 40], yd: [1e-18, 2], xl: 'x', series: [{ pts: xg.map((v) => [v, Math.exp(-v)] as [number, number]), cls: 's1' }],
       dots: xd.filter((v) => H.coshMinusSinhNaive(v) > 0).map((v) => ({ x: v, y: H.coshMinusSinhNaive(v), cls: 'dotr', r: 3 })), vlines: x >= 0 && x <= 40 ? [{ x, cls: 'cross' }] : [] });
     const d = digitsNow(), s = Math.sinh(x), c = Math.cosh(x), t = Math.tanh(x), naive = H.coshMinusSinhNaive(x), ex = Math.exp(-x);
-    q('.big').innerHTML = `sinh(${x}) = ${sig(s, d)}<br>cosh(${x}) = ${sig(c, d)}<br>tanh(${x}) = ${sig(t, d)}`;
+    q('.big').innerHTML = `sinh(${minus(x)}) = ${sig(s, d)}<br>cosh(${minus(x)}) = ${sig(c, d)}<br>tanh(${minus(x)}) = ${sig(t, d)}`;
     const relErr = (a: number, b: number) => (b === 0 ? '—' : a === b ? 'exact' : sig(Math.abs(a / b - 1), 2));
     q('dl').innerHTML = `<dt>sech x</dt><dd>${sig(H.sech(x), d)}</dd>`
       + `<dt>csch x, coth x</dt><dd>${x === 0 ? '∞, ∞' : `${sig(1 / s, d)}, ${sig(1 / t, d)}`}</dd>`

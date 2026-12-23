@@ -47,7 +47,7 @@ directly, so $e^z$ is never formed.
 
 ## Where it comes from {#uses-intro}
 
-<p class="takeaway">Whenever the unknown appears both outside and inside an exponential, as in x = a + b·e^{c x}, or inside and outside a logarithm. Rearranging into the form y eʸ = (known) hands the problem to W.</p>
+<p class="takeaway">Whenever the unknown appears both outside and inside an exponential, as in x = a + b·e<sup>c x</sup>, or inside and outside a logarithm. Rearranging into the form y eʸ = (known) hands the problem to W.</p>
 
 <ul class="keyline">
 <li><b>[[colebrook-friction|Pipe friction]]</b>Colebrook's equation 1/√f = −2 log₁₀(ε/3.7D + 2.51/(Re√f)) has f on both sides; ω gives f in one step, with no overflow even for rough pipes at high Reynolds number</li>
@@ -82,5 +82,5 @@ Implemented for real $x \ge -1/e$ ($W_0$), $-1/e \le x < 0$ ($W_{-1}$), and any 
 <ul class="keyline">
 <li><b>[[exponential-function|The exponential function]]</b>W undoes w eʷ the way ln undoes eʷ</li>
 <li><b>[[root-finding|Root finding]]</b>Halley and Newton iterations, with W's starting values</li>
-<li><b>[[exponential-integral|Exponential integral E₁]]</b>the other new function in this release, for line sources and wells</li>
+<li><b>[[exponential-integral|Exponential integral E₁]]</b>the function behind line sources and pumped wells</li>
 </ul>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { free, freq, fromMechanical, fromRLC, impulse, metrics, poles, settling, simulate, step, type Sys } from './oscillator';
+import { forced, free, freq, fromMechanical, fromRLC, impulse, metrics, poles, settling, simulate, step, type Sys } from './oscillator';
 
 const ZETAS = [0, 0.05, 0.3, 0.7071, 1, 2.5];
 const sys = (zeta: number, wn = 3): Sys => ({ wn, zeta });
@@ -115,5 +115,24 @@ describe('exact settling time (audit)', () => {
       expect(Math.abs(settling(s, 0.02) - last)).toBeLessThan(3e-5);
       expect(settling(s, 0.02) * z).toBeCloseTo(want[z], 2);
     }
+  });
+});
+
+describe('driven from rest, exactly', () => {
+  it('agrees with RK4 for a sinusoidal force, from undamped to heavily damped', () => {
+    for (const z of [0, 0.05, 1, 5]) for (const w of [1, 2.9, 12]) {
+      const s = sys(z), f = forced(s, w), n = 40000, T = 8, h = T / n; let y = 0, v = 0, worst = 0;
+      const acc = (t: number, a: number, b: number) => 9 * (Math.sin(w * t) - a) - 6 * z * b;
+      for (let i = 0; i < n; i++) {
+        const t = i * h, k1 = acc(t, y, v), k2 = acc(t + h / 2, y + (h / 2) * v, v + (h / 2) * k1), k3 = acc(t + h / 2, y + (h / 2) * v + (h * h / 4) * k1, v + (h / 2) * k2), k4 = acc(t + h, y + h * v + (h * h / 2) * k2, v + h * k3);
+        y += h * v + (h * h / 6) * (k1 + k2 + k3); v += (h / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
+        worst = Math.max(worst, Math.abs(y - f(t + h)));
+      }
+      expect(worst, `ζ = ${z}, ω = ${w}`).toBeLessThan(1e-8);
+    }
+  });
+  it('settling time at very light damping: within a cycle of ln(1/tol)/ζωn, and quick to find', () => {
+    const s = sys(0.0005), t = settling(s, 0.02), env = Math.log(1 / 0.02) / (0.0005 * 3);
+    expect(Math.abs(t - env)).toBeLessThan(2 * Math.PI / 3);
   });
 });

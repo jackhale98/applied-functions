@@ -56,7 +56,7 @@ Its real part, the oscillating friction relative to steady friction, is 1.06 at 
 
 <ul class="keyline">
 <li><b>Hydraulic lines</b>pump ripple at high α is resisted mainly by inertia, not friction</li>
-<li><b>Ventilators and pumps</b>for the same pressure amplitude, the flow amplitude is a fraction of the quasi-steady value that tends to 8/α² for α ≫ 1: 0.55 at α = 3 (8/α² would say 0.89), 0.24 at α = 5, 0.070 at α = 10</li>
+<li><b>Ventilators and pumps</b>for the same pressure amplitude, the flow amplitude is a fraction of the quasi-steady value that tends to 8/α² for α ≫ 1: 0.55 at α = 3 (8/α² would say 0.89), 0.24 at α = 5, 0.069 at α = 10</li>
 <li><b>Arteries</b>large arteries run at high α; capillaries are quasi-steady</li>
 <li><b>Not included</b>elastic walls (wave propagation), turbulence, and the developing flow near the entrance</li>
 </ul>

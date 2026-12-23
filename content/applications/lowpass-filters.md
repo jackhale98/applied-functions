@@ -87,7 +87,7 @@ following TI's design notes. Their worked example uses 10 kΩ, 10 kΩ, 2.2 nF an
 
 - **Ideal parts:** ideal op-amps and exact component values.
 - **Stage order:** every stage drives the next from an op-amp output (the first-order RC through a follower), so the stages do not load each other and their order does not change the response. It does change the internal signal swing; the usual practice is to put the low-Q stages first.
-- **Gain only:** the specification is on gain only. Phase and group delay are shown but not specified.
+- **Gain only:** the specification is on gain only. Phase and group delay are not shown.
 
 ## Related {#related}
 

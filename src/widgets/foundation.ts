@@ -7,7 +7,7 @@
 import { foundationFns as F } from '../numerics';
 import type { End } from '../numerics/beamStatic';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, sig, finder } from './chart';
 import { beamScene } from './beamScene';
 
 const SPEC: Record<string, CtlSpec> = {
@@ -33,11 +33,11 @@ export const mountFoundation: MountFn = (el, _p, ctx) => {
   const P = ctx.params, d0 = PRESETS.rail;
   const end = (v: string, d: End): End => (['clamped', 'pinned', 'free'].includes(v) ? (v as End) : d);
   const S: St = { L: P.num('L', d0.L), EI: P.num('EI', d0.EI), k: P.num('k', d0.k), P: P.num('P', d0.P), a: P.num('a', d0.a), P2: P.num('P2', d0.P2), s: P.num('s', d0.s), q: P.num('q', d0.q), left: end(P.str('le', d0.left), 'free'), right: end(P.str('re', d0.right), 'free'), water: P.str('w', '0') === '1' };
-  let name = P.str('nm', d0.name);
+  let name = Object.values(PRESETS).map((p) => p.name).find((n) => n === P.str('nm', d0.name)) ?? '';
   const endSel = (id: string, label: string) => `<div class="c"><label for="${id}"><span>${label}</span></label><select id="${id}">${ENDS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>`;
   el.innerHTML = `<div class="inst"><div class="figs">
       <figure class="fig"><figcaption><span><b>The beam on its foundation</b> · springs stand for the track bed or the water</span></figcaption><div class="scene"></div></figure>
-      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Deflection</b> (a sag plots below the axis)</span>${legend([['s1', 'deflection'], ['sm dash', '±1/β and ±3π/4β from P₁']])}</figcaption><div style="position:relative"><svg class="chart df" role="img" aria-label="Deflection along the beam"></svg><div class="tip"></div></div></figure>
+      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Deflection</b> (a sag plots below the axis)</span>${legend([['s1', 'deflection'], ['sm dash', '±1/β and ±3π/4β from the first load']])}</figcaption><div style="position:relative"><svg class="chart df" role="img" aria-label="Deflection along the beam"></svg><div class="tip"></div></div></figure>
       <dl class="readouts key4"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
       <figure class="fig" style="margin-top:18px"><figcaption><span><b>Bending moment</b> (sagging positive)</span></figcaption><div style="position:relative"><svg class="chart bm" role="img" aria-label="Bending moment along the beam"></svg><div class="tip"></div></div></figure>
       <figure class="fig" style="margin-top:18px"><figcaption><span><b>Foundation reaction</b> k v, per metre of beam</span>${legend([['s1', 'pushing up'], ['sr', 'would have to pull down']])}</figcaption><div style="position:relative"><svg class="chart fp" role="img" aria-label="Foundation reaction along the beam"></svg><div class="tip"></div></div></figure>
@@ -47,9 +47,10 @@ export const mountFoundation: MountFn = (el, _p, ctx) => {
       <details class="more" open><summary>Beam and foundation</summary>${['EI', 'k', 'L'].map((k) => ctlHtml(SPEC[k], 'ef')).join('')}${endSel('ef-le', 'Left end')}${endSel('ef-re', 'Right end')}<label class="chk"><input type="checkbox" id="ef-w"> Floating on water (drawing and lift-off note)</label></details>
       <p class="note">Winkler's model: each bit of foundation pushes back in proportion to its own deflection, independently of its neighbours. Water does exactly that (k = ρgb for a float of width b); ballast and soil only roughly, and they cannot pull the beam down where it lifts.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const le = q<HTMLSelectElement>('#ef-le'), re = q<HTMLSelectElement>('#ef-re'), wt = q<HTMLInputElement>('#ef-w');
   const save = () => P.set({ L: S.L, EI: S.EI, k: S.k, P: S.P, a: S.a, P2: S.P2, s: S.s, q: S.q, le: S.left, re: S.right, w: S.water ? '1' : '0', nm: name });
+  clampTo(S, Object.values(SPEC));
   const syncs = Object.values(SPEC).map((sp) => bindCtl(el, sp, 'ef', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; name = ''; save(); update(); }));
   const showSel = () => { le.value = S.left; re.value = S.right; wt.checked = S.water; };
   wt.addEventListener('change', () => { S.water = wt.checked; name = ''; save(); update(); });

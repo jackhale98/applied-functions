@@ -5,7 +5,7 @@
    ========================================================================== */
 import { finFns as F } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, onTheme, readColours, sig } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, onTheme, readColours, sig, finder } from './chart';
 import { finScene } from './scenes';
 import { MATERIALS } from './materials';
 
@@ -47,9 +47,10 @@ export const mountStraightFin: MountFn = (el, _p, ctx) => {
       <div class="c"><label for="fn-tip"><span>Tip</span></label><select id="fn-tip">${TIPS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
       <p class="note">Typical h: still air 5–25, a fan 25–250, water 500–10 000 W/(m² K). The base is held at θ<sub>b</sub> above the surrounding air.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const mSel = q<HTMLSelectElement>('#fn-mat'), kSel = q<HTMLSelectElement>('#fn-kind'), tSel = q<HTMLSelectElement>('#fn-tip');
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(SPEC));
   const syncs = Object.values(SPEC).map((sp) => bindCtl(el, sp, 'fn', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   const showKind = () => { for (const k of ['D', 't', 'w']) q(`[data-k="${k}"]`).hidden = !SHOW[S.kind].includes(k); kSel.value = S.kind; mSel.value = S.mat; tSel.value = S.tip; };
   kSel.addEventListener('change', () => { S.kind = kSel.value as Kind; showKind(); save(); update(); });
@@ -64,20 +65,20 @@ export const mountStraightFin: MountFn = (el, _p, ctx) => {
     const shape: F.FinShape = S.kind === 'pin' ? { kind: 'pin', D: S.D * mm } : { kind: 'plate', t: S.t * mm, w: S.w * mm };
     return { k, h: S.h, L, shape, tip: S.tip };
   };
-  const pr = new Chart(q('.pr'), { h: 240, hover: (xmm) => { const r = F.solveFin(fin()); if (xmm < 0 || xmm > S.L) return null; const v = r.theta(xmm / 1000) * S.dT; return { x: xmm, pts: [{ y: v, cls: 'dot1' }], rows: [`x = ${sig(xmm, 3)} mm`, `<i>θ</i> ${sig(v, 3)} K`] }; } }, q('.pr').nextElementSibling as HTMLElement);
-  const ql = new Chart(q('.ql'), { h: 230, hover: (Lmm) => { if (Lmm <= 0) return null; const r = F.solveFin(fin(Lmm / 1000)); return { x: Lmm, pts: [{ y: r.q * S.dT, cls: 'dot1' }], rows: [`L = ${sig(Lmm, 3)} mm`, `<i>q</i> ${sig(r.q * S.dT, 3)} W`, `<i>η</i> ${sig(100 * r.eta, 3)} %`] }; } }, q('.ql').nextElementSibling as HTMLElement);
+  const pr = new Chart(q('.pr'), { h: 240, hover: (xmm) => { const r = F.solveFin(fin()); if (xmm < 0 || xmm > S.L) return null; const v = (S.tip === 'infinite' ? Math.exp((-r.m * xmm) / 1000) : r.theta(xmm / 1000)) * S.dT; return { x: xmm, pts: [{ y: v, cls: 'dot1' }], rows: [`x = ${sig(xmm, 3)} mm`, `<i>θ</i> ${sig(v, 3)} K`] }; } }, q('.pr').nextElementSibling as HTMLElement);
+  const ql = new Chart(q('.ql'), { h: 230, hover: (Lmm) => { if (Lmm <= 0) return null; const r = F.solveFin(fin(Lmm / 1000)); return { x: Lmm, pts: [{ y: r.q * S.dT, cls: 'dot1' }], rows: [`L = ${sig(Lmm, 3)} mm`, `<i>q</i> ${sig(r.q * S.dT, 3)} W`, ...(S.tip === 'infinite' ? [] : [`<i>η</i> ${sig(100 * r.eta, 3)} %`])] }; } }, q('.ql').nextElementSibling as HTMLElement);
 
   let C = readColours();
   function update() {
     const r = F.solveFin(fin()), xs = Array.from({ length: 161 }, (_, i) => (S.L * i) / 160);
-    q('.scene').innerHTML = finScene({ C, L: S.L / 1000, thick: (S.kind === 'pin' ? S.D : S.t) / 1000, kind: S.kind, theta: S.tip === 'infinite' ? (x: number) => Math.exp(-r.m * x) : r.theta, thetaB: S.dT, tipLoses: S.tip === 'convective' });
+    q('.scene').innerHTML = finScene({ C, L: S.L / 1000, thick: (S.kind === 'pin' ? S.D : S.t) / 1000, kind: S.kind, theta: S.tip === 'infinite' ? (x: number) => Math.exp(-r.m * x) : r.theta, thetaB: S.dT, tipLoses: S.tip === 'convective', endless: S.tip === 'infinite' });
     pr.set({ xd: [0, S.L], yd: [0, S.dT * 1.05], xl: 'distance from the base (mm)', yl: 'θ (K)',
-      series: [{ pts: xs.map((x) => [x, S.dT * Math.exp((-r.m * x) / 1000)] as [number, number]), cls: 'sm dash' }, { pts: xs.map((x) => [x, S.dT * r.theta(x / 1000)] as [number, number]), cls: 's1' }],
+      series: [{ pts: xs.map((x) => [x, S.dT * Math.exp((-r.m * x) / 1000)] as [number, number]), cls: 'sm dash' }, { pts: xs.map((x) => [x, S.dT * (S.tip === 'infinite' ? Math.exp((-r.m * x) / 1000) : r.theta(x / 1000))] as [number, number]), cls: 's1' }],
       dots: S.tip !== 'infinite' ? [{ x: S.L, y: S.dT * r.tipTheta, cls: 'dotr' }] : [] });
     const Lmax = Math.max(1.5 * S.L, (3 / r.m) * 1000), Ls = Array.from({ length: 121 }, (_, i) => (Lmax * (i + 0.001)) / 120);
     const qs = Ls.map((Lm) => F.solveFin({ ...fin(Lm / 1000), tip: S.tip === 'infinite' ? 'convective' : S.tip }).q * S.dT);
     ql.set({ xd: [0, Lmax], yd: [0, Math.max(r.qInf * S.dT, ...qs) * 1.08], xl: 'fin length L (mm)', yl: 'heat (W)',
-      series: [{ pts: [[0, r.qInf * S.dT], [Lmax, r.qInf * S.dT]], cls: 'sm dash' }, { pts: Ls.map((Lm, i) => [Lm, qs[i]] as [number, number]), cls: 's1' }],
+      series: [{ pts: [[0, r.qInf * S.dT], [Lmax, r.qInf * S.dT]], cls: 'sm dash' }, ...(S.tip === 'infinite' ? [] : [{ pts: Ls.map((Lm, i) => [Lm, qs[i]] as [number, number]), cls: 's1' }])],
       dots: [{ x: S.L, y: r.q * S.dT, cls: 'dotr' }] });
     const inf = S.tip === 'infinite';
     q('.key4').innerHTML = [

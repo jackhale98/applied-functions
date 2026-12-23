@@ -5,7 +5,7 @@
    ========================================================================== */
 import { ellip, jacobiFns as jac } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, css, ctlHtml, type CtlSpec, legend, onTheme, rampAt, readColours, sig, sizeCanvas } from './chart';
+import { Chart, bindCtl, clampTo, css, ctlHtml, type CtlSpec, legend, onTheme, rampAt, readColours, sig, sizeCanvas, finder, minus } from './chart';
 import { observeResize } from '../app/resize';
 import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
@@ -16,13 +16,13 @@ const DEG = Math.PI / 180;
 /* ---------------- Explorer ---------------- */
 export const mountEllipticExplorer: MountFn = (el, _p, ctx) => {
   const P = ctx.params;
-  let k = P.num('ek', 0.8);
+  let k = Math.min(0.999999, Math.max(0, P.num('ek', 0.8)));
   const spec: CtlSpec = { key: 'k', label: 'Modulus k', unit: '', min: 0, max: 0.999999 };
   el.innerHTML = `<div class="cols2">
       <figure class="fig" data-dock="primary"><figcaption><span><b>K(k) and E(k)</b></span>${legend([['s1', 'K, first kind'], ['s2', 'E, second kind']])}</figcaption><div style="position:relative"><svg class="chart a" role="img" aria-label="K and E against k"></svg><div class="tip"></div></div></figure>
       <div class="ctl">${ctlHtml(spec, 'el')}<div class="evalbox">${digitsHtml()}<div class="big"></div><dl></dl></div></div></div>
     <figure class="fig" style="margin-top:16px"><figcaption><span><b>Arithmetic–geometric mean</b> a and g close in: correct digits per step</span></figcaption><div class="agm"></div></figure>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const A = new Chart(q('.a'), {
     h: 260, pick: (x) => { k = Math.min(0.999999, +x.toFixed(4)); P.set({ ek: k }); sync(); draw(); },
     hover: (x) => { const r = ellip.ellipticKE(x); return { x, pts: [{ y: r.K, cls: 'dot1' }, { y: r.E, cls: 'dot1' }], rows: [`k = ${x.toFixed(4)}`, `<i>K</i> ${r.K.toFixed(6)}`, `<i>E</i> ${r.E.toFixed(6)}`] }; },
@@ -68,10 +68,11 @@ export const mountCoilField: MountFn = (el, _p, ctx) => {
       ${CSPEC.map((s) => ctlHtml(s, 'cf')).join('')}
       <p class="note">Spacing = radius is the Helmholtz pair. Thin coils: each is treated as N turns at one radius and one plane.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
-  const cfg = q<HTMLSelectElement>('#cf-cfg'); cfg.value = S.cfg;
+  const q = finder(el);
+  const cfg = q<HTMLSelectElement>('#cf-cfg'); cfg.value = S.cfg === 'single' ? 'single' : 'pair';
   const save = () => P.set({ ...S });
-  const syncs = CSPEC.map((sp) => bindCtl(el, sp, 'cf', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); recompute(); }));
+  clampTo(S, CSPEC); S.N = Math.round(S.N); if (S.cfg !== 'single') S.cfg = 'pair';
+  const syncs = CSPEC.map((sp) => bindCtl(el, sp, 'cf', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = sp.key === 'N' ? Math.round(v) : v; save(); recompute(); }));
   cfg.addEventListener('change', () => { S.cfg = cfg.value; save(); recompute(); });
   q('.reset').addEventListener('click', () => { Object.assign(S, { a: 30, I: 1, N: 100, s: 1, cfg: 'pair', sr: 12, sz: 5 }); cfg.value = S.cfg; syncs.forEach((f) => f()); save(); recompute(); });
   const zs = () => (S.cfg === 'pair' ? [-S.s * S.a / 2000, S.s * S.a / 2000] : [0]);
@@ -86,6 +87,7 @@ export const mountCoilField: MountFn = (el, _p, ctx) => {
   function recompute() {
     const a = S.a / 1000;
     half = Math.max(2.2 * a, (S.cfg === 'pair' ? (S.s * a) / 2 : 0) + 1.3 * a);
+    const edge = half * 980; S.sr = Math.max(-edge, Math.min(edge, S.sr)); S.sz = Math.max(-edge, Math.min(edge, S.sz)); // keep the sensor on the map (mm)
     const z = sizeCanvas(map); if (!z) return;
     const n = 180, img = new ImageData(n, n), B0 = Math.hypot(...Object.values(field(0, 0)));
     const lo = Math.log10(B0 / 40), hi = Math.log10(B0 * 4);
@@ -147,7 +149,7 @@ export const mountCoilField: MountFn = (el, _p, ctx) => {
     ].map(ro).join('');
     q('.rest').innerHTML = [
       ['Field at the centre', fmtB(c.Bz), ''],
-      ['Sensor position (ρ, z)', `${S.sr.toFixed(1)}, ${S.sz.toFixed(1)}`, 'mm'],
+      ['Sensor position (ρ, z)', minus(`${S.sr.toFixed(1)}, ${S.sz.toFixed(1)}`), 'mm'],
       ['Modulus k at sensor (nearest coil)', sig(Math.sqrt(k2), 3), ''],
       ['Ampere-turns per coil', sig(S.N * S.I, 3), 'A'],
     ].map(ro).join('');
@@ -182,8 +184,9 @@ export const mountPendulum: MountFn = (el, _p, ctx) => {
     </div>
     <div class="ctl">${PSPEC.map((s) => ctlHtml(s, 'pd')).join('')}<div class="quick" role="group" aria-label="Gravity presets">${[['Earth', 9.81], ['Moon', 1.62], ['Mars', 3.71]].map(([n, v]) => `<button type="button" data-g="${v}">${n}</button>`).join('')}</div></div></div>
     <figure class="fig" style="margin-top:20px"><figcaption><span><b>Period / small-angle period</b> against release angle</span></figcaption><div style="position:relative"><svg class="chart rt" role="img" aria-label="Period ratio against amplitude"></svg><div class="tip"></div></div></figure>`;
-  const q = <T_ extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T_;
+  const q = finder(el);
   const save = () => P.set({ ...S });
+  clampTo(S, PSPEC);
   PSPEC.forEach((sp) => bindCtl(el, sp, 'pd', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; S.g = +b.dataset.g!; (el.querySelector('#pd-g-n') as HTMLInputElement).value = String(S.g); (el.querySelector('#pd-g-r') as HTMLInputElement).value = String(S.g); save(); update(); });
   const thC = new Chart(q('.th'), { h: 240 });

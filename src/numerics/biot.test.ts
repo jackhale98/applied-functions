@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import ref from './__fixtures__/reference.json';
 import {
-  biotFoForCentre, biotMean, biotModes, biotTheta, biotVA, bracket, dimOf, eigenFn, illinois, lumpedTheta, sinMinusLcos, twoLMinusSin2L,
+  biotEarly, biotFoForCentre, biotMean, biotModes, biotTheta, biotVA, bracket, dimOf, eigenFn, illinois, lumpedTheta, sinMinusLcos, twoLMinusSin2L,
 } from './biot';
 import { type Geometry, GEOMETRIES, modes } from './conduction';
 
@@ -177,5 +177,18 @@ describe('sphere example with a real h (audit)', () => {
     let lo = 0, hi = 200;
     for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (biotTheta('sphere', Bi, 0, (a * m) / R ** 2) > target) lo = m; else hi = m; }
     expect(lo).toBeGreaterThan(24); expect(lo).toBeLessThan(26);
+  });
+});
+
+describe('the first instants (Fo < 1e-4), where the kept modes no longer converge', () => {
+  it('the thin-skin form meets the full series at Fo = 1e-4', () => {
+    for (const g of GEOMETRIES) for (const Bi of [0.5, 1, 10, 1000]) for (const rho of [0.9, 0.97, 0.99, 1])
+      expect(Math.abs(biotEarly(g, Bi, rho, 1e-4) - biotTheta(g, Bi, rho, 1e-4, 200)), `${g} ${Bi} ${rho}`).toBeLessThan(g === 'cylinder' ? 1e-5 : 1e-9);
+  });
+  it('the mean joins the series smoothly and heat only ever leaves', () => {
+    for (const g of GEOMETRIES) for (const Bi of [0.5, 10, 1000]) {
+      expect(Math.abs(biotMean(g, Bi, 0.99999e-4) - biotMean(g, Bi, 1e-4))).toBeLessThan(1e-5 * (1 - biotMean(g, Bi, 1e-4)) + 1e-7);
+      let last = 1; for (const Fo of [1e-10, 1e-8, 1e-6, 1e-5, 9e-5]) { const m = biotMean(g, Bi, Fo); expect(m).toBeLessThan(last); expect(m).toBeGreaterThan(0.9); last = m; }
+    }
   });
 });

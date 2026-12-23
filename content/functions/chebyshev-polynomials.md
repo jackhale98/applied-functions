@@ -21,7 +21,7 @@ verification: "Tₙ and Uₙ agree with 50-digit closed forms within 4n² × 1.1
 
 ## What they are {#definition}
 
-<p class="takeaway">Put x = cos θ. Then Tₙ(x) is just cos nθ, written as a polynomial in x: T₂ = 2x² − 1, T₃ = 4x³ − 3x. It swings between −1 and +1 exactly n + 1 times across [−1, 1].</p>
+<p class="takeaway">Put x = cos θ. Then Tₙ(x) is just cos nθ, written as a polynomial in x: T₂ = 2x² − 1, T₃ = 4x³ − 3x. Across [−1, 1] it touches ±1 exactly n + 1 times, alternating in sign.</p>
 
 :::eq dlmf=18.5.1
 T_n(x) = \cos n\theta, \qquad x = \cos\theta

@@ -1,7 +1,7 @@
 {
   "name": "applied-functions",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.23.0",
   "type": "module",
   "description": "Interactive mathematical reference for engineers, organised around applications.",
   "scripts": {

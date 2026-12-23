@@ -6,7 +6,7 @@
    ========================================================================== */
 import { kaiserFns as K } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, sig, finder } from './chart';
 import { scopeScene } from './scenes';
 
 const SPEC: Record<string, CtlSpec> = {
@@ -37,9 +37,10 @@ export const mountKaiserFilter: MountFn = (el, _p, ctx) => {
       <label class="chk"><input type="checkbox" id="kf-mg"> Design for 2 dB more than asked (Kaiser's formulas often fall a little short; check the measured attenuation)</label>
       <p class="note">The stop-band edge must lie above the pass-band edge and below half the sample rate. The same δ = 10<sup>−A/20</sup> applies to the pass-band ripple.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const mg = q<HTMLInputElement>('#kf-mg');
   const save = () => P.set({ fs: S.fs, fp: S.fp, fst: S.fst, A: S.A, mg: S.margin ? '1' : '0' });
+  clampTo(S, Object.values(SPEC));
   const syncs = Object.values(SPEC).map((sp) => bindCtl(el, sp, 'kf', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   mg.addEventListener('change', () => { S.margin = mg.checked; save(); update(); });
   const setAll = (o: St) => { Object.assign(S, o); mg.checked = S.margin; syncs.forEach((f) => f()); save(); update(); };

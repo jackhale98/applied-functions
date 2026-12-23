@@ -5,7 +5,7 @@
    ========================================================================== */
 import { beamFns as Bm } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, sig, finder } from './chart';
 import { MATERIALS } from './materials';
 import { animate, armScene } from './scenes';
 
@@ -44,9 +44,10 @@ export const mountCantilever: MountFn = (el, _p, ctx) => {
       ${Object.values(SPEC).map((s) => `<div data-k="${s.key}">${ctlHtml(s, 'cb')}</div>`).join('')}
       <p class="note">Clamped rigidly at the base, free at the tip; the payload is a point mass (its rotary inertia is ignored). Typical E: steel 200, aluminium 69, ABS 2.3 GPa.</p>
       <button type="button" class="ghost reset">Reset</button></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const mSel = q<HTMLSelectElement>('#cb-mat'), kSel = q<HTMLSelectElement>('#cb-kind');
   const save = () => P.set({ ...S });
+  clampTo(S, Object.values(SPEC));
   const syncs = Object.values(SPEC).map((sp) => bindCtl(el, sp, 'cb', () => (S as unknown as Record<string, number>)[sp.key], (v) => { (S as unknown as Record<string, number>)[sp.key] = v; save(); update(); }));
   const showKind = () => { for (const k of ['D', 't', 'b', 'h']) q(`[data-k="${k}"]`).hidden = !SHOW[S.kind].includes(k); kSel.value = S.kind; mSel.value = S.mat; };
   kSel.addEventListener('change', () => { S.kind = kSel.value as Kind; showKind(); save(); update(); });
@@ -93,7 +94,7 @@ export const mountCantilever: MountFn = (el, _p, ctx) => {
     q('.rest').innerHTML = [
       ['Third, fourth', `${sig(r.f[2], 3)}, ${sig(r.f[3], 3)}`, 'Hz'],
       ['Ratio f₂ / f₁', sig(r.f[1] / r.f[0], 3), ''],
-      ['Rayleigh estimate of f₁', `${sig(r.rayleigh, 3)} (${err >= 0 ? '+' : '−'}${sig(Math.abs(err), 2)} %)`, 'Hz'],
+      ['Rayleigh estimate of f₁', `${sig(r.rayleigh, 3)}<small>Hz (${err >= 0 ? '+' : '−'}${sig(Math.abs(err), 2)} %)</small>`, ''],
       ['Tip stiffness 3EI/L³', sig(r.k / 1000, 3), 'N/mm'],
       ['Static tip deflection under the payload', r.k > 0 ? sig((S.M * 9.81 * 1000) / r.k, 3) : '—', 'mm'],
       ['Eigenvalues β<sub>n</sub>L', Array.from(r.lam, (l) => sig(l, 5)).join(', '), ''],

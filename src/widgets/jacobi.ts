@@ -5,7 +5,7 @@
    ========================================================================== */
 import { jacobiFns as JF, ellip } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, ctlHtml, type CtlSpec, legend, sig } from './chart';
+import { Chart, bindCtl, clampTo, ctlHtml, type CtlSpec, legend, sig, finder } from './chart';
 import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
 const ES: Record<string, CtlSpec> = {
@@ -21,8 +21,9 @@ export const mountJacobiExplorer: MountFn = (el, _p, ctx) => {
         <div class="quick" role="group" aria-label="Moduli"><button type="button" data-k="0">k = 0: sin, cos</button><button type="button" data-k="0.7">k = 0.7</button><button type="button" data-k="0.99">k = 0.99: square-ish</button><button type="button" data-k="0.99999">k → 1: tanh, sech</button></div></div>
         <div class="evalbox">${digitsHtml()}<div class="big"></div><dl></dl></div></div>
     </div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const save = () => P.set({ k: S.k, x: S.x });
+  clampTo(S, Object.values(ES));
   const syncs = Object.values(ES).map((sp) => bindCtl(el, sp, 'jx', () => (S as Record<string, number>)[sp.key], (v) => { (S as Record<string, number>)[sp.key] = v; save(); draw(); }));
   q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; S.k = +b.dataset.k!; syncs.forEach((f) => f()); save(); draw(); });
   const K = () => ellip.ellipticKE(S.k).K;

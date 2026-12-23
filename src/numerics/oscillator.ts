@@ -56,6 +56,14 @@ export function freq({ wn, zeta }: Sys, w: number): { mag: number; phase: number
   return { mag: (wn * wn) / Math.hypot(re, im), phase: -Math.atan2(im, re) };
 }
 
+/** Response from rest to u = sin ωt: the steady sinusoid plus the free motion that cancels it at t = 0. */
+export function forced(s: Sys, w: number): (t: number) => number {
+  const { mag, phase } = freq(s, w);
+  if (!(mag < 1e8)) return (t) => 0.5 * (Math.sin(s.wn * t) - s.wn * t * Math.cos(s.wn * t)); // undamped, driven at ωn: grows without limit
+  const y0 = -mag * Math.sin(phase), v0 = -mag * w * Math.cos(phase);
+  return (t) => mag * Math.sin(w * t + phase) + free(s, y0, v0, t);
+}
+
 export interface Metrics {
   regime: Regime;
   fn: number; // Hz
@@ -87,9 +95,11 @@ export function metrics(s: Sys): Metrics {
 export function settling(s: Sys, tol: number): number {
   if (s.zeta <= 0) return Infinity;
   const slow = Math.min(...poles(s).map((p) => Math.abs(p.re))) || s.zeta * s.wn;
-  const tEnd = 12 / slow, n = 20000;
-  let last = 0;
-  for (let i = 1; i <= n; i++) { const t = (tEnd * i) / n; if (Math.abs(step(s, t) - 1) > tol) last = t; }
+  // light damping: thousands of cycles, but the last crossing is within a cycle of where the envelope reaches tol
+  const tEnv = s.zeta < 0.1 ? Math.log(1 / (tol * Math.sqrt(1 - s.zeta ** 2))) / (s.zeta * s.wn) : 0;
+  const t0 = Math.max(0, tEnv - (4 * Math.PI) / s.wn), tEnd = s.zeta < 0.1 ? tEnv - t0 : 12 / slow, n = 20000;
+  let last = t0;
+  for (let i = 1; i <= n; i++) { const t = t0 + (tEnd * i) / n; if (Math.abs(step(s, t) - 1) > tol) last = t; }
   let lo = last, hi = last + tEnd / n;
   for (let k = 0; k < 60; k++) { const m = (lo + hi) / 2; if (Math.abs(step(s, m) - 1) > tol) lo = m; else hi = m; }
   return hi;

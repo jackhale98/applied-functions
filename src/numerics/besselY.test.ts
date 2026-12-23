@@ -158,3 +158,7 @@ describe('annulus cross products (DLMF 10.21(x))', () => {
     for (const v of z) expect(Math.sign(crossProduct(1, 2, v * (1 - 1e-6)))).toBe(-Math.sign(crossProduct(1, 2, v * (1 + 1e-6))));
   });
 });
+
+it('no gap between the edges (b/a = 1) gives no modes, instead of searching for ever', () => {
+  expect(crossZeros(0, 1, 3)).toEqual([]);
+});

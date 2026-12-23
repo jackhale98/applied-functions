@@ -6,7 +6,7 @@
    ========================================================================== */
 import { besselYFns as Y } from '../numerics';
 import type { MountFn } from '../app/params';
-import { Chart, bindCtl, css, ctlHtml, type CtlSpec, legend, onTheme, readColours, sig } from './chart';
+import { Chart, bindCtl, clampTo, css, ctlHtml, type CtlSpec, legend, onTheme, readColours, sig, finder } from './chart';
 import { bindDigits, digitsHtml, getDigits as digitsNow } from './digits';
 
 const XS: CtlSpec = { key: 'x', label: 'x', unit: '', min: 0.001, max: 10000, log: true };
@@ -21,7 +21,7 @@ export const mountBesselYExplorer: MountFn = (el, _p, ctx) => {
         <div class="quick" role="group" aria-label="Examples">${[[0, 2.5], [0, 1e-3], [0.5, 9], [1, 2.19714133], [10, 3], [3.7, 1000]].map(([n, v]) => `<button type="button" data-n="${n}" data-x="${v}">ν = ${n}, x = ${v}</button>`).join('')}</div></div>
         <div class="evalbox">${digitsHtml()}<div class="big"></div><dl></dl></div></div>
     </div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const save = () => P.set({ yx: x, ynu: nu });
   const syncX = bindCtl(el, XS, 'by', () => x, (v) => { x = v; save(); draw(); });
   const syncN = bindCtl(el, NUS, 'by', () => nu, (v) => { nu = v; save(); draw(); });
@@ -48,7 +48,7 @@ export const mountBesselYExplorer: MountFn = (el, _p, ctx) => {
     });
     const d = digitsNow(), r = Y.besselJY(nu, x), W = (r.J * r.Yp - r.Jp * r.Y) * (Math.PI * x) / 2;
     const nuS = sig(nu, 4);
-    q('.big').innerHTML = `Y<sub>${nuS}</sub>(${sig(x, 6)}) = ${Number.isFinite(r.Y) ? sig(r.Y, d) : '−∞ (below −1.8 × 10³⁰⁸)'}`;
+    q('.big').innerHTML = `Y<sub>${nuS}</sub>(${+x.toPrecision(12)}) = ${Number.isFinite(r.Y) ? sig(r.Y, d) : '−∞ (below −1.8 × 10³⁰⁸)'}`;
     q('dl').innerHTML = `<dt>J<sub>${nuS}</sub>(x)</dt><dd>${sig(r.J, d)}</dd>`
       + `<dt>Y′<sub>${nuS}</sub>(x)</dt><dd>${Number.isFinite(r.Yp) ? sig(r.Yp, d) : '∞'}</dd>`
       + `<dt>Method</dt><dd>${r.method}</dd>`
@@ -66,8 +66,8 @@ const NS: CtlSpec = { key: 'n', label: 'Angular order n', unit: '', min: 0, max:
 const AS: CtlSpec = { key: 'a', label: 'Inner radius a', unit: 'mm', min: 0.05, max: 100, log: true };
 const ES: CtlSpec = { key: 'er', label: 'Dielectric constant ε<sub>r</sub>', unit: '', min: 1, max: 12, step: 0.01 };
 const KIND: Record<Y.CrossKind, string> = {
-  value: 'Zero on both edges (TM modes, membrane clamped on both rims, both faces at fixed temperature)',
-  slope: 'Zero slope on both edges (TE modes, both faces insulated)',
+  value: 'Zero on both edges (TM modes)',
+  slope: 'Zero slope on both edges (TE)',
 };
 const C0 = 299792458;
 
@@ -87,10 +87,12 @@ export const mountAnnulusModes: MountFn = (el, _p, ctx) => {
       ${ctlHtml(CS, 'an')}${ctlHtml(NS, 'an')}
       <div class="quick" role="group" aria-label="Examples"><button type="button" data-p="te11">Coax TE₁₁ (APC-7 air line)</button><button type="button" data-p="thin">Thin wall, b/a = 1.1</button><button type="button" data-p="pipe">Pipe wall, b/a = 1.5, n = 0</button></div>
       <details class="more" open><summary>Coaxial line <span class="mute small">turns x<sub>m</sub> into frequencies</span></summary>${ctlHtml(AS, 'an')}${ctlHtml(ES, 'an')}</details>
+      <p class="note">Zero on both edges is also a membrane clamped on both rims, or a wall with both faces held at one temperature; zero slope is a wall insulated on both faces.</p>
       <p class="note">Tap a row to draw that mode. The table numbers the zeros found; DLMF's index m in 10.21.52 (zero slope) is one higher when n = 0, where its m = 1 is the uniform mode with k = 0. The cut-off is f = c₀ x<sub>m</sub> / (2π a √ε<sub>r</sub>); below the lowest TE or TM cut-off only the plain TEM wave travels.</p></div></div>`;
-  const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as unknown as T;
+  const q = finder(el);
   const ks = q<HTMLSelectElement>('#an-kind'); ks.value = kind;
   const save = () => P.set({ ...S, k: kind });
+  clampTo(S, [CS, NS, AS, ES]);
   const syncs = [CS, NS, AS, ES].map((sp) => bindCtl(el, sp, 'an', () => (S as Record<string, number>)[sp.key], (v) => { (S as Record<string, number>)[sp.key] = sp.key === 'n' ? Math.round(v) : v; if (sp.key !== 'a' && sp.key !== 'er') sel = 0; save(); update(); }));
   ks.addEventListener('change', () => { kind = ks.value as Y.CrossKind; sel = 0; save(); update(); });
   const PRE: Record<string, [Y.CrossKind, number, number, number, number]> = { te11: ['slope', 2.3026, 1, 1.52, 1], thin: ['value', 1.1, 0, 10, 1], pipe: ['value', 1.5, 0, 10, 1] };
@@ -151,7 +153,8 @@ export const mountAnnulusModes: MountFn = (el, _p, ctx) => {
     shape = (rho: number) => { const B = Y.besselJY(S.n, z * rho); return cy * B.J - cj * B.Y; };
     paint();
     q('tbody').innerHTML = zs.map((v, i) => {
-      const asy = kind === 'slope' && i === 0 && S.n > 0 ? '—' : sig(Y.crossZeroAsymptotic(S.n, S.c, dm(i), kind), 6);
+      const as = kind === 'slope' && i === 0 && S.n > 0 ? NaN : Y.crossZeroAsymptotic(S.n, S.c, dm(i), kind);
+      const asy = Math.abs(as / v - 1) < 0.1 ? sig(as, 6) : '—'; // an expansion for large zeros: useless for the first few when b/a is large
       return `<tr data-i="${i}" style="cursor:pointer${i === sel ? ';background:var(--panel);font-weight:600' : ''}"><td>${i + 1}</td><td>${sig(v, 8)}</td><td>${asy}</td><td>${fmtF(fc(v))}</td></tr>`;
     }).join('');
     const te11 = Y.crossZeros(1, S.c, 1, 'slope')[0], tm01 = Y.crossZeros(0, S.c, 1, 'value')[0];

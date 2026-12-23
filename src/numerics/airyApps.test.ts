@@ -103,12 +103,12 @@ describe('self-buckling column (Greenhill)', () => {
       expect(Math.sqrt(3) * a.ai + a.bi).toBeCloseTo(2 * Math.sqrt(y / 3) * Jm, 13);
     }
   });
-  it("Timoshenko's rule: P + 0.3wL stays within 5 % of Euler's load, but the top load it predicts is high from q ≈ 1.2: +5 % near q = 5.1, +35 % at q = 7, and still positive at Greenhill's height", () => {
+  it("Timoshenko's rule: P + 0.3wL stays within 5 % of Euler's load, but the top load it predicts is high from q ≈ 1.2: +5 % near q = 5.1, +32 % at q = 7, and still positive at Greenhill's height", () => {
     const rule = (q: number) => Math.PI ** 2 / 4 - 0.3 * q;
     let cross = 0; for (let q = 0.05; q < 3; q += 0.01) if (rule(q) > H.criticalTopLoad(q)) { cross = q; break; }
     expect(cross).toBeGreaterThan(1.1); expect(cross).toBeLessThan(1.3);
     expect(rule(5.1) / H.criticalTopLoad(5.1) - 1).toBeCloseTo(0.05, 2);
-    expect(rule(7) / H.criticalTopLoad(7) - 1).toBeCloseTo(0.35, 1);
+    expect(rule(7) / H.criticalTopLoad(7) - 1).toBeCloseTo(0.325, 2);
     expect(rule(H.GREENHILL_Q)).toBeGreaterThan(0.1);
   });
   it('the MOSFET page: 1 MV/cm level gaps 120–131 meV; 0.1 MV/cm gaps about kT; equivalent oxide ≈ 0.4 nm', () => {

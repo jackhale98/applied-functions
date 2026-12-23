@@ -7,8 +7,9 @@
      chi-squared, ν degrees of freedom:  Pr(χ² ≤ c) = P(ν/2, c/2)
      Poisson, mean m:                    Pr(N ≤ n) = Q(n + 1, m)        DLMF 8.4.10
 
-   Method (the smaller of P and Q is always computed directly, never as
-   1 − the other, so tail probabilities keep their relative accuracy):
+   Method (P is summed directly below x = a + 1, Q directly above it; the other
+   is then 1 − the one computed. A small tail probability is therefore always
+   the one computed directly, and keeps its relative accuracy):
      • the prefactor D = xᵃ e⁻ˣ/Γ(a + 1) is formed as
          exp(a·(ln(1 + t) − t)) / (√(2πa) Γ*(a)),  t = x/a − 1,
        with Γ*(a) from Stirling's series, for a ≥ 10. The naive
