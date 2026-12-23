@@ -216,7 +216,7 @@ export const mountSunSync: MountFn = (el, _p, ctx) => {
   q('.reset').addEventListener('click', () => { const { label: _l, ...p } = d0; setAll(p); });
   q('.mk').addEventListener('click', () => { const i = OR.sunSyncInclination(OR.RE + S.h); if (Number.isFinite(i)) setAll({ ...S, i: +(i / DEG).toFixed(2) }); });
   const ch = new Chart(q('.ltan'), { h: 230, yf: (v) => `${String(v).padStart(2, '0')}:00` }, q('.ltan').nextElementSibling as HTMLElement);
-  let raf = 0;
+  let raf = 0, years = 0, last = 0; // years: time shown so far. It runs on past one year and through changes of the controls, so the picture never jumps
   function update() {
     const a = OR.RE + S.h, inc = S.i * DEG, rate0 = OR.nodalRate(a, 0, inc) * OR.DAY / DEG, rate = Math.abs(rate0) < 1e-9 ? 0 : rate0, // cos 90° is 6e-17 in floating point
       sun = OR.SUN_RATE * OR.DAY / DEG, iss = OR.sunSyncInclination(a);
@@ -238,8 +238,10 @@ export const mountSunSync: MountFn = (el, _p, ctx) => {
     // day 0: Earth at angle 0, so the Sun is in direction 180°; a descending node at 10:30 local time lies 22.5° (1.5 h) from the Sun direction (the line of nodes is drawn whole)
     const node = (day: number) => 180 - 22.5 + rate * day;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let t0 = 0;
-    const frame = (t: number) => { if (!t0) t0 = t; q('.scene').innerHTML = yearScene(node, reduce ? 0 : ((t - t0) / 12000) % 1); if (!reduce && el.isConnected) raf = requestAnimationFrame(frame); };
+    const frame = (t: number) => {
+      years += Math.min(100, Math.max(0, t - last)) / 12000; last = t; // 12 s a year; a pause in a hidden tab does not count
+      q('.scene').innerHTML = yearScene(node, reduce ? 0 : years); if (!reduce && el.isConnected) raf = requestAnimationFrame(frame);
+    };
     if (reduce) frame(0); else raf = requestAnimationFrame(frame);
     q('.key4').innerHTML = roHtml([
       ['Node drift dΩ/dt', `${sig(rate, 4)}<small>°/day</small>`, true],

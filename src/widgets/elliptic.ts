@@ -62,7 +62,7 @@ export const mountCoilField: MountFn = (el, _p, ctx) => {
           <div class="small mute" style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><span>weak</span><span style="flex:1;margin:6px 8px;height:8px;border-radius:2px;background:linear-gradient(90deg,var(--h0),var(--h1),var(--h2),var(--h3),var(--h4))"></span><span>strong (log scale)</span></div></figure>
         <figure class="fig" data-dock="primary"><figcaption><span><b>B<sub>z</sub> along the axis</b></span>${legend([['s1', 'on the axis'], ['s1 dash', 'at the sensor radius'], ['sr', 'sensor']])}</figcaption><div style="position:relative"><svg class="chart axis-bz" role="img" aria-label="Axial field along the axis"></svg><div class="tip"></div></div></figure>
       </div>
-      <dl class="readouts key4"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
+      <p class="note wirenote" hidden>The sensor is on the wire. The coils are treated as infinitely thin, so there is no field value there: move it off the wire.</p><dl class="readouts key4"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
     </div>
     <div class="ctl"><div class="c"><label for="cf-cfg"><span>Arrangement</span></label><select id="cf-cfg"><option value="single">Single coil</option><option value="pair">Pair of coils</option></select></div>
       ${CSPEC.map((s) => ctlHtml(s, 'cf')).join('')}
@@ -93,7 +93,7 @@ export const mountCoilField: MountFn = (el, _p, ctx) => {
     const lo = Math.log10(B0 / 40), hi = Math.log10(B0 * 4);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const rho = ((i + 0.5) / n) * 2 * half - half, zz = half - ((j + 0.5) / n) * 2 * half;
-      const f = field(rho, zz), m = Math.log10(Math.hypot(f.Bz, f.Br) + 1e-30), col = rampAt(COL, (m - lo) / (hi - lo)), o = (j * n + i) * 4;
+      const f = field(rho, zz), mg = Math.hypot(f.Bz, f.Br), m = Number.isFinite(mg) ? Math.log10(mg + 1e-30) : hi, col = rampAt(COL, (m - lo) / (hi - lo)), o = (j * n + i) * 4;
       img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
     }
     base = document.createElement('canvas'); base.width = n; base.height = n; base.getContext('2d')!.putImageData(img, 0, 0);
@@ -141,11 +141,15 @@ export const mountCoilField: MountFn = (el, _p, ctx) => {
     const a = S.a / 1000, f = field(S.sr / 1000, S.sz / 1000), c = field(0, 0), mag = Math.hypot(f.Bz, f.Br);
     const zNear = zs().reduce((b, z0) => (Math.abs(z0 - S.sz / 1000) < Math.abs(b - S.sz / 1000) ? z0 : b), zs()[0]);
     const k2 = Math.abs(S.sr) > 0 ? (4 * a * Math.abs(S.sr / 1000)) / ((a + Math.abs(S.sr / 1000)) ** 2 + (S.sz / 1000 - zNear) ** 2) : 0;
+    // The coils are drawn as thin loops: next to one the field grows as 1/distance, and on it there is no value to give.
+    const gap = Math.hypot(Math.abs(S.sr) - S.a, S.sz - zNear * 1000), onWire = !(gap > 0.005 * S.a) || !Number.isFinite(mag);
+    q('.wirenote').hidden = !onWire;
+    const val = (b: number) => (onWire ? '—' : fmtB(b));
     q('.key4').innerHTML = [
-      ['|B| at sensor', fmtB(mag), '', true],
-      ['B<sub>z</sub> at sensor', fmtB(f.Bz), ''],
-      ['B<sub>ρ</sub> at sensor', fmtB(f.Br), ''],
-      ['Deviation from centre field', sig(((f.Bz - c.Bz) / c.Bz) * 100, 2), '%', true],
+      ['|B| at sensor', val(mag), '', true],
+      ['B<sub>z</sub> at sensor', val(f.Bz), ''],
+      ['B<sub>ρ</sub> at sensor', val(f.Br), ''],
+      ['Deviation from centre field', onWire ? '—' : sig(((f.Bz - c.Bz) / c.Bz) * 100, 2), onWire ? '' : '%', true],
     ].map(ro).join('');
     q('.rest').innerHTML = [
       ['Field at the centre', fmtB(c.Bz), ''],
@@ -156,8 +160,9 @@ export const mountCoilField: MountFn = (el, _p, ctx) => {
     const H = half * 1000, zz = Array.from({ length: 301 }, (_, i) => -H + (2 * H * i) / 300);
     const ax = zz.map((z) => [z, field(0, z / 1000).Bz * 1e3] as [number, number]);
     const at = zz.map((z) => [z, field(S.sr / 1000, z / 1000).Bz * 1e3] as [number, number]);
-    let hi = 0, lo = 0; for (const [, y] of ax.concat(at)) { hi = Math.max(hi, y); lo = Math.min(lo, y); }
-    axis.set({ xd: [-H, H], yd: [lo * 1.1, hi * 1.1], xl: 'z along the axis (mm)', yl: 'B<tspan dy="3" font-size="10">z</tspan><tspan dy="-3"> (mT)</tspan>', series: [{ pts: at, cls: 's1 dash' }, { pts: ax, cls: 's1' }], vlines: [{ x: S.sz, cls: 'sr' }], dots: [{ x: S.sz, y: f.Bz * 1e3, cls: 'dotr' }] });
+    let hi = 0, lo = 0, top = 0; for (const [, y] of ax) top = Math.max(top, Math.abs(y));
+    for (const [, y] of ax.concat(at)) if (Number.isFinite(y)) { hi = Math.max(hi, Math.min(y, 4 * top)); lo = Math.min(lo, Math.max(y, -4 * top)); } // the spike beside a wire runs off the plot instead of flattening the rest
+    axis.set({ xd: [-H, H], yd: [lo * 1.1, hi * 1.1], xl: 'z along the axis (mm)', yl: 'B<tspan dy="3" font-size="10">z</tspan><tspan dy="-3"> (mT)</tspan>', series: [{ pts: at, cls: 's1 dash' }, { pts: ax, cls: 's1' }], vlines: [{ x: S.sz, cls: 'sr' }], dots: onWire ? [] : [{ x: S.sz, y: f.Bz * 1e3, cls: 'dotr' }] });
     (el.querySelector('label[for="cf-s-n"]')!.closest('.c') as HTMLElement).hidden = S.cfg !== 'pair';
   }
   recompute();

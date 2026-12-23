@@ -103,7 +103,7 @@ export function domainView(lib: Library, id: string, params: URLSearchParams): s
   for (const t of apps) for (const m of mathOf(lib, t)) math.set(m.id, (math.get(m.id) ?? 0) + 1);
   const mathList = [...math.entries()].sort((a, b) => b[1] - a[1]).map(([mid, n]) => { const m = lib.byId.get(mid)!; return `<li><a href="${topicHref(mid)}" ${m.live ? '' : 'style="color:var(--mute)"'}>${label(m)}</a><span class="mute">${n}</span></li>`; }).join('');
   return `<div class="crumbs"><a href="#/">Home</a> › <span>Problem areas</span></div>
-  <div class="lede"><h1>${esc(d.title)}</h1><p class="mute">${esc(d.summary)}</p></div>
+  <div class="lede"><h1>${esc(d.title)}</h1><p class="mute">${esc(d.summary)}</p><p class="small" style="margin:8px 0 0"><a href="#/map?area=${esc(d.id)}">See this area on the map</a></p></div>
   <div class="twocol"><div>${facetRow('equation')}${facetRow('geometry')}
   ${groups || `<p class="mute" style="margin-top:24px">No applications match these filters.</p>`}</div>
   <aside class="mathbox" style="margin-top:20px"><h3>Mathematics in this area</h3><p class="small mute" style="margin:0 0 8px">Functions and methods used by its applications, with how many use each.</p><ul>${mathList}</ul></aside></div>`;

@@ -390,6 +390,8 @@ article h2 + .takeaway { margin-top: 0; }
 /* ---------- map ---------- */
 .mapbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 10px; }
 .mapfind { flex: 1 1 220px; }
+.maparea select { height: 40px; padding: 0 10px; max-width: 100%; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--ink); font: 500 calc(15px * var(--fs)) var(--sans); }
+@media (max-width: 600px) { .maparea, .maparea select { width: 100%; } }
 .mapfind input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); font-size: calc(16px * var(--fs)); color: var(--ink); }
 .mapchips { display: flex; gap: 6px; }
 .mapchips button { height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--rule); background: var(--bg); color: var(--mute); font: 500 calc(14px * var(--fs)) var(--sans); }

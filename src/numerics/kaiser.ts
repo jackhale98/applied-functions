@@ -59,18 +59,35 @@ export function amplitude(h: Float64Array, om: number): number {
   return s;
 }
 
-/** Largest |f| on [lo, hi]: a dense scan, then golden-section refinement around the largest few samples. */
-function maxAbs(f: (x: number) => number, lo: number, hi: number, pts: number): number {
+/**
+ * The same A(ω) for many frequencies: folds the symmetric taps into a cosine sum and adds it with Clenshaw's recurrence,
+ * so each frequency costs one cosine instead of one per tap. Rounding grows like (taps/sin ω)·10⁻¹⁶: ample for a plot or
+ * for finding where the peaks are.
+ */
+export function amplitudeFast(h: Float64Array): (om: number) => number {
+  const M = h.length - 1, odd = M % 2 === 1, K = odd ? (M + 1) / 2 : M / 2, c = new Float64Array(K + 1); // c[k] multiplies cos(kω), or cos((k − ½)ω) for odd M
+  for (let k = 1; k <= K; k++) c[k] = 2 * h[K - k];
+  if (!odd) c[0] = h[K];
+  return (om) => {
+    const x2 = 2 * Math.cos(om); let b1 = 0, b2 = 0;
+    for (let k = K; k >= 1; k--) { const b = c[k] + x2 * b1 - b2; b2 = b1; b1 = b; }
+    return odd ? Math.cos(om / 2) * (b1 - b2) : c[0] + 0.5 * x2 * b1 - b2;
+  };
+}
+
+/** Largest |f| on [lo, hi]: a dense scan and golden-section refinement of the largest few samples with the cheap `scan`, then f itself at each peak found. */
+function maxAbs(f: (x: number) => number, scan: (x: number) => number, lo: number, hi: number, pts: number): number {
   if (hi <= lo) return Math.abs(f(lo));
-  const xs = Array.from({ length: pts + 1 }, (_, i) => lo + ((hi - lo) * i) / pts), ys = xs.map((x) => Math.abs(f(x)));
-  let best = 0; for (const y of ys) if (y > best) best = y; // a loop: spreading a long array into Math.max overflows the stack
-  const idx = ys.map((y, i) => [y, i]).sort((p, q) => q[0] - p[0]).slice(0, 6).map((p) => p[1]);
-  const g = (Math.sqrt(5) - 1) / 2;
-  for (const i of idx) {
-    let a = xs[Math.max(0, i - 1)], b = xs[Math.min(pts, i + 1)];
-    let c = b - g * (b - a), d = a + g * (b - a), fc = Math.abs(f(c)), fd = Math.abs(f(d));
-    for (let k = 0; k < 40; k++) { if (fc > fd) { b = d; d = c; fd = fc; c = b - g * (b - a); fc = Math.abs(f(c)); } else { a = c; c = d; fc = fd; d = a + g * (b - a); fd = Math.abs(f(d)); } }
-    best = Math.max(best, fc, fd);
+  const dx = (hi - lo) / pts, ys = new Float64Array(pts + 1), peaks: number[] = [];
+  for (let i = 0; i <= pts; i++) ys[i] = Math.abs(scan(lo + dx * i));
+  for (let i = 0; i <= pts; i++) if ((i === 0 || ys[i] >= ys[i - 1]) && (i === pts || ys[i] >= ys[i + 1])) peaks.push(i);
+  const g = (Math.sqrt(5) - 1) / 2, s = (x: number) => Math.abs(scan(x));
+  let best = 0;
+  for (const i of peaks.sort((p, q) => ys[q] - ys[p]).slice(0, 6)) {
+    let a = lo + dx * Math.max(0, i - 1), b = lo + dx * Math.min(pts, i + 1);
+    let c = b - g * (b - a), d = a + g * (b - a), fc = s(c), fd = s(d);
+    for (let k = 0; k < 30; k++) { if (fc > fd) { b = d; d = c; fd = fc; c = b - g * (b - a); fc = s(c); } else { a = c; c = d; fc = fd; d = a + g * (b - a); fd = s(d); } }
+    best = Math.max(best, Math.abs(f(lo + dx * i)), Math.abs(f((a + b) / 2)));
   }
   return best;
 }
@@ -78,9 +95,10 @@ function maxAbs(f: (x: number) => number, lo: number, hi: number, pts: number): 
 export interface Measured { passRipple: number; stopPeak: number; attenuation: number; passDb: number; meets: boolean }
 /** Measured pass-band deviation max |A − 1| on [0, ω_p], stop-band peak max |A| on [ω_s, π], and the attenuation in dB. */
 export function measure(d: Design): Measured {
-  const pts = Math.max(400, Math.min(16 * d.M, 12000)); // at least ~12 samples per side lobe up to M = 2000, then refined
-  const passRipple = maxAbs((x) => amplitude(d.h, x) - 1, 0, d.wp, pts);
-  const stopPeak = maxAbs((x) => amplitude(d.h, x), d.ws, Math.PI, pts);
+  const pts = (width: number) => Math.max(400, Math.min(12000, Math.ceil((12 * d.M * width) / (2 * Math.PI)))); // 12 samples per side lobe (2π/M wide), then refined
+  const fast = amplitudeFast(d.h);
+  const passRipple = maxAbs((x) => amplitude(d.h, x) - 1, (x) => fast(x) - 1, 0, d.wp, pts(d.wp));
+  const stopPeak = maxAbs((x) => amplitude(d.h, x), fast, d.ws, Math.PI, pts(Math.PI - d.ws));
   const attenuation = -20 * Math.log10(stopPeak);
   return { passRipple, stopPeak, attenuation, passDb: 20 * Math.log10(1 + passRipple), meets: attenuation >= d.A && passRipple <= 10 ** (-d.A / 20) };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amplitude, designLowpass, kaiserBeta, kaiserOrder, kaiserWindow, measure } from './kaiser';
+import { amplitude, amplitudeFast, designLowpass, kaiserBeta, kaiserOrder, kaiserWindow, measure } from './kaiser';
 import { besselI } from './modbessel';
 
 const GRID: [number, number, number][] = [];
@@ -36,6 +36,13 @@ describe('designed filters', () => {
       expect(Math.abs(Math.abs(amplitude(d.h, om)) - Math.hypot(re, im))).toBeLessThan(1e-14);
     }
   });
+  it('the fast response used for plots agrees with the direct sum, for odd and even orders up to 2000', () => {
+    for (const M of [1, 2, 7, 74, 501, 2000]) {
+      const d = designLowpass(0.2, 0.21, 120, { M }), f = amplitudeFast(d.h);
+      for (const om of [0, 1e-3, 0.1, 0.2, 0.21, 0.5, 1, 2, 3, Math.PI]) expect(Math.abs(f(om) - amplitude(d.h, om))).toBeLessThan(om && om < Math.PI ? 1e-11 : 1e-9);
+    }
+  });
+
   it('measurement agrees with a brute-force scan of 200 000 frequencies to 0.01 dB', () => {
     const d = designLowpass(0.2 * Math.PI, 0.3 * Math.PI, 70), m = measure(d);
     let peak = 0; for (let i = 0; i <= 200000; i++) { const om = d.ws + ((Math.PI - d.ws) * i) / 200000; peak = Math.max(peak, Math.abs(amplitude(d.h, om))); }

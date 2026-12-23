@@ -981,3 +981,44 @@ test('phone: every control still works while its plot is pinned (the pinned figu
     expect(errors, id).toEqual([]);
   }
 });
+
+test('map: one problem area at a time, from the menu or a link; choosing a topic outside it widens the map again', async ({ page }) => {
+  await page.goto('./#/d/thermal');
+  await page.getByRole('link', { name: 'See this area on the map' }).click();
+  const sel = page.locator('[data-area]'), items = page.locator('.maplist li');
+  await expect(sel).toHaveValue('thermal');
+  await expect(items.first()).toBeAttached();
+  const some = await items.count();
+  await expect(page.locator('.maplist')).toContainText('Lumped cooling');
+  await expect(page.locator('.maplist')).not.toContainText('DC motor');
+  await sel.selectOption('electrical');
+  await expect(page).toHaveURL(/area=electrical/);
+  await expect(page.locator('.maplist')).toContainText('DC motor');
+  await expect(page.locator('.maplist')).not.toContainText('Lumped cooling');
+  await page.goto('./#/map?area=electrical&focus=lumped-capacitance'); // the topic wins over the area
+  await expect(sel).toHaveValue('');
+  await expect(page.locator('.mapcard')).toContainText('Lumped');
+  expect(await items.count()).toBeGreaterThan(some * 2);
+});
+
+test('coil: a sensor on the wire says so instead of showing a number', async ({ page }) => {
+  await page.goto('./#/t/current-loop-field?a=30&s=1&cfg=pair&sr=30&sz=15');
+  await expect(page.locator('.wirenote')).toBeVisible();
+  await expect(page.locator('.widget .key4').first()).toContainText('—');
+  await page.goto('./#/t/current-loop-field?a=30&s=1&cfg=pair&sr=12&sz=5');
+  await expect(page.locator('.wirenote')).toBeHidden();
+  await expect(page.locator('.widget .key4').first()).not.toContainText('NaN');
+});
+
+test('offline: after one visit the home page, an unvisited topic and the map open without a network', async ({ page, context, browserName }) => {
+  test.skip(browserName !== 'chromium', 'service workers are driven through Chromium here');
+  await page.goto('./#/');
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 20000 }).toBe(true);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('h1')).toContainText('What are you trying to work out');
+  await page.goto('./#/t/column-buckling');
+  await expect(page.locator('.widget .readouts').first()).toContainText('Critical load');
+  await page.goto('./#/map');
+  await expect(page.locator('.maplist li').first()).toBeAttached();
+});

@@ -39,6 +39,7 @@ export function mapShell(lib: Library): string {
   return `<div class="crumbs"><a href="#/">Home</a> › <span>Map of connections</span></div>
   <div class="lede"><h1>Map of connections</h1><p class="mute">Problems, the mathematics they use, and other fields that use the same mathematics. Tap anything to see where it leads. Larger diamonds are functions that connect more fields.</p></div>
   <div class="mapbar">
+    <label class="maparea"><span class="vh">Problem area to show</span><select data-area><option value="">All problem areas</option>${doms.map((d) => `<option value="${d.id}">${esc(d.title)}</option>`).join('')}</select></label>
     <label class="mapfind"><span class="vh">Find on the map</span><input type="search" list="mapnames" placeholder="Find on the map…" autocomplete="off" enterkeyhint="go"><datalist id="mapnames"></datalist></label>
     <div class="mapchips" role="group" aria-label="Show on the map"><button type="button" data-t="uses" aria-pressed="true">Other fields</button><button type="button" data-t="planned" aria-pressed="false">Planned</button></div>
   </div>
@@ -47,7 +48,7 @@ export function mapShell(lib: Library): string {
       <canvas class="mapcv" role="img" aria-label="Map of topics and their connections. Use the list of topics below the map to choose one with a keyboard or screen reader."></canvas>
       <div class="mapzoom">${btn('plus', 'Zoom in', 'data-z="in"')}${btn('minus', 'Zoom out', 'data-z="out"')}${btn('fit', 'Show everything', 'data-z="fit"')}${btn('full', 'Full screen', 'data-z="full" aria-pressed="false"')}</div>
       <div class="mapcard" hidden></div>
-      <p class="maphint small">Drag to move · pinch to zoom · tap to choose, tap again to open</p>
+      <p class="maphint small">Drag, pinch to zoom, tap to choose, tap again to open</p>
     </div>
     <aside class="mappanel" aria-live="polite"></aside>
   </div>
@@ -65,8 +66,9 @@ function resolver() {
   return { get, done: () => p.remove() };
 }
 
-export function mountMap(root: HTMLElement, lib: Library, focus0: string | null, setFocus: (id: string | null) => void): () => void {
+export function mountMap(root: HTMLElement, lib: Library, focus0: string | null, area0: string | null, setParam: (key: 'focus' | 'area', v: string | null) => void): () => void {
   const doms = lib.index.taxonomy.domains.map((d) => d.id);
+  const setFocus = (id: string | null) => setParam('focus', id);
   /* ---------------- graph ---------------- */
   const nodes: N[] = [], byId = new Map<string, N>();
   for (const t of lib.index.topics) {
@@ -102,7 +104,14 @@ export function mountMap(root: HTMLElement, lib: Library, focus0: string | null,
   let showUses = !matchMedia('(max-width: 600px)').matches || !!focus0?.startsWith('use:'), showPlanned = !!(focus0 && byId.get(focus0) && !byId.get(focus0)!.live);
   root.querySelector('[data-t="planned"]')!.setAttribute('aria-pressed', String(showPlanned));
   root.querySelector('[data-t="uses"]')!.setAttribute('aria-pressed', String(showUses));
-  const isVis = (n: N): boolean => n.kind === 'use' ? showUses && isVis(byId.get(n.use!.function)!) : showPlanned || n.live;
+  // one problem area at a time: its problems, the mathematics they use, and that mathematics' uses in other fields
+  let area = area0 && doms.includes(area0) ? area0 : '';
+  const areaSel = root.querySelector<HTMLSelectElement>('[data-area]')!;
+  const baseVis = (n: N) => showPlanned || n.live;
+  const inArea = (n: N) => !area || (n.kind === 'app' ? n.t!.domains.includes(area) : [...(adj.get(n.id) ?? [])].some((m) => { const o = byId.get(m)!; return o.kind === 'app' && baseVis(o) && o.t!.domains.includes(area); }));
+  const isVis = (n: N): boolean => n.kind === 'use' ? showUses && isVis(byId.get(n.use!.function)!) : baseVis(n) && inArea(n);
+  if (focus0 && byId.has(focus0) && !isVis(byId.get(focus0)!)) area = ''; // a link to a topic outside the area shows the topic
+  areaSel.value = area;
   let vis: N[] = [], visE: { s: N; t: N; kind: E['kind'] }[] = [];
   let focus: N | null = null, near = new Set<string>(), far = new Set<string>();
   let k = 1, tx = 0, ty = 0, W = 0, H = 0, dpr = 1;
@@ -128,7 +137,7 @@ export function mountMap(root: HTMLElement, lib: Library, focus0: string | null,
     measureLabels();
     // The layout takes a few hundred milliseconds; keep the last few results, keyed by everything they depend on
     // (the label widths stand in for the font and the reader's text size).
-    const key = `v2|${vis.map((n) => n.id).join(',')}|${Math.round(Wl / 40)}x${Math.round(Hl / 40)}|${Math.round(vis.reduce((a, n) => a + (n.lw ?? 0), 0))}`;
+    const key = `v3|${area}|${vis.map((n) => n.id).join(',')}|${Math.round(Wl / 40)}x${Math.round(Hl / 40)}|${Math.round(vis.reduce((a, n) => a + (n.lw ?? 0), 0))}`;
     const saved = cache.get(key);
     if (saved) {
       vis.forEach((n, i) => { n.x = saved[2 * i]; n.y = saved[2 * i + 1]; });
@@ -138,7 +147,7 @@ export function mountMap(root: HTMLElement, lib: Library, focus0: string | null,
       return;
     }
     const order = ringOrder(ls);
-    const anchor = new Map(order.map((d, i) => [d, { x: ax * Math.cos((2 * Math.PI * i) / order.length - Math.PI / 2), y: ay * Math.sin((2 * Math.PI * i) / order.length - Math.PI / 2) }]));
+    const anchor = area ? new Map(doms.map((d) => [d, { x: 0, y: 0 }])) : new Map(order.map((d, i) => [d, { x: ax * Math.cos((2 * Math.PI * i) / order.length - Math.PI / 2), y: ay * Math.sin((2 * Math.PI * i) / order.length - Math.PI / 2) }]));
     // Fewer crossing links: pull each function, equation or cited use towards the problem areas it connects
     // (mean anchor of the applications one link away, plus a third weight for two links away), drawn in
     // to 60 % of the ring, and start every node near its target. Measured on this library's graph, this
@@ -181,9 +190,14 @@ export function mountMap(root: HTMLElement, lib: Library, focus0: string | null,
     // Untangle twice: first as bare points (only kept 30 px apart), where nodes can pass each other freely, then
     // separate the labels, which moves nodes only a little, and tidy up with the labels in place.
     // On this library's graph this cuts crossing links to about a quarter of the force layout's.
-    untangle(L, (n, x, y) => vis.every((o) => o === n || Math.hypot(o.x! - x, o.y! - y) >= 30), (n) => ({ w: 2 * n.r + 14, h: 2 * n.r + 14, cy: 0 }), 5);
+    untangle(L, (n, x, y) => { for (const o of vis) { const dx = o.x! - x, dy = o.y! - y; if (dx * dx + dy * dy < 900 && o !== n) return false; } return true; }, (n) => ({ w: 2 * n.r + 14, h: 2 * n.r + 14, cy: 0 }), 5);
     lb.settle(120);
     untangle(L, lb.fits, lb.box, 3); tUntangle = performance.now() - t0;
+    // Use the whole frame: stretch the layout along its slack direction to the shape of the space `target` fits it into.
+    // Stretching keeps the crossings as they are and only moves labels apart.
+    const p = pads(Wl, Hl), b1 = bounds(vis), bw = Math.max(1, b1.x1 - b1.x0), bh = Math.max(1, b1.y1 - b1.y0);
+    const slack = Math.max(0.4, Math.min(2.5, ((Wl - p.l - p.r) / (Hl - p.top - p.bot)) * (bh / bw)));
+    if (vis.length > 2) for (const n of vis) { if (slack > 1) n.x! *= slack; else n.y! /= slack; }
     visE = ls.map((l) => ({ s: l.source as unknown as N, t: l.target as unknown as N, kind: l.kind }));
     tLayout = performance.now() - tl0;
     cache.set(key, vis.flatMap((n) => [Math.round(n.x! * 10) / 10, Math.round(n.y! * 10) / 10]));
@@ -243,18 +257,23 @@ function crossings(es: { s: N; t: N }[]): number {
     const inc: number[][] = vis.map(() => []);
     for (let e = 0; e < E; e++) { inc[ea[e]].push(e); inc[eb[e]].push(e); }
     const side = (ax: number, ay: number, bx: number, by: number, cx: number, cy: number) => (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    // Bounds of every link, kept up to date as nodes move: most pairs are told apart by these alone.
+    const lx = new Float64Array(E), hx = new Float64Array(E), ly = new Float64Array(E), hy = new Float64Array(E);
+    const bound = (e: number) => { const a = ea[e], b = eb[e]; if (px[a] < px[b]) { lx[e] = px[a]; hx[e] = px[b]; } else { lx[e] = px[b]; hx[e] = px[a]; } if (py[a] < py[b]) { ly[e] = py[a]; hy[e] = py[b]; } else { ly[e] = py[b]; hy[e] = py[a]; } };
+    for (let e = 0; e < E; e++) bound(e);
     const cross = (e: number, f: number) => {
+      if (hx[e] < lx[f] || hx[f] < lx[e] || hy[e] < ly[f] || hy[f] < ly[e]) return false;
       const a = ea[e], b = eb[e], c = ea[f], d = eb[f];
       if (a === c || a === d || b === c || b === d) return false;
-      if (Math.max(px[a], px[b]) < Math.min(px[c], px[d]) || Math.max(px[c], px[d]) < Math.min(px[a], px[b]) || Math.max(py[a], py[b]) < Math.min(py[c], py[d]) || Math.max(py[c], py[d]) < Math.min(py[a], py[b])) return false;
       return side(px[a], py[a], px[b], py[b], px[c], py[c]) * side(px[a], py[a], px[b], py[b], px[d], py[d]) < 0 && side(px[c], py[c], px[d], py[d], px[a], py[a]) * side(px[c], py[c], px[d], py[d], px[b], py[b]) < 0;
     };
     // A link drawn through another node or its label reads almost as badly as a crossing: count it at 0.7.
     const through = (e: number, o: number) => {
       const a = ea[e], b = eb[e];
       if (a === o || b === o) return false;
-      const hw = bw[o], hh = bh[o], cx = px[o], cy = py[o] + bc[o], x = px[a], y = py[a], dx = px[b] - x, dy = py[b] - y;
-      if ((x < cx - hw && x + dx < cx - hw) || (x > cx + hw && x + dx > cx + hw) || (y < cy - hh && y + dy < cy - hh) || (y > cy + hh && y + dy > cy + hh)) return false; // wholly to one side: most links
+      const hw = bw[o], hh = bh[o], cx = px[o], cy = py[o] + bc[o];
+      if (hx[e] < cx - hw || lx[e] > cx + hw || hy[e] < cy - hh || ly[e] > cy + hh) return false; // wholly to one side: most links
+      const x = px[a], y = py[a], dx = px[b] - x, dy = py[b] - y;
       let t0 = 0, t1 = 1; // Liang–Barsky clip of the link against the box
       const clip = (p: number, q: number) => { if (p === 0) return q >= 0; const r = q / p; if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } return true; };
       return clip(-dx, x - (cx - hw)) && clip(dx, cx + hw - x) && clip(-dy, y - (cy - hh)) && clip(dy, cy + hh - y);
@@ -289,11 +308,11 @@ function crossings(es: { s: N; t: N }[]): number {
           const ok = fits(n, x, y);
           n.x = ox; n.y = oy;
           if (!ok) continue;
-          px[i] = x; py[i] = y;
+          px[i] = x; py[i] = y; for (const e of inc[i]) bound(e);
           const c = local(i, best - 0.3);
           if (c < best - 0.3) { best = c; bx = x; by = y; } // only for a real gain, not for shorter links alone
         }
-        px[i] = bx; py[i] = by; n.x = bx; n.y = by;
+        px[i] = bx; py[i] = by; n.x = bx; n.y = by; for (const e of inc[i]) bound(e);
         if (bx !== ox || by !== oy) moved = true;
       }
       if (!moved) break;
@@ -308,10 +327,9 @@ function crossings(es: { s: N; t: N }[]): number {
   }
   /** Keeps label boxes (node plus the label under it) from overlapping: pushes overlapping pairs apart along the shorter overlap. */
   function labelBoxes(aspect: number, scale: number) {
-    let ns: N[] = [];
+    let ns: N[] = [], bs: { w: number; h: number; cy: number }[] = []; // a node's box does not change while it moves
     const box = (n: N) => { const r = n.kind === 'fn' ? n.r * 1.3 : n.r, w = Math.max(2 * r, (n.lw ?? 0) * scale) + 10; return n.lw ? { w, h: 2 * r + 20 * scale, cy: 10 * scale } : { w: 2 * r + 10, h: 2 * r + 10, cy: 0 }; };
     const f = (alpha: number, direct = false) => {
-      const bs = ns.map(box);
       for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) {
         const a = ns[i], b = ns[j], A = bs[i], B = bs[j];
         if (!A.cy && !B.cy) continue; // two unlabelled nodes: the collide force handles them
@@ -323,14 +341,14 @@ function crossings(es: { s: N; t: N }[]): number {
         else { const m = oy * s * (dy < 0 ? -1 : 1); a[Y]! -= m / 2; b[Y]! += m / 2; }
       }
     };
-    f.initialize = (n: N[]) => { ns = n; };
+    f.initialize = (n: N[]) => { ns = n; bs = n.map(box); };
     f.box = box;
     /** Would node `n` at (x, y) keep its label box clear of every other node's? */
     f.fits = (n: N, x: number, y: number) => {
       const A = box(n);
-      for (const o of ns) {
+      for (let i = 0; i < ns.length; i++) {
+        const o = ns[i], B = bs[i];
         if (o === n) continue;
-        const B = box(o);
         if (!A.cy && !B.cy) { if (Math.hypot(o.x! - x, o.y! - y) < A.w / 2 + B.w / 2 - 6) return false; continue; }
         if ((A.w + B.w) / 2 - Math.abs(o.x! - x) > 0 && (A.h + B.h) / 2 - Math.abs(o.y! + B.cy - (y + A.cy)) > 0) return false;
       }
@@ -369,9 +387,13 @@ function crossings(es: { s: N; t: N }[]): number {
     for (const n of ns) { x0 = Math.min(x0, n.x!); y0 = Math.min(y0, n.y!); x1 = Math.max(x1, n.x!); y1 = Math.max(y1, n.y!); }
     return { x0, y0, x1, y1 };
   }
+  function pads(w: number, _h: number) {
+    const l = Math.min(110, Math.max(24, w * 0.08));
+    return { l, r: Math.max(l, (zoomBox.offsetWidth || 44) + 28), top: 40, bot: card.hidden ? 72 : 140 };
+  }
   function target(ns: N[], maxK: number) {
     // keep the nodes clear of the zoom buttons (top right) and of the card that appears at the bottom
-    const b = bounds(ns), padL = Math.min(110, Math.max(24, W * 0.08)), padR = Math.max(padL, (zoomBox.offsetWidth || 44) + 20), padTop = 40, padBot = card.hidden ? 50 : 140;
+    const b = bounds(ns), { l: padL, r: padR, top: padTop, bot: padBot } = pads(W, H);
     const kk = clampK(Math.min(maxK, (W - padL - padR) / Math.max(1, b.x1 - b.x0), (H - padTop - padBot) / Math.max(1, b.y1 - b.y0)));
     return { k: kk, tx: padL + (W - padL - padR) / 2 - kk * (b.x0 + b.x1) / 2, ty: padTop + (H - padTop - padBot) / 2 - kk * (b.y0 + b.y1) / 2 };
   }
@@ -449,8 +471,19 @@ function crossings(es: { s: N; t: N }[]): number {
       else { bx = x - w / 2; by = y + r * (n.kind === 'fn' ? 1.3 : 1) + 3; }
       if (bx + w < 0 || bx > W || by + h < 0 || by > H) continue;
       if (align === 'center') bx = Math.max(4, Math.min(W - w - 4, bx)); // keep a label near the edge whole by sliding it in
-      const box = [bx - 2, by - 1, bx + w + 2, by + h + 1];
-      if (placed.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
+      const boxAt = (X: number, Y: number) => [X - 2, Y - 1, X + w + 2, Y + h + 1];
+      const free = (b: number[]) => !placed.some((q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
+      let box = boxAt(bx, by);
+      if (!free(box)) { // taken: try above, right, then left, where that covers no other node and stays in the frame
+        if (n.kind === 'use') continue;
+        const rr = r * (n.kind === 'fn' ? 1.3 : 1);
+        const alt = ([[x - w / 2, y - rr - 3 - h], [x + rr + 5, y - h / 2], [x - rr - 5 - w, y - h / 2]] as const).find(([X, Y]) => {
+          const b = boxAt(X, Y);
+          return b[0] > 0 && b[2] < W && b[1] > 0 && b[3] < H && free(b) && !vis.some((o) => { if (o === n) return false; const ox = sx(o.x!), oy = sy(o.y!), q = rs(o); return ox + q > b[0] && ox - q < b[2] && oy + q > b[1] && oy - q < b[3]; });
+        });
+        if (!alt) continue;
+        [bx, by] = alt; box = boxAt(bx, by);
+      }
       placed.push(box);
       g.textAlign = align; g.textBaseline = 'top';
       const ax = align === 'center' ? bx + w / 2 : align === 'left' ? bx : bx + w;
@@ -545,6 +578,7 @@ function crossings(es: { s: N; t: N }[]): number {
   const areaOf = (n: N) => n.kind === 'app' ? lib.index.taxonomy.domains.find((d) => d.id === n.domain)?.title ?? '' : n.kind === 'use' ? n.field! : TYPE_LABEL[n.t!.type];
   function choose(id: string | null, fromUser = true) {
     focus = id ? byId.get(id) ?? null : null;
+    if (focus && !isVis(focus) && area) { area = ''; showArea(); relayout(); } // chosen from the search or a list: widen to every area
     if (focus && !isVis(focus)) { if (!focus.live) setPlanned(true); if (focus.kind === 'use') setUses(true); }
     near = new Set(); far = new Set();
     if (focus) {
@@ -602,6 +636,12 @@ function crossings(es: { s: N; t: N }[]): number {
   find.addEventListener('keydown', (e) => { if (e.key === 'Enter') doFind(); });
   function setUses(on: boolean) { showUses = on; root.querySelector('[data-t="uses"]')!.setAttribute('aria-pressed', String(on)); relayout(); }
   function setPlanned(on: boolean) { showPlanned = on; root.querySelector('[data-t="planned"]')!.setAttribute('aria-pressed', String(on)); relayout(); }
+  function showArea() { areaSel.value = area; setParam('area', area || null); }
+  areaSel.addEventListener('change', () => {
+    area = areaSel.value; showArea(); relayout();
+    const keep = focus && isVis(focus) ? focus.id : null;
+    choose(keep, !keep);
+  });
   function relayout() { layout(); if (W) { const t = target(vis, 2.2); setView(t.k, t.tx, t.ty); } dirty = true; kick(); }
   root.querySelectorAll<HTMLButtonElement>('[data-t]').forEach((b) => b.addEventListener('click', () => {
     const on = b.getAttribute('aria-pressed') !== 'true';

@@ -206,10 +206,9 @@ async function render(view: View, state: NavState) {
     if (stale()) return;
     title = 'Map of connections';
     const here = location.hash.split('?')[0];
-    cleanups.push(mountMap(main, lib, view.params.get('focus'), (id) => {
-      const p = new URLSearchParams(view.params);
-      if (id) p.set('focus', id); else p.delete('focus');
-      router.replaceQuery(p, here);
+    cleanups.push(mountMap(main, lib, view.params.get('focus'), view.params.get('area'), (key, v) => {
+      if (v) view.params.set(key, v); else view.params.delete(key);
+      router.replaceQuery(new URLSearchParams(view.params), here);
     }));
     main.querySelector('.mapwait')?.remove();
   } else if (view.kind === 'coverage') {

@@ -118,14 +118,14 @@ function circuitScene(st: { w0: number; Q: number }[], wp: number, R: number): s
       g += `<rect x="${x0 + 8}" y="${y - 7}" width="40" height="14" fill="none" stroke="var(--ink)" stroke-width="1.6"/><line x1="${x0}" x2="${x0 + 8}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1.6"/><line x1="${x0 + 48}" x2="${x0 + cw - 46}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1.6"/>`;
       // a follower buffers the RC, so the next stage does not load it
       const bx = x0 + cw - 46;
-      g += `<path d="M${bx},${y - 22} L${bx},${y + 22} L${bx + 34},${y} Z" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.6"/><text x="${bx + 3}" y="${y + 4}" fill="var(--ink)" font-size="11" font-family="var(--sans)">×1</text><line x1="${bx + 34}" x2="${x0 + cw}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1.6"/>` + txt(bx + 17, y + 40, 'buffer', 'middle', 'var(--mute)', 13);
+      g += `<path d="M${bx},${y - 22} L${bx},${y + 22} L${bx + 34},${y} Z" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.6"/><text x="${bx + 3}" y="${y + 4}" fill="var(--ink)" font-size="13" font-family="var(--sans)">×1</text><line x1="${bx + 34}" x2="${x0 + cw}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1.6"/>` + txt(bx + 17, y + 40, 'buffer', 'middle', 'var(--mute)', 13);
       g += `<line x1="${x0 + 66}" x2="${x0 + 66}" y1="${y}" y2="${y + 30}" stroke="var(--ink)" stroke-width="1.6"/><line x1="${x0 + 56}" x2="${x0 + 76}" y1="${y + 30}" y2="${y + 30}" stroke="var(--ink)" stroke-width="2"/><line x1="${x0 + 56}" x2="${x0 + 76}" y1="${y + 36}" y2="${y + 36}" stroke="var(--ink)" stroke-width="2"/><line x1="${x0 + 66}" x2="${x0 + 66}" y1="${y + 36}" y2="${y + 50}" stroke="var(--ink)" stroke-width="1.6"/>`;
       g += txt(x0 + 28, y - 14, 'R', 'middle', 'var(--ink)', 14) + txt(x0 + 66, y + 72, `C ${fmtC(C)}`, 'middle', 'var(--ink)', 15) + txt(x0 + 66, y + 90, `(${fmtC(nearestE24(C))})`, 'middle', 'var(--mute)', 14) + txt(x0 + 66, y + 108, `RC at ${sig(w0 / (2 * Math.PI), 3)} Hz`, 'middle', 'var(--mute)', 14);
     } else {
       const { Cf, Cg } = FL.sallenKey(w0, s.Q, R), ox = x0 + cw - 46;
       // two resistors, op-amp follower, feedback C over R2-to-output, ground C from the op-amp input
       g += `<line x1="${x0}" x2="${x0 + 6}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1.6"/><rect x="${x0 + 6}" y="${y - 6}" width="26" height="12" fill="none" stroke="var(--ink)" stroke-width="1.5"/><line x1="${x0 + 32}" x2="${x0 + 44}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1.6"/><rect x="${x0 + 44}" y="${y - 6}" width="26" height="12" fill="none" stroke="var(--ink)" stroke-width="1.5"/><line x1="${x0 + 70}" x2="${ox}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1.6"/>`;
-      g += `<path d="M${ox},${y - 22} L${ox},${y + 22} L${ox + 34},${y} Z" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.6"/><text x="${ox + 3}" y="${y + 4}" fill="var(--ink)" font-size="11" font-family="var(--sans)">×1</text><line x1="${ox + 34}" x2="${x0 + cw}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1.6"/>`;
+      g += `<path d="M${ox},${y - 22} L${ox},${y + 22} L${ox + 34},${y} Z" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.6"/><text x="${ox + 3}" y="${y + 4}" fill="var(--ink)" font-size="13" font-family="var(--sans)">×1</text><line x1="${ox + 34}" x2="${x0 + cw}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1.6"/>`;
       // feedback capacitor from the node between the resistors to the output
       g += `<line x1="${x0 + 38}" x2="${x0 + 38}" y1="${y}" y2="${y - 36}" stroke="var(--ink)" stroke-width="1.4"/><line x1="${x0 + 38}" x2="${x0 + 50}" y1="${y - 36}" y2="${y - 36}" stroke="var(--ink)" stroke-width="1.4"/><line x1="${x0 + 50}" x2="${x0 + 50}" y1="${y - 44}" y2="${y - 28}" stroke="var(--ink)" stroke-width="2"/><line x1="${x0 + 56}" x2="${x0 + 56}" y1="${y - 44}" y2="${y - 28}" stroke="var(--ink)" stroke-width="2"/><line x1="${x0 + 56}" x2="${ox + 40}" y1="${y - 36}" y2="${y - 36}" stroke="var(--ink)" stroke-width="1.4"/><line x1="${ox + 40}" x2="${ox + 40}" y1="${y - 36}" y2="${y}" stroke="var(--ink)" stroke-width="1.4"/>`;
       // ground capacitor at the + input
@@ -137,8 +137,8 @@ function circuitScene(st: { w0: number; Q: number }[], wp: number, R: number): s
   });
   g += txt(40 + n * cw + 4, y - 10, 'out', 'start', 'var(--ink)', 14);
   const vb = 40 + n * cw + 40;
-  // up to three stages fit any screen; more scroll sideways rather than shrink below legibility
-  return `<svg viewBox="0 0 ${vb} ${H}" style="display:block;width:max(100%, ${Math.round(vb * 0.62)}px);max-width:${vb * 1.3}px" role="img" aria-label="The filter as a cascade of Sallen–Key op-amp stages with capacitor values">${g}</svg>`;
+  // scrolls sideways rather than shrinking its labels below about 12 px
+  return `<svg viewBox="0 0 ${vb} ${H}" style="display:block;width:max(100%, ${Math.round(vb * 0.85)}px);max-width:${vb * 1.3}px" role="img" aria-label="The filter as a cascade of Sallen–Key op-amp stages with capacitor values">${g}</svg>`;
 }
 
 /** Elliptic stages as blocks: each a notch biquad (zeros on the jω axis need more than a Sallen–Key low-pass). */
@@ -154,7 +154,7 @@ function blockScene(st: { w0: number; Q: number; wz?: number }[], wp: number): s
   });
   g += txt(W - 26, y + 20, 'out', 'start', 'var(--ink)', 14);
   g += txt(8, H - 12, 'each notch puts a zero of gain in the stopband: the dips in the gain plot', 'start', 'var(--mute)', 13);
-  return `<svg viewBox="0 0 ${W} ${H}" style="display:block;width:max(100%, ${Math.round(W * 0.62)}px);max-width:${W * 1.3}px" role="img" aria-label="The elliptic filter as a cascade of notch biquad stages">${g}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="display:block;width:max(100%, ${Math.round(W * 0.85)}px);max-width:${W * 1.3}px" role="img" aria-label="The elliptic filter as a cascade of notch biquad stages">${g}</svg>`;
 }
 
 export const mountLowpass: MountFn = (el, _p, ctx) => {

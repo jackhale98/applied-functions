@@ -65,9 +65,9 @@ export const mountKaiserFilter: MountFn = (el, _p, ctx) => {
       const y = x.map((_, n) => { let acc = 0; for (let k = 0; k <= M && k <= n; k++) acc += d.h[k] * x[n - k]; return acc; });
       q('.scope').innerHTML = scopeScene(x.slice(M), y.slice(M), S.fs, `tone ${fmtHz(fw)}, interference ${fmtHz(fi)}`);
     }
-    const N = Math.min(4000, Math.max(800, 8 * M)), fs = Array.from({ length: N + 1 }, (_, i) => (nyq * i) / N);
+    const amp = K.amplitudeFast(d.h), N = Math.min(4000, Math.max(800, 8 * M)), fs = Array.from({ length: N + 1 }, (_, i) => (nyq * i) / N);
     fr.set({ xd: [0, nyq], yd: [floor, 5], xl: 'frequency (Hz)', yl: 'dB',
-      series: [{ pts: fs.map((f) => [f, Math.max(floor, 20 * Math.log10(Math.max(Math.abs(K.amplitude(d.h, (2 * Math.PI * f) / S.fs)), 1e-300)))] as [number, number]), cls: 's1' },
+      series: [{ pts: fs.map((f) => [f, Math.max(floor, 20 * Math.log10(Math.max(Math.abs(amp((2 * Math.PI * f) / S.fs)), 1e-300)))] as [number, number]), cls: 's1' },
         { pts: [[fst, -S.A], [nyq, -S.A]], cls: 'sr dash' }],
       vlines: [{ x: fp, cls: 'cross' }, { x: fst, cls: 'cross' }] });
     let peak = 0; for (const v of d.h) peak = Math.max(peak, Math.abs(v));

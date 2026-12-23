@@ -2,6 +2,7 @@
 # dlmf.nist.gov. The test suite fails if a page cites a number not listed here,
 # so every new citation needs a check before it can ship.
 # method: fetched the DLMF section page and compared the equation text.
+# All entries were compared again on 2026-12-23 with DLMF version 1.2.9.
 - { dlmf: "1.8.1", checked: 2026-12-13, note: "Fourier series" }
 - { dlmf: "1.8.2", checked: 2026-12-13, note: "Fourier coefficients a_n, b_n" }
 - { dlmf: "1.8.5", checked: 2026-12-13, note: "Parseval's formula" }
