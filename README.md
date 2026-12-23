@@ -94,7 +94,7 @@ Numerical validation (this build):
 - J<sub>ν</sub> is implemented for real 0 ≤ ν ≤ 11 and real x ≥ 0 only. Large order with moderate argument needs DLMF §10.20 uniform expansions.
 - Conduction models assume constant properties, a fixed surface temperature (infinite Biot number) and no generation.
 - The oscillator models assume linear springs and viscous damping (no friction, no saturation).
-- iPhone Safari is configured in Playwright but has not been run here (WebKit could not be installed in this environment). Offline use is tested in Chromium only.
+- iPhone Safari is covered by Playwright's WebKit engine, which CI runs on every push; it is not the same as a real iPhone, and local runs use Chromium unless WebKit is installed. Offline use is tested in Chromium only.
 - Dependencies are pinned to the previous major versions (Vite 6, TypeScript 5.8, Vitest 3, Zod 3); upgrading is a separate task.
 - Rust/WebAssembly has not been benchmarked. The TypeScript evaluators run at about 0.1–0.4 µs per call, which is adequate so far.
 
