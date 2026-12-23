@@ -7,6 +7,7 @@ What each version added. The newest is first.
 - An audit of the calculations, behaviour and visuals: foundation reactions, motor start-up, stiff servo steps, spares, early-time convection, Kirsch extremes and many edge cases corrected, each with a test
 - Links with out-of-range or unknown values open a working page
 - Controls keep working while a plot is pinned on a phone
+- Scrolling straight after touching a control is no longer undone
 - The map shows one problem area at a time, fills its frame on a phone, labels more topics and opens faster
 - Kaiser filters with thousands of taps update about six times faster
 - The Sun-synchronous year runs on without a jump, and a sensor placed on a coil's wire is explained

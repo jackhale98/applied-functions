@@ -1022,3 +1022,20 @@ test('offline: after one visit the home page, an unvisited topic and the map ope
   await page.goto('./#/map');
   await expect(page.locator('.maplist li').first()).toBeAttached();
 });
+
+test('scrolling right after touching a control is not undone', async ({ page }) => {
+  // The control in use is held still when the layout above it changes; a scroll by the reader in the same frame must win.
+  await page.goto('./#/t/cylinder-conduction');
+  await expect(page.locator('.widget-loading')).toHaveCount(0);
+  await page.waitForTimeout(300);
+  const [want, got] = await page.locator('.widget .ctl input').first().evaluate(async (c) => {
+    const y = Math.round(c.getBoundingClientRect().top + window.scrollY - 200);
+    window.scrollTo(0, y);
+    await new Promise((r) => setTimeout(r, 200));
+    c.dispatchEvent(new Event('change', { bubbles: true }));
+    window.scrollTo(0, y + 150);
+    await new Promise((r) => setTimeout(r, 200));
+    return [y + 150, window.scrollY];
+  });
+  expect(Math.abs(got - want)).toBeLessThanOrEqual(1);
+});

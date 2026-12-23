@@ -203,6 +203,7 @@ async function render(view: View, state: NavState) {
     // Working out the layout takes a second or so: show the page, saying so, before starting on it.
     main.querySelector('.mapstage')!.insertAdjacentHTML('beforeend', '<p class="mapwait" role="status">Arranging the map…</p>');
     await new Promise<void>((done) => { requestAnimationFrame(() => setTimeout(done)); setTimeout(done, 200); }); // frames stop in a hidden tab
+    await Promise.race([document.fonts?.ready, new Promise((done) => setTimeout(done, 800))]); // labels are measured in the page's font: arranging before it arrives means arranging twice
     if (stale()) return;
     title = 'Map of connections';
     const here = location.hash.split('?')[0];
