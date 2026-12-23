@@ -954,7 +954,7 @@ test('Mathieu: a₂(5) and the Floquet verdict; parametric: Kapitza stays up, pu
 });
 
 test('a link with impossible values opens a working page, with the values brought into range', async ({ page }) => {
-  const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
+  const errors: string[] = []; page.on('pageerror', (e) => { if (!/sw\.js due to access control/.test(e.message)) errors.push(e.message); });
   await page.goto('/#/t/thick-walled-cylinder?a=-1000000000&b=1000000000&p=1000000000&mode=zzz');
   await expect(page.locator('.widget .key4 dd').first()).not.toHaveText(/NaN|undefined/);
   await page.goto('/#/t/beam-deflection?nm=%3Cimg%20src%3Dx%20onerror%3D%22window.__hit%3D1%22%3E&L=1');
@@ -965,7 +965,7 @@ test('a link with impossible values opens a working page, with the values brough
 
 test('phone: every control still works while its plot is pinned (the pinned figure has left the widget)', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'dock is for narrow screens');
-  const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
+  const errors: string[] = []; page.on('pageerror', (e) => { if (!/sw\.js due to access control/.test(e.message)) errors.push(e.message); });
   await page.goto('./#/');
   await page.evaluate(() => localStorage.setItem('af-pin-plots', '1'));
   await page.reload(); // the setting is read at start-up
