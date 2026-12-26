@@ -103,10 +103,16 @@ function sidebar(view: View) {
 }
 
 /**
- * Download a part of the app, trying again once. It gets past a brief loss of connection, and past Safari, which after a
- * failed download answers the first request following a reload from memory: failed again, without asking the server.
+ * Download a part of the app, trying again up to three times over two seconds. It gets past a brief loss of connection, and
+ * past Safari, which after a failed download answers the next request for each file from memory: failed again, without asking
+ * the server, even after a reload. A part is several files that load one another, so one more attempt may not be enough.
  */
-const twice = <T>(load: () => Promise<T>): Promise<T> => load().catch(() => new Promise((r) => setTimeout(r, 400)).then(load));
+async function insist<T>(load: () => Promise<T>): Promise<T> {
+  for (const wait of [300, 600, 1200]) {
+    try { return await load(); } catch { await new Promise((r) => setTimeout(r, wait)); }
+  }
+  return load();
+}
 
 /* ---------- widgets ---------- */
 async function mountWidgets(root: HTMLElement, params: ParamStore) {
@@ -114,7 +120,7 @@ async function mountWidgets(root: HTMLElement, params: ParamStore) {
   await Promise.all(els.map(async (el) => {
     const name = el.dataset.widget as WidgetName;
     try {
-      const mount = await twice(WIDGETS[name]);
+      const mount = await insist(WIDGETS[name]);
       el.innerHTML = '';
       const props = JSON.parse(el.dataset.props ?? '{}');
       const c = mount(el, props, { params, go: navigate });
@@ -204,7 +210,7 @@ async function render(view: View, state: NavState) {
     title = 'Mathematics library';
   } else if (view.kind === 'map') {
     let mod: typeof import('./map');
-    try { mod = await twice(() => import('./map')); } catch (e) { if (stale()) return; main.innerHTML = notFound(`Could not load the map (${esc((e as Error).message)}). Check your connection, then reload the page.`); return; }
+    try { mod = await insist(() => import('./map')); } catch (e) { if (stale()) return; main.innerHTML = notFound(`Could not load the map (${esc((e as Error).message)}). Check your connection, then reload the page.`); return; }
     if (stale()) return;
     const { mapShell, mountMap } = mod;
     main.innerHTML = mapShell(lib);

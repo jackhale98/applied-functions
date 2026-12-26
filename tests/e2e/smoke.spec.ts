@@ -1098,14 +1098,17 @@ test('no page slides sideways on narrow phones, also with the largest text', asy
 // One test each: after the first visit the service worker has every file, and blocking the network has no effect.
 for (const [what, path, message, works] of [['the map', 'map', 'Could not load the map', '.maplist li'], ['a figure', 't/lambert-w', 'This interactive figure failed to load', '.widget svg']] as const) {
   test(`a failed download: ${what} says so, and one reload is enough once the connection is back`, async ({ page }) => {
-    // Safari's engine remembers a failed script through the first reload, so the app has to ask twice.
-    const code = /\/assets\/(?!index-)[^/]*\.js/;
+    // Safari's engine remembers a failed script through the first reload, so the app has to ask again.
+    const code = /\/assets\/(?!index-)[^/]*\.js/, asked: string[] = [];
+    page.on('request', (r) => { if (code.test(r.url())) asked.push(r.url().split('/').at(-1)!); });
     await page.route(code, (r) => r.abort());
     await page.goto(`./#/${path}`);
     await expect(page.locator('main')).toContainText(message);
     await page.unroute(code);
+    asked.length = 0;
     await page.reload();
-    await expect(page.locator(works).first()).toBeAttached();
+    const back = await page.locator(works).first().waitFor({ state: 'attached', timeout: 8000 }).then(() => true, () => false);
+    expect(back, `not back after the reload; it asked for: ${asked.join(', ')}`).toBe(true);
     await expect(page.locator('main')).not.toContainText(message);
   });
 }
