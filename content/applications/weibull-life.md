@@ -63,3 +63,10 @@ which is evaluated with `log1p` and `expm1`, so nothing cancels. The direct form
 <li><b>Fitted parameters are uncertain</b>β and η come from test data with confidence intervals. With a handful of failures, B10 can be uncertain by a large factor</li>
 <li><b>Same conditions as the test</b>load, temperature and lubrication change η, and often β</li>
 </ul>
+
+## Related {#related}
+
+<ul class="keyline">
+<li><b>[[small-sample-confidence|Confidence from small samples]]</b>how far to trust a mean or a failure rate from a few tests</li>
+<li><b>[[reliability-demonstration|Reliability demonstration]]</b>how many parts to test, and for how long, to prove a life</li>
+</ul>

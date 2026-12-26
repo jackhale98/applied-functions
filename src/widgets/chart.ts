@@ -87,6 +87,11 @@ export function rampAt(C: Colours, h: number): number[] {
   const i = Math.min(3, Math.floor(h)), f = h - i, a = C.ramp[i], b = C.ramp[i + 1];
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
 }
+/** For signed quantities: background at 0, blue below, red above. v from −1 to 1. */
+export function divergeAt(C: Colours, v: number): number[] {
+  const t = Math.min(1, Math.abs(v)), b = v < 0 ? C.blue : C.red;
+  return [0, 1, 2].map((i) => C.bg[i] + (b[i] - C.bg[i]) * t);
+}
 /** Calls fn now and whenever the theme changes. Returns an unsubscribe function. */
 export function onTheme(fn: () => void): () => void {
   const mo = new MutationObserver(fn);

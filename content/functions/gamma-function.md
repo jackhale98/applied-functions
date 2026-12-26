@@ -78,4 +78,5 @@ The [[weibull-life|Weibull page]] needs one more trick. The difference $\ln\Gamm
 <li><b>[[weibull-life|Weibull life and reliability]]</b>mean, spread and B10 life</li>
 <li><b>[[bessel-j|Bessel J]]</b>the power series</li>
 <li><b>[[exponential-function|Exponential function]]</b>the integral that defines Γ</li>
+<li><b>[[bernoulli-numbers|Bernoulli numbers]]</b>the coefficients of Stirling's series</li>
 </ul>

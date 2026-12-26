@@ -4,7 +4,7 @@ domains:
   - id: thermal
     title: Thermal
     summary: Heating, cooling and temperature limits in parts, motors and electronics.
-    groups: [Transient conduction, Steady conduction, Fins and heat sinks, Electronics and motor heating]
+    groups: [Transient conduction, Steady conduction, Fins and heat sinks, Convection and radiation, Electronics and motor heating]
   - id: structures
     title: Stress and deformation
     summary: Deflection, stress and failure of beams, shafts, vessels and contacts.
@@ -16,7 +16,7 @@ domains:
   - id: electrical
     title: Circuits and electromagnetics
     summary: Transients, frequency response, conductors, magnetic fields and actuators.
-    groups: [Circuit transients, Conductors and magnetic fields, Motors and actuators, Electronics]
+    groups: [Circuit transients, Conductors and magnetic fields, Antennas, Motors and actuators, Electronics]
   - id: control
     title: Control and signals
     summary: System response, frequency analysis, filtering, sampling and estimation.
@@ -27,8 +27,8 @@ domains:
     groups: [Pipe flow, Hydraulic lines and actuators, Groundwater]
   - id: waves
     title: Light, waves and quantum
-    summary: Light, sound and matter waves — rainbows and shadows, loudspeakers and sonar, and particles confined by a steady force.
-    groups: [Optics, Acoustics, Quantum confinement]
+    summary: Light, sound, water and matter waves — rainbows, shadows and laser beams, loudspeakers, ship wakes, and particles confined by a steady force.
+    groups: [Optics, Acoustics, Water waves, Quantum confinement]
   - id: reliability
     title: Reliability and testing
     summary: How long parts last, how to prove it with a test, and how many spares to keep.

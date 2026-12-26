@@ -78,5 +78,6 @@ Implemented for real $x > 0$. Source: `src/numerics/expint.ts`.
 <ul class="keyline">
 <li><b>[[error-function|Error function]]</b>below a plane surface, erfc follows a step in surface temperature and ierfc a constant heat flux; E₁ plays that role around a heated line</li>
 <li><b>[[gamma-function|Gamma function]]</b>E₁(x) is the incomplete gamma function Γ(0, x)</li>
+<li><b>[[sine-cosine-integrals|Sine and cosine integrals]]</b>E₁ of an imaginary argument</li>
 <li><b>[[lambert-w|Lambert W]]</b>another function defined by an equation with e<sup>x</sup> in it, with its own applications</li>
 </ul>

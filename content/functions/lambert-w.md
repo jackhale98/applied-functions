@@ -52,7 +52,7 @@ directly, so $e^z$ is never formed.
 <ul class="keyline">
 <li><b>[[colebrook-friction|Pipe friction]]</b>Colebrook's equation 1/√f = −2 log₁₀(ε/3.7D + 2.51/(Re√f)) has f on both sides; ω gives f in one step, with no overflow even for rough pipes at high Reynolds number</li>
 <li><b>[[diode-resistor|A diode with a series resistor]]</b>the current sets the resistor's drop, which sets the diode's exponential, which sets the current: I = (nV<sub>T</sub>/R) ω(z) − I<sub>s</sub></li>
-<li><b>Wien's displacement law</b>the peak of black-body radiation per unit wavelength solves x = 5(1 − e<sup>−x</sup>), so x = 5 + W₀(−5e<sup>−5</sup>) = 4.965114…, and λ<sub>max</sub>T = hc/(k<sub>B</sub>x) = 2.8978 × 10⁻³ m·K</li>
+<li><b>[[thermal-radiation-bands|Wien's displacement law]]</b>the peak of black-body radiation per unit wavelength solves x = 5(1 − e<sup>−x</sup>), so x = 5 + W₀(−5e<sup>−5</sup>) = 4.965114…, and λ<sub>max</sub>T = hc/(k<sub>B</sub>x) = 2.8978 × 10⁻³ m·K</li>
 </ul>
 
 ## How it is computed here {#computing}

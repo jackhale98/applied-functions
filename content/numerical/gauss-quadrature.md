@@ -54,5 +54,6 @@ Tricomi's estimate $x_k \approx (1 - \tfrac{1}{8n^2} + \tfrac{1}{8n^3})\cos\frac
 <ul class="keyline">
 <li><b>When it shines</b>smooth integrands on a finite interval; polynomial integrands, where it is exact</li>
 <li><b>When to split first</b>kinks, jumps or steep layers inside the interval: put a breakpoint there</li>
+<li><b>Periodic integrands</b>over a whole period the plain [[trapezoid-rule|trapezoid rule]] does as well with evenly spaced samples</li>
 <li><b>Other weights</b>for endpoint singularities or infinite ranges, Gauss rules for other weight functions (Jacobi, Laguerre, Hermite; DLMF §3.5(v)) build the singular factor into the rule</li>
 </ul>

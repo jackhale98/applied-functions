@@ -79,4 +79,5 @@ The reactance peaks at $X_1 = 0.693$ near $ka = 1.32$, between the two regimes.
 <li><b>[[struve-functions|Struve functions]]</b>the reactance, and how to compute H₁ without cancellation</li>
 <li><b>[[bessel-j|Bessel functions J]]</b>the resistance and the beam pattern</li>
 <li><b>[[knife-edge-diffraction|Knife-edge diffraction]]</b>the same wave physics at an edge instead of an aperture</li>
+<li><b>[[dipole-antenna|Dipole antenna]]</b>the radio counterpart: a feed impedance with a resistance that radiates and a reactance that does not</li>
 </ul>

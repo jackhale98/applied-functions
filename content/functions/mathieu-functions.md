@@ -85,3 +85,9 @@ They are the angular solutions for waves in elliptic geometry (an elliptic membr
 - **Characteristic values:** integer order up to 8 on the chart and in the tests; real q (tested from −5 to 100, checked independently to 1000).
 - **Functions:** real z and |q| up to about 300 (tested to 100). Beyond that the sign rule, which reads exponentially small values at z = 0, starts to fail.
 - **The Floquet test:** real a and q. It is good to about 10⁻¹² at the test points (a ≤ 25) and about 10⁻¹⁰ at large a or q, so a point within that of a boundary can be misjudged. The number of steps grows with $\sqrt{|a| + 2|q|}$.
+
+## Related {#related}
+
+<ul class="keyline">
+<li><b>[[spheroidal-wave-functions|Spheroidal wave functions]]</b>the matching functions for ellipsoids of revolution, computed from the same kind of three-term relation</li>
+</ul>

@@ -80,4 +80,5 @@ Source: `src/numerics/incgamma.ts`.
 <li><b>[[gamma-function|Gamma function]]</b>the complete integral, P + Q's normalising factor</li>
 <li><b>[[error-function|Error function]]</b>the a = ½ case</li>
 <li><b>[[exponential-integral|Exponential integral]]</b>the a = 0 case of Γ(a, x)</li>
+<li><b>[[incomplete-beta|Incomplete beta function]]</b>its partner in statistics: Student's t, F and binomial probabilities</li>
 </ul>

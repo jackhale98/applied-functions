@@ -63,3 +63,10 @@ With $\theta = (T - T_s)/(T_i - T_s)$, $\xi = x/L$ and $\mathrm{Fo} = \alpha t/L
 <li><b>Faces held at T<sub>s</sub></b>an infinite Biot number hL/k. At Bi = 10 the true decay rate is still 17 % slower and at Bi = 100 about 2 %, so use this only for Bi ≳ 50–100; otherwise see [[convective-cooling-biot|convective cooling]]</li>
 <li><b>No generation</b>uniform start, no phase change</li>
 </ul>
+
+## Related {#related}
+
+<ul class="keyline">
+<li><b>[[laser-flash|Laser flash]]</b>the same sum with insulated faces, used backwards: heat one face, time the other, and read off the diffusivity</li>
+<li><b>[[theta-functions|Theta functions]]</b>the closed form of the sum, and the fast way to compute it at short times</li>
+</ul>

@@ -33,6 +33,8 @@ a_n = \frac{1}{\pi}\int_{-\pi}^{\pi} f(x)\cos nx\,dx, \qquad b_n = \frac{1}{\pi}
 
 <p class="takeaway">At a jump the series lands on the midpoint (<a href="dlmf:1.8.11">DLMF 1.8.11</a>). Next to it, partial sums overshoot by about 9 % of the jump, and more terms only make the overshoot narrower (<a href="https://dlmf.nist.gov/6.16" data-dlmf="6.16.2">DLMF §6.16</a>).</p>
 
+The shape of that overshoot is a [[sine-cosine-integrals|sine integral]]. The same ripple in a spectrum is why an FFT needs a [[spectrum-windows|window]].
+
 <details class="maths"><summary>More: half-range series, energy, decay of coefficients</summary>
 
 - **Half-range series.** On $[0, L]$, boundary conditions choose cosines or sines. The [[plane-wall-conduction|plane wall]], insulated at the centre and held at the surface, needs $\cos\big((2n-1)\pi x/2L\big)$: quarter-wave cosines, the odd harmonics of a period-$4L$ extension.

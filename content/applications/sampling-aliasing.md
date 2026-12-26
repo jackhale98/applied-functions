@@ -63,4 +63,5 @@ A five-spoke wheel at 4.6 rev/s passes 23 spokes a second; at 24 frames a second
 <ul class="keyline">
 <li><b>[[lowpass-filters|Low-pass filters]]</b>the anti-aliasing filter that keeps folded noise out</li>
 <li><b>[[fourier-series|Fourier series]]</b>the harmonics that fold</li>
+<li><b>[[spectrum-windows|Spectrum windows]]</b>the other thing that goes wrong with an FFT: strong tones leaking over weak ones</li>
 </ul>

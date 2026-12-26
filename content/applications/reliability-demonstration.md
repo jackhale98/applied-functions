@@ -104,4 +104,5 @@ For a remote station with 12 controllers, about one failure is expected per 6-mo
 <ul class="keyline">
 <li><b>[[incomplete-gamma|Incomplete gamma functions]]</b>the chi-squared and Poisson probabilities computed here</li>
 <li><b>[[weibull-life|Weibull life]]</b>the life distribution whose shape the Weibayes plan assumes</li>
+<li><b>[[small-sample-confidence|Small-sample confidence]]</b>the same question when you count parts that pass or fail, not hours</li>
 </ul>

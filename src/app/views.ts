@@ -24,7 +24,7 @@ export function topicItem(lib: Library, t: IndexEntry, showArea = false): string
 
 /* ---------------- home ---------------- */
 /** Most recently added pages, newest first (kept by hand when pages ship). */
-const RECENT = ['parametric-resonance', 'mathieu-functions', 'piston-radiation', 'struve-functions', 'shaft-critical-speed', 'hole-stress-concentration', 'thick-walled-cylinder', 'bode-plot'];
+const RECENT = ['ship-wake', 'spectrum-windows', 'laser-beam', 'dipole-antenna', 'laminar-pipe-heat-transfer', 'small-sample-confidence', 'thermal-radiation-bands', 'laser-flash'];
 const REPO = 'https://github.com/jackhale98/applied-functions';
 
 export function homeView(lib: Library): string {

@@ -77,4 +77,5 @@ Implemented for real $-1 \le x \le 1$ and integer $n \ge 0$. Source: `src/numeri
 <li><b>[[gauss-quadrature|Gaussian quadrature]]</b>the zeros and their weights, and why they beat equally spaced points</li>
 <li><b>[[spherical-bessel|Spherical Bessel jₙ]]</b>the radial partner of Pₙ(cos θ) for waves in and around a sphere</li>
 <li><b>[[fourier-series|Fourier series]]</b>the same idea of orthogonal expansion, with sines and cosines on a period</li>
+<li><b>[[spheroidal-wave-functions|Spheroidal wave functions]]</b>what Pₙ turns into when the sphere is stretched, and the best windows for a spectrum</li>
 </ul>

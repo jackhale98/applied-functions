@@ -64,4 +64,5 @@ The more common published form, $x = c\,W\!\left(e^{b/ac}/ac\right) - b/a$, is t
 <li><b>Colebrook is a fit</b>it was built for commercial pipes and is within the scatter of the data it summarises, not an exact law. Its exact solution is exact only to Colebrook</li>
 <li><b>Roughness is a single number</b>the values are for new, clean pipe; corrosion and scale can raise ε many times over the life of a system</li>
 <li><b>The transition zone</b>between Re 2300 and 4000 no formula is reliable; the widget plots Colebrook there only to join the curves</li>
+<li><b>Laminar flow</b>below Re 2300 friction is simple but heat transfer is not: see [[laminar-pipe-heat-transfer|laminar pipe heat transfer]]</li>
 </ul>

@@ -57,6 +57,7 @@ For large $k$ the $k$-th zero is close to $-[\tfrac38\pi(4k - 1)]^{2/3}$ ([DLMF 
 <li><b>[[rainbow|The rainbow]]</b>light just inside the geometric rainbow angle follows Ai²: the bright bow, then fainter supernumerary arcs, set by the size of the drops</li>
 <li><b>[[quantum-linear-well|Particle in a linear well]]</b>neutrons bouncing on a mirror in Earth's gravity and electrons pressed against a transistor's gate oxide: the energy levels are the zeros of Ai</li>
 <li><b>[[self-buckling-column|Column under its own weight]]</b>the compression grows linearly down a standing pole, so its buckling equation is Airy's; Greenhill's critical height comes from √3 Ai + Bi = 0</li>
+<li><b>[[ship-wake|A ship's wake]]</b>the crests along the edge of the 19.47° wedge, where two families of waves merge</li>
 </ul>
 
 ## How it is computed here {#computing}
@@ -88,4 +89,5 @@ Implemented for real $-2800 \le x$ (up to $x \approx 104$ before $\mathrm{Ai}$ u
 <li><b>[[bessel-j|Bessel J]]</b>on the oscillating side Ai and Bi are Bessel functions of order ±1/3 in the variable ζ = ⅔|x|<sup>3/2</sup></li>
 <li><b>[[modified-bessel|Modified Bessel]]</b>on the decaying side, Ai is π⁻¹√(x/3) K<sub>1/3</sub>(ζ)</li>
 <li><b>[[fresnel-integrals|Fresnel integrals]]</b>the integral of a wave with a quadratic phase (diffraction at an edge); Airy's has a cubic phase (a caustic)</li>
+<li><b>[[pearcey-integral|Pearcey's integral]]</b>the next in the family: three rays merging at a cusp instead of two along an edge</li>
 </ul>

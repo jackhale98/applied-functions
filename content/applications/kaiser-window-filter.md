@@ -71,3 +71,10 @@ Two examples:
 <li><b>Exact arithmetic for the taps</b>fixed-point coefficients add their own noise floor, roughly 6 dB per bit, which can limit the stop band</li>
 <li><b>Delay</b>a linear-phase filter delays everything by M/2 samples, which matters inside a control loop</li>
 </ul>
+
+## Related {#related}
+
+<ul class="keyline">
+<li><b>[[spectrum-windows|Windows for spectra]]</b>the same window used to analyse a signal instead of filtering it, beside the Hann, flat-top and others</li>
+<li><b>[[spheroidal-wave-functions|Spheroidal wave functions]]</b>the exact answer that Kaiser’s I₀ formula approximates</li>
+</ul>

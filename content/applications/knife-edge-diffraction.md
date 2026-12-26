@@ -85,4 +85,5 @@ For a plane wave and a screen at distance $z$, a point $x$ from the geometric sh
 <ul class="keyline">
 <li><b>[[fresnel-integrals|Fresnel integrals]]</b>C, S and the auxiliary functions f, g</li>
 <li><b>[[clothoid-paths|Clothoid paths]]</b>the same integrals drawing road and robot curves</li>
+<li><b>[[laser-beam|Laser beams]]</b>diffraction of a beam with a smooth edge, which keeps its shape</li>
 </ul>

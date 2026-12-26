@@ -67,3 +67,9 @@ At 1 MV/cm the gaps between levels (120–130 meV) are several times the thermal
 <li><b>Effective mass</b>a single parabolic band with mass m<sub>z</sub> across the interface; non-parabolicity and valley splitting are left out</li>
 <li><b>No penetration into the oxide</b>the oxide barrier is about 3 eV high, so the wavefunction leaks into it slightly; the ideal floor ignores this</li>
 </ul>
+
+## Related {#related}
+
+<ul class="keyline">
+<li><b>[[hermite-polynomials|Hermite polynomials]]</b>the states of the other textbook well, a spring instead of a constant force</li>
+</ul>

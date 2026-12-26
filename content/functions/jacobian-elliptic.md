@@ -72,5 +72,6 @@ Source: `src/numerics/jacobi.ts`.
 
 <ul class="keyline">
 <li><b>[[elliptic-integrals|Elliptic integrals]]</b>K is the quarter period; F is the inverse of am</li>
+<li><b>[[theta-functions|Theta functions]]</b>sn, cn and dn are ratios of them</li>
 <li><b>[[hyperbolic-functions|Hyperbolic functions]]</b>the k → 1 limit</li>
 </ul>

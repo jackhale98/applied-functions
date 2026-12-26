@@ -18,12 +18,19 @@ import { knifeEdgeLoss } from '../numerics/diffraction';
 import { struveH, pistonImpedance } from '../numerics/struve';
 import { mathieuA, mathieuB } from '../numerics/mathieu';
 import { bucklingMode, GREENHILL_Q } from '../numerics/heavyColumn';
+import { theta } from '../numerics/theta';
+import { zeta } from '../numerics/polylog';
+import { ibeta } from '../numerics/incbeta';
+import { kummerM } from '../numerics/kummer';
+import { Ci, Si } from '../numerics/sici';
+import { hermitePsi } from '../numerics/hermite';
 
 export const GLYPHS = [
   'cos', 'j0', 'sinc', 'exp-decay', 'exp-rise', 'cosh', 'damped', 'erfc', 'deflection', 'beam-mode', 'log', 'inv-square', 'kirsch',
   'pendulum', 'contact', 'bode', 'step2', 'square', 'gauss', 'linear', 'skin', 'loop-field', 'sampled', 'gamma', 'spread',
   'lambert-w', 'expint', 'friction', 'diode', 'drawdown', 'line-source', 'airy', 'rainbow', 'heavy-column', 'airy-well', 'legendre', 'orbit', 'chebyshev', 'lowpass', 'incgamma', 'oc-curve', 'jacobi-sn', 'knife-edge', 'struve', 'piston', 'mathieu', 'parametric',
   'modes', 'orthogonal', 'envelope', 'quadrature', 'root', 'staircase', 'membrane', 'modified-bessel', 'helix', 'resonance', 'kelvin', 'torque-speed', 'spec-box', 'ellip-ke', 'womersley', 'cornu', 'curvature-ramp',
+  'theta', 'flash-rise', 'zeta', 'planck', 'ibeta', 't-interval', 'kummer', 'graetz', 'sici', 'dipole', 'hermite', 'laser-beam', 'bernoulli', 'trapezoid', 'prolate', 'spectrum', 'pearcey', 'wake',
 ] as const;
 export type Glyph = (typeof GLYPHS)[number];
 
@@ -126,6 +133,24 @@ function series(g: Glyph): { s: Pts[]; zero: boolean; dots?: Pts } {
     case 'cornu': return { s: [cornuLite(3.2, 320).map(([c, sv]) => [0.5 + 0.375 * c, sv / 0.75] as [number, number])], zero: false };
     // curvature along a turn: ramp–arc–ramp with transitions, and the step of a plain arc
     case 'curvature-ramp': return { s: [[[0, 0], [0.2, 0], [0.4, 0.85], [0.6, 0.85], [0.8, 0], [1, 0]], [[0, 0], [0.3, 0], [0.3, 0.85], [0.7, 0.85], [0.7, 0], [1, 0]]], zero: false };
+    case 'theta': return { s: [0.12, 0.35, 0.9].map((q) => span(70, (x) => 0.45 * theta(3, Math.PI * (2 * x - 1), q) - 0.55)), zero: false };
+    case 'flash-rise': return { s: [span(80, (x) => 1.6 * theta(4, 0, Math.PI * Math.max(x * 0.6, 1e-4)) - 0.8), span(80, (x) => 1.6 * theta(4, 0, Math.PI * Math.max(x * 0.6, 1e-4)) * Math.exp(-0.9 * x) - 0.8)], zero: false };
+    case 'zeta': return { s: [span(60, (x) => Math.max(-1, zeta(-5 + 10 * x) / 6), 0, 0.584), span(60, (x) => Math.min(1, zeta(-5 + 10 * x) / 6), 0.616, 1)], zero: true };
+    case 'planck': { const B = (l: number, T: number) => 1 / (l ** 5 * Math.expm1(1 / (l * T))); return { s: [1, 0.85, 0.7].map((T) => span(80, (x) => (0.95 * B(Math.max(x, 0.02), T)) / B(0.2014, 1))), zero: true }; }
+    case 'ibeta': return { s: ([[1, 4], [4, 4], [6, 1.4]] as const).map(([a, b]) => span(70, (x) => 1.7 * ibeta(a, b, x) - 0.85)), zero: false };
+    case 't-interval': return { s: ([[0.75, 0.46], [0.25, 0.26], [-0.25, 0.15], [-0.75, 0.08]] as const).map(([y, w]) => [[0.5 - w, y], [0.5 + w, y]] as Pts), zero: false, dots: [0.75, 0.25, -0.25, -0.75].map((y) => [0.5, y]) };
+    case 'kummer': return { s: [-0.6, -2.4, -4.2].map((a) => span(80, (x) => 0.95 * Math.exp(-7 * x) * kummerM(a, 1, 14 * x))), zero: true };
+    case 'graetz': return { s: [40, 8, 2.2].map((p) => span(60, (x) => 0.9 * (1 - Math.abs(2 * x - 1) ** p))).concat([[[0, 0], [1, 0]]]), zero: false };
+    case 'sici': return { s: [span(110, (x) => 0.5 * Si(20 * x)), span(110, (x) => Math.max(-1, 0.5 * Ci(20 * Math.max(x, 0.004))))], zero: true };
+    case 'dipole': return { s: [Array.from({ length: 121 }, (_, i) => { const t = (i / 120) * 2 * Math.PI, st = Math.sin(t), r = Math.abs(st) < 1e-6 ? 0 : (Math.cos((Math.PI / 2) * Math.cos(t)) / st) ** 2; return [0.5 + 0.48 * r * st, 0.95 * r * Math.cos(t) * 0.96] as [number, number]; }), [[0.5, -0.9], [0.5, 0.9]]], zero: false };
+    case 'hermite': return { s: [span(60, (x) => hermitePsi(0, 10 * x - 5)), span(100, (x) => hermitePsi(4, 10 * x - 5) * 1.3)], zero: true };
+    case 'laser-beam': return { s: [1, 0.6, -0.6, -1].map((k) => span(60, (x) => k * 0.2 * Math.sqrt(1 + (6 * (x - 0.3)) ** 2))), zero: true };
+    case 'bernoulli': return { s: [span(60, (x) => 5 * (x * x - x + 1 / 6)), span(60, (x) => 17 * (x ** 3 - 1.5 * x * x + 0.5 * x))], zero: true };
+    case 'trapezoid': { const f = (x: number) => 0.9 * Math.sin(Math.PI * (0.06 + 0.88 * x)) * (1 - 0.35 * x); return { s: [span(60, f), span(4, f), ...[0.25, 0.5, 0.75].map((x) => [[x, 0], [x, f(x)]] as Pts)], zero: true }; }
+    case 'prolate': return { s: [[0.95, 1.5], [0.95, 5]].map(([h, k]) => span(60, (x) => h * Math.exp(-k * (2 * x - 1) ** 2) * (1 - (2 * x - 1) ** 2 * Math.exp(-k / 2)))).concat([span(60, (x) => { const u = 2 * x - 1; return 2.9 * u * Math.exp(-5 * u * u); })]), zero: true };
+    case 'spectrum': { const db = (b: number, a: number, w: number) => a - w * b * b, y = (v: number) => Math.max(-0.85, v); return { s: [span(160, (x) => y(Math.max(db(x - 0.35, 0.95, 900), db(x - 0.72, 0.05, 900)))), span(160, (x) => y(0.95 - 0.62 * Math.log10(1 + (60 * (x - 0.35)) ** 2) / 2.2 - 0.25))], zero: false }; }
+    case 'pearcey': return { s: [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((t) => [0, 1].map((x) => [x, (-4 * t ** 3 - 2 * (1 - 5 * x) * t) / 5.2] as [number, number])), zero: false };
+    case 'wake': return { s: [0.4, 0.65, 0.9].map((n) => Array.from({ length: 81 }, (_, i) => { const t = ((i - 40) / 80) * Math.PI; return [(n * (5 * Math.cos(t) - Math.cos(3 * t))) / 4, 2.2 * n * (Math.sin(t) + Math.sin(3 * t)) / 4] as [number, number]; })), zero: false };
     case 'helix': return { s: [span(160, (x) => Math.sin(12 * Math.PI * x) * 0.8), span(160, (x) => Math.sin(12 * Math.PI * x + Math.PI) * 0.8)], zero: false };
   }
 }

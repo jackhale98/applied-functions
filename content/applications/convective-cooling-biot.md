@@ -76,3 +76,10 @@ As Bi grows, each root slides to the right end of its bracket, which is the fixe
 <li><b>No radiation, no boiling</b>both make h depend on temperature. In a real water quench boiling dominates the early cooling, so the water-quench preset is a rough constant-h estimate</li>
 <li><b>Uniform start, steady fluid</b>the body starts at one temperature and the fluid temperature and h stay constant</li>
 </ul>
+
+## Related {#related}
+
+<ul class="keyline">
+<li><b>[[laminar-pipe-heat-transfer|Laminar pipe heat transfer]]</b>where h comes from when the fluid runs in a tube</li>
+<li><b>[[thermal-radiation-bands|Thermal radiation in a band]]</b>the heat that leaves by radiation, and how a camera reads it</li>
+</ul>

@@ -184,7 +184,7 @@
 - { dlmf: "18.9.1", checked: 2026-12-14, note: "three-term recurrence p_{n+1} = (A_n x + B_n)p_n - C_n p_{n-1}; Legendre A_n = (2n+1)/(n+1), C_n = n/(n+1) (Table 18.9.1)" }
 - { dlmf: "18.5.5", checked: 2026-12-14, note: "Rodrigues formula; Legendre row of Table 18.5.1" }
 - { dlmf: "18.12.11", checked: 2026-12-14, note: "1/sqrt(1 - 2xz + z^2) = sum P_n(x) z^n, |z| < 1" }
-- { dlmf: "18.3", checked: 2026-12-14, note: "§18.3 Table 18.3.1: Legendre on (-1,1), w = 1, h_n = 2/(2n+1)" }
+- { dlmf: "18.3", checked: 2026-12-14, note: "§18.3 Table 18.3.1: Legendre on (-1,1), w = 1, h_n = 2/(2n+1); Hermite (checked 2026-12-26) on (-inf,inf), w = e^{-x^2}, h_n = pi^{1/2} 2^n n!" }
 - { dlmf: "18.8", checked: 2026-12-14, note: "§18.8 Table 18.8.1: (1-x^2)f'' - 2x f' + n(n+1) f = 0" }
 - { dlmf: "14.10.5", checked: 2026-12-14, note: "(1-x^2) dP/dx = (nu+mu)P_{nu-1} - nu x P_nu" }
 - { dlmf: "14.30.1", checked: 2026-12-14, note: "Y_{l,m} = sqrt((l-m)!(2l+1)/(4pi(l+m)!)) e^{im phi} P_l^m(cos theta)" }
@@ -259,3 +259,81 @@
 - { dlmf: "28.33.4", checked: 2026-12-15, note: "pendulum of periodically varying length reduces to Mathieu" }
 - { dlmf: "28.2.11", checked: 2026-12-16, note: "half-period relations for w_I(pi), w_II'(pi)" }
 - { dlmf: "28.2.29", checked: 2026-12-16, note: "ce_n, se_n at q = 0; sign by continuity" }
+- { dlmf: "2.10.1", checked: 2026-12-26, note: "Euler-Maclaurin formula" }
+- { dlmf: "3.5.2", checked: 2026-12-26, note: "composite trapezoidal rule" }
+- { dlmf: "6.2.9", checked: 2026-12-26, note: "Si(z) = int_0^z sin t/t dt" }
+- { dlmf: "6.2.11", checked: 2026-12-26, note: "Ci(z) = -int_z^inf cos t/t dt" }
+- { dlmf: "6.2.12", checked: 2026-12-26, note: "Cin(z) = int_0^z (1 - cos t)/t dt" }
+- { dlmf: "6.2.13", checked: 2026-12-26, note: "Ci = -Cin + ln z + gamma" }
+- { dlmf: "6.2.14", checked: 2026-12-26, note: "limits of Si and Ci at infinity" }
+- { dlmf: "6.2.19", checked: 2026-12-26, note: "Si = pi/2 - f cos z - g sin z" }
+- { dlmf: "6.2.20", checked: 2026-12-26, note: "Ci = f sin z - g cos z" }
+- { dlmf: "6.5.7", checked: 2026-12-26, note: "g +- if = E1(-+iz) e^(-+iz)" }
+- { dlmf: "6.12.3", checked: 2026-12-26, note: "f ~ (1/z)(1 - 2!/z^2 + ...)" }
+- { dlmf: "6.12.4", checked: 2026-12-26, note: "g ~ (1/z^2)(1 - 3!/z^2 + ...)" }
+- { dlmf: "6.17", checked: 2026-12-26, note: "physical applications: radiation of a linear half-wave oscillator" }
+- { dlmf: "8.17.1", checked: 2026-12-26, note: "B_x(a, b), incomplete beta integral" }
+- { dlmf: "8.17.2", checked: 2026-12-26, note: "I_x(a, b) = B_x/B" }
+- { dlmf: "8.17.4", checked: 2026-12-26, note: "I_x(a, b) = 1 - I_(1-x)(b, a)" }
+- { dlmf: "8.17.5", checked: 2026-12-26, note: "I_x(m, n-m+1) as a binomial sum" }
+- { dlmf: "8.23", checked: 2026-12-26, note: "statistical applications" }
+- { dlmf: "8.24", checked: 2026-12-26, note: "physical applications" }
+- { dlmf: "13.2.1", checked: 2026-12-26, note: "Kummer's equation" }
+- { dlmf: "13.2.2", checked: 2026-12-26, note: "series for M(a, b, z)" }
+- { dlmf: "13.2.39", checked: 2026-12-26, note: "Kummer's transformation" }
+- { dlmf: "13.3.1", checked: 2026-12-26, note: "recurrence in a" }
+- { dlmf: "13.3.15", checked: 2026-12-26, note: "derivative of M" }
+- { dlmf: "13.6.1", checked: 2026-12-26, note: "M(a, a, z) = e^z" }
+- { dlmf: "13.6.5", checked: 2026-12-26, note: "M(a, a+1, -z) and the incomplete gamma function" }
+- { dlmf: "13.6.19", checked: 2026-12-26, note: "Laguerre polynomials" }
+- { dlmf: "13.28", checked: 2026-12-26, note: "physical applications of Kummer functions" }
+- { dlmf: "18.5.13", checked: 2026-12-26, note: "explicit sum for H_n" }
+- { dlmf: "18.9", checked: 2026-12-26, note: "Table 18.9.1: recurrence coefficients, Hermite row 2, 0, 2n" }
+- { dlmf: "18.9.25", checked: 2026-12-26, note: "H_n' = 2n H_(n-1)" }
+- { dlmf: "18.12.15", checked: 2026-12-26, note: "generating function of H_n" }
+- { dlmf: "18.39", checked: 2026-12-26, note: "applications: quantum harmonic oscillator" }
+- { dlmf: "20.2.1", checked: 2026-12-26, note: "theta_1 series" }
+- { dlmf: "20.7.32", checked: 2026-12-26, note: "Jacobi's imaginary transformation, theta_3" }
+- { dlmf: "20.9.1", checked: 2026-12-26, note: "k = theta_2^2/theta_3^2" }
+- { dlmf: "20.9.2", checked: 2026-12-26, note: "K = pi theta_3^2/2" }
+- { dlmf: "20.13", checked: 2026-12-26, note: "physical applications: diffusion, wave packets" }
+- { dlmf: "20.13.2", checked: 2026-12-26, note: "theta functions solve the diffusion equation" }
+- { dlmf: "24.2.1", checked: 2026-12-26, note: "generating function of B_n" }
+- { dlmf: "24.2.3", checked: 2026-12-26, note: "generating function of B_n(x)" }
+- { dlmf: "24.4.1", checked: 2026-12-26, note: "B_n(x+1) - B_n(x) = n x^(n-1)" }
+- { dlmf: "24.4.3", checked: 2026-12-26, note: "B_n(1-x) = (-1)^n B_n(x)" }
+- { dlmf: "24.4.7", checked: 2026-12-26, note: "sums of powers" }
+- { dlmf: "24.8.1", checked: 2026-12-26, note: "Fourier series of B_2n(x)" }
+- { dlmf: "24.11.1", checked: 2026-12-26, note: "asymptotic size of B_2n" }
+- { dlmf: "24.17", checked: 2026-12-26, note: "mathematical applications: splines, summation" }
+- { dlmf: "24.18", checked: 2026-12-26, note: "physical applications" }
+- { dlmf: "25.2.1", checked: 2026-12-26, note: "zeta(s) = sum 1/n^s" }
+- { dlmf: "25.2.9", checked: 2026-12-26, note: "Euler-Maclaurin formula for zeta" }
+- { dlmf: "25.4.2", checked: 2026-12-26, note: "reflection formula" }
+- { dlmf: "25.6.1", checked: 2026-12-26, note: "zeta(0), zeta(2), zeta(4), zeta(6)" }
+- { dlmf: "25.6.2", checked: 2026-12-26, note: "zeta(2n) and B_2n" }
+- { dlmf: "25.12.2", checked: 2026-12-26, note: "integral for Li_2" }
+- { dlmf: "25.12.4", checked: 2026-12-26, note: "inversion of Li_2" }
+- { dlmf: "25.12.10", checked: 2026-12-26, note: "Li_s(z) = sum z^n/n^s" }
+- { dlmf: "25.12.11", checked: 2026-12-26, note: "integral for Li_s" }
+- { dlmf: "25.12.12", checked: 2026-12-26, note: "expansion of Li_s in powers of ln z" }
+- { dlmf: "25.12.16", checked: 2026-12-26, note: "Fermi-Dirac and Bose-Einstein integrals" }
+- { dlmf: "25.17", checked: 2026-12-26, note: "physical applications: quantum gases, vacuum energy" }
+- { dlmf: "30.2.1", checked: 2026-12-26, note: "spheroidal differential equation" }
+- { dlmf: "30.4.6", checked: 2026-12-26, note: "norm of Ps" }
+- { dlmf: "30.8.1", checked: 2026-12-26, note: "expansion in Legendre functions" }
+- { dlmf: "30.13", checked: 2026-12-26, note: "wave equation in prolate spheroidal coordinates" }
+- { dlmf: "30.14", checked: 2026-12-26, note: "wave equation in oblate spheroidal coordinates" }
+- { dlmf: "30.15.3", checked: 2026-12-26, note: "integral equation with the sinc kernel" }
+- { dlmf: "30.15.7", checked: 2026-12-26, note: "orthogonality on (-tau, tau)" }
+- { dlmf: "30.15.8", checked: 2026-12-26, note: "orthogonality on the whole line" }
+- { dlmf: "36.2.1", checked: 2026-12-26, note: "cuspoid phase polynomial" }
+- { dlmf: "36.2.4", checked: 2026-12-26, note: "canonical integrals Psi_K" }
+- { dlmf: "36.2.13", checked: 2026-12-26, note: "Psi_1 as an Airy function" }
+- { dlmf: "36.2.15", checked: 2026-12-26, note: "Psi_K(0)" }
+- { dlmf: "36.4.6", checked: 2026-12-26, note: "cusp curve 27x^2 = -8y^3" }
+- { dlmf: "36.13", checked: 2026-12-26, note: "Kelvin's ship-wave pattern" }
+- { dlmf: "36.13.1", checked: 2026-12-26, note: "wave height behind a moving point" }
+- { dlmf: "36.13.2", checked: 2026-12-26, note: "rho = g r/V^2" }
+- { dlmf: "36.13.8", checked: 2026-12-26, note: "uniform Airy approximation" }
+- { dlmf: "36.14", checked: 2026-12-26, note: "other physical applications" }

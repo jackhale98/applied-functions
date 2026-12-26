@@ -50,3 +50,9 @@ The slope of $\Delta T$ against $\ln t$ is $q/(4\pi k)$, so $k$ follows from the
 <li><b>Nothing else moves</b>ASTM D5334 warns that heating can drive moisture away from the needle and melt ice in frozen samples; both change k during the test. Keeping the power and heating time small limits this</li>
 <li><b>Isotropic material</b>layered soils and rocks conduct differently along and across their bedding; the needle measures √(k₁k₂), the geometric mean of the two principal conductivities across it</li>
 </ul>
+
+## Related {#related}
+
+<ul class="keyline">
+<li><b>[[laser-flash|Laser flash]]</b>the usual method for solid, dense materials: a thin disc, a flash of light and a time of milliseconds</li>
+</ul>

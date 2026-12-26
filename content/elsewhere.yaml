@@ -30,3 +30,37 @@
 - { function: fresnel-integrals, field: Civil engineering, title: Highway and railway transition curves, note: "Curvature that grows steadily so lateral acceleration builds smoothly.", source: { label: "DLMF §7.21", url: "https://dlmf.nist.gov/7.21" }, dlmf: "7.21" }
 - { function: fresnel-integrals, field: Robotics, title: Robot trajectory planning, note: "The same spiral joins straight and curved path segments without a jump in steering.", source: { label: "DLMF §7.21", url: "https://dlmf.nist.gov/7.21" }, dlmf: "7.21", topic: clothoid-paths }
 - { function: fresnel-integrals, field: CAD, title: Smooth curve design, note: "Spiral segments for fair curves in computer-aided design.", source: { label: "DLMF §7.21", url: "https://dlmf.nist.gov/7.21" }, dlmf: "7.21" }
+
+# ---- Theta functions (DLMF §20.13) ----
+- { function: theta-functions, field: Quantum mechanics, title: A wave packet in a box or on a ring, note: "The motion of a quantum particle confined to a box or a ring can be written in closed form with theta functions.", source: { label: "DLMF §20.13", url: "https://dlmf.nist.gov/20.13" }, dlmf: "20.13" }
+
+# ---- Zeta and polylogarithms (DLMF §25.17) ----
+- { function: polylogarithm, field: Low-temperature physics, title: Bose–Einstein condensation, note: "The zeta function fixes the temperature and density at which a dilute gas condenses.", source: { label: "DLMF §25.17", url: "https://dlmf.nist.gov/25.17" }, dlmf: "25.17" }
+- { function: polylogarithm, field: Quantum field theory, title: Force between close metal plates, note: "The energy of empty space between surfaces (the Casimir effect) is a divergent sum, made finite with zeta functions.", source: { label: "DLMF §25.17", url: "https://dlmf.nist.gov/25.17" }, dlmf: "25.17" }
+
+# ---- Incomplete beta (DLMF §8.24) ----
+- { function: incomplete-beta, field: Granular materials, title: Packing of soft or granular objects, note: "Appears in the analysis of how such objects pack.", source: { label: "DLMF §8.24(ii)", url: "https://dlmf.nist.gov/8.24" }, dlmf: "8.24" }
+- { function: incomplete-beta, field: Cosmology, title: Growth of structure, note: "Formulas for how density differences grow in an expanding universe.", source: { label: "DLMF §8.24(ii)", url: "https://dlmf.nist.gov/8.24" }, dlmf: "8.24" }
+
+# ---- Kummer functions (DLMF §13.28) ----
+- { function: kummer-function, field: Quantum mechanics, title: Solvable potentials, note: "The Coulomb force and several other potentials have wave functions of this kind; the reduced wave equation in paraboloidal coordinates does too.", source: { label: "DLMF §13.28", url: "https://dlmf.nist.gov/13.28" }, dlmf: "13.28" }
+- { function: kummer-function, field: Imaging, title: Tomography, note: "Confluent hypergeometric functions appear in reconstructing a state from its projections.", source: { label: "DLMF §13.28(iii)", url: "https://dlmf.nist.gov/13.28" }, dlmf: "13.28" }
+
+# ---- Sine and cosine integrals (DLMF §6.17) ----
+- { function: sine-cosine-integrals, field: Electromagnetics, title: Radiation of a half-wave oscillator, note: "The power radiated by a straight wire half a wavelength long.", source: { label: "DLMF §6.17", url: "https://dlmf.nist.gov/6.17" }, dlmf: "6.17", topic: dipole-antenna }
+
+# ---- Hermite polynomials (DLMF §18.39) ----
+- { function: hermite-polynomials, field: Quantum mechanics, title: The harmonic oscillator, note: "Its wave functions are Hermite polynomials times a Gaussian, with evenly spaced energy levels.", source: { label: "DLMF §18.39(i)", url: "https://dlmf.nist.gov/18.39" }, dlmf: "18.39" }
+
+# ---- Bernoulli polynomials (DLMF §24.17, §24.18) ----
+- { function: bernoulli-numbers, field: Data fitting, title: Splines, note: "Bernoulli polynomials, repeated periodically, are splines with a smallest-maximum property.", source: { label: "DLMF §24.17(ii)", url: "https://dlmf.nist.gov/24.17" }, dlmf: "24.17" }
+- { function: bernoulli-numbers, field: Physics, title: Casimir forces and statistical physics, note: "Bernoulli polynomials appear in both, and in a study of quark–gluon plasma.", source: { label: "DLMF §24.18", url: "https://dlmf.nist.gov/24.18" }, dlmf: "24.18" }
+
+# ---- Spheroidal wave functions (DLMF §30.13, §30.14) ----
+- { function: spheroidal-wave-functions, field: Acoustics, title: Resonances of an ellipsoid, note: "Inside an ellipsoid of revolution the wave equation separates into spheroidal functions, which give its resonances.", source: { label: "DLMF §30.13(v)", url: "https://dlmf.nist.gov/30.13" }, dlmf: "30.13" }
+- { function: spheroidal-wave-functions, field: Acoustics, title: Flattened bodies, note: "Oblate coordinates handle flattened ellipsoids; their limit is a thin disc.", source: { label: "DLMF §30.14", url: "https://dlmf.nist.gov/30.14" }, dlmf: "30.14" }
+
+# ---- Coalescing saddles (DLMF §36.14) ----
+- { function: pearcey-integral, field: Optics, title: Twinkling stars and swimming-pool patterns, note: "Light focused by rippling water or moving air makes cusped bright lines.", source: { label: "DLMF §36.14(ii)", url: "https://dlmf.nist.gov/36.14" }, dlmf: "36.14" }
+- { function: pearcey-integral, field: Acoustics, title: Ultrasound pulses and waveguides, note: "Reflected ultrasound pulses and sound guided in a layer focus in the same way.", source: { label: "DLMF §36.14(iv)", url: "https://dlmf.nist.gov/36.14" }, dlmf: "36.14" }
+- { function: pearcey-integral, field: Chemistry, title: Scattering of atoms and molecules, note: "The link between classical paths and quantum waves when particles scatter from each other or from surfaces.", source: { label: "DLMF §36.14(iii)", url: "https://dlmf.nist.gov/36.14" }, dlmf: "36.14" }

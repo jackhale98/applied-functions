@@ -67,3 +67,10 @@ The sun is not a point; it is 0.53° across. Each point of the sun makes its own
 <li><b>Colours</b>equal-energy white light, the CIE 1931 observer (an analytic fit) and sRGB primaries, white-balanced so that the full spectrum renders neutral; the Fresnel reflection factors and polarisation are left out, and brightness is normalised for each drop size</li>
 <li><b>Water at 20 °C</b>index relative to air from the Daimon–Masumura and Ciddor formulas; 1.3330 at 589 nm</li>
 </ul>
+
+## Related {#related}
+
+<ul class="keyline">
+<li><b>[[pearcey-integral|Pearcey integral]]</b>what replaces the Airy function where two caustics meet in a cusp</li>
+<li><b>[[ship-wake|Ship wake]]</b>another edge where two sets of waves merge, at 19.47° from the track</li>
+</ul>
