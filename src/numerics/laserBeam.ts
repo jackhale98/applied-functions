@@ -10,6 +10,7 @@
    ========================================================================== */
 import { hermitePsi } from './hermite';
 import { gaussLegendre } from './legendre';
+import { besselJ } from './special';
 
 export const rayleigh = (w0: number, lam: number) => (Math.PI * w0 * w0) / lam;
 export const beamRadius = (z: number, w0: number, zR: number) => w0 * Math.hypot(1, z / zR);
@@ -42,6 +43,18 @@ export function throughHole(m: number, n: number, a: number, w: number): number 
     s += (q.w[i] * A) / 2 * r * t * ((2 * Math.PI) / N);
   }
   return s;
+}
+/**
+ * Spot of the fundamental mode, radius wL at a round lens of radius a that cuts it off, in the plane where it focuses, a distance s behind the lens:
+ * E(r) = ∫₀ᵃ e^{−t²/wL²} J₀(2πrt/(λs)) t dt. `d` is the diameter where the brightness has fallen to 1/e² of its peak; `peak` is the peak intensity
+ * for total power P in front of the lens.
+ */
+export function clippedFocus(wL: number, a: number, s: number, lam: number, P = 1): { d: number; peak: number } {
+  const q = gaussLegendre(60), A = Math.min(a, 6 * wL), t = Array.from(q.x, (x) => ((x + 1) / 2) * A), g = t.map((v, i) => q.w[i] * v * Math.exp(-((v / wL) ** 2)));
+  const E = (u: number) => g.reduce((sum, v, i) => sum + v * besselJ(0, (u * t[i]) / A), 0), E0 = E(0); // u = 2πrA/(λs)
+  let lo = 0, hi = 0.25; while (E(hi) > E0 / Math.E) { lo = hi; hi += 0.25; }
+  for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (E(m) > E0 / Math.E) lo = m; else hi = m; }
+  return { d: ((lo + hi) / 2) * ((lam * s) / (Math.PI * A)), peak: (2 * P * Math.PI * wL * wL * Math.expm1(-((a / wL) ** 2)) ** 2) / (lam * s) ** 2 };
 }
 /** Waist made by a thin lens at distance z beyond a waist w0: its radius and its distance behind the lens. */
 export function refocus(w0: number, z: number, f: number, lam: number): { w0: number; zR: number; dist: number } {

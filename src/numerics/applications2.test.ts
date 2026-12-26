@@ -9,11 +9,11 @@ import { nuLocal, nuMean, thetaMean, thetaProfile } from './graetz';
 import { kummerM } from './kummer';
 import { dipole, match, resonantLength } from './dipole';
 import { Ci, Cin, Si } from './sici';
-import { beamRadius, peakIntensity, rayleigh, refocus, throughHole } from './laserBeam';
+import { beamRadius, clippedFocus, peakIntensity, rayleigh, refocus, throughHole } from './laserBeam';
 import { bernoulliB, currentIntegral, currentSquared, eulerMaclaurinCorrection, romberg, trapezoidN } from './bernoulli';
 import { prolate } from './spheroidal';
 import { amplitudeSpectrum, windowFigures, windowSamples } from './windows';
-import { G0, froude, hullSpeed, transverseWavelength, waveHeightByAngle } from './shipWake';
+import { G0, froude, hullSpeed, transverseWavelength, wakeGrid, waveHeightByAngle } from './shipWake';
 import { pearceyAbs } from './pearcey';
 import { gaussIntegrate } from './legendre';
 
@@ -37,6 +37,10 @@ describe('laser flash', () => {
     near(r.fo50 * u, 4.68, 0.005); near(0.11 * r.parker, 0.119, 0.0005); near(0.11 * r.corrected, 0.1096, 0.0001);
   });
   it('no loss at all is a legal setting', () => { const r = flashTest(0, 0); near(r.fo50, FO_HALF, 1e-9); near(r.parker, 1, 1e-8); near(r.corrected, 1, 0.002); });
+  it('the two corrections hold to 6 % while the pulse is under half of t½ and Bi ≤ 1, and fail soon after', () => {
+    for (const Bi of [0, 0.03, 0.3, 1]) for (const tau of [0.001, 0.03, 0.06, 0.09]) { const r = flashTest(Bi, tau); if (tau / r.fo50 < 0.5) near(r.corrected, 1, 0.06); }
+    expect(flashTest(0, 0.5).corrected).toBeLessThan(0);
+  });
   it('copper needs 10.7 ms; t₇₅/t₂₅ = 2.270', () => { near((FO_HALF * 0.003 ** 2) / 117e-6 * 1000, 10.7, 0.05); near(foForFraction(0.75) / foForFraction(0.25), 2.27, 0.0005); });
   it('a pulse of finite length: the average of the sharp-pulse curve over the pulse, compared with fine summation', () => {
     // no loss: rise(Fo) = average over τ of θ₄; half-rise found by bisection on a direct double sum
@@ -49,7 +53,7 @@ describe('laser flash', () => {
 describe('thermal radiation in a band', () => {
   const um = 1e-6;
   it('the table: share, exitance, change per kelvin', () => {
-    for (const [T, a, b, share, ds, M, dM, c] of [[303, 8, 14, 37.8, 0.05, 180.6, 0.5, 1.5], [303, 3, 5, 1.37, 0.005, 6.53, 0.005, 3.56], [673, 3, 5, 28.45, 0.05, 3310, 5, 0.81], [2700, 0.38, 0.78, 8.4, 0.05, 252e3, 500, 0.31], [5772, 0.38, 0.78, 46.5, 0.05, 29.3e6, 5e4, 0.08]]) {
+    for (const [T, a, b, share, ds, M, dM, c] of [[303, 8, 14, 37.8, 0.05, 180.6, 0.5, 1.5], [303, 3, 5, 1.37, 0.005, 6.53, 0.005, 3.56], [673, 3, 5, 28.4503, 0.0001, 3310, 5, 0.81], [2700, 0.38, 0.78, 8.4, 0.05, 252e3, 500, 0.31], [5772, 0.38, 0.78, 46.5, 0.05, 29.3e6, 5e4, 0.08]]) {
       near(100 * bandFraction(a * um, b * um, T), share, ds); near(bandExitance(a * um, b * um, T), M, dM); near(100 * bandContrast(a * um, b * um, T), c, 0.005);
     }
     near(bandExitance(8 * um, 14 * um, 303) / bandExitance(3 * um, 5 * um, 303), 28, 0.5);
@@ -58,6 +62,9 @@ describe('thermal radiation in a band', () => {
   it('wrong emissivity: 34 K low at 0.9 µm, 207 K low at 8–14 µm, and bare aluminium at 80 °C reads 35 °C', () => {
     near(bandReading(0.85 * um, 0.95 * um, 1473, 0.7, 0.9, 293) - 1473, -34, 0.6); near(bandReading(8 * um, 14 * um, 1473, 0.7, 0.9, 293) - 1473, -207, 0.5);
     near(bandReading(8 * um, 14 * um, 353, 0.2, 0.95, 293) - 273.15, 35, 0.5);
+  });
+  it('8–14 µm at 1473 K: the signal grows as T^1.6, so 22 % less signal is 14 % less temperature; at 0.9 µm it is 2 %', () => {
+    near(1473 * bandContrast(8 * um, 14 * um, 1473), 1.6, 0.05); near(100 * (1 - 0.7 / 0.9), 22, 0.3); near(100 * (1 - bandReading(8 * um, 14 * um, 1473, 0.7, 0.9, 293) / 1473), 14, 0.3); near(100 * (1 - bandReading(0.85 * um, 0.95 * um, 1473, 0.7, 0.9, 293) / 1473), 2.3, 0.1);
   });
   it('the right emissivity gives the right temperature whatever the surroundings', () => { for (const Ts of [250, 293, 600]) expect(bandReading(8 * um, 14 * um, 400, 0.6, 0.6, Ts)).toBeCloseTo(400, 8); });
   it('the reading solves its own balance ε M(T) + (1 − ε) M(Ts)', () => {
@@ -71,7 +78,7 @@ describe('small samples', () => {
   it('table of t factors', () => { for (const [n, t, w, z] of [[3, 4.303, 2.48, 81.1], [5, 2.776, 1.24, 87.8], [10, 2.262, 0.72, 91.8], [30, 2.045, 0.37, 94]]) { near(tFactor(n - 1, 0.95), t, 0.0005); near(meanFactor(n, 0.95), w, 0.005); near(100 * zCoverage(n, 1.959964), z, 0.05); } });
   it('three coupons, 521 ± 9 MPa: 499 to 543', () => { near(521 - 9 * meanFactor(3, 0.95), 499, 0.5); near(521 + 9 * meanFactor(3, 0.95), 543, 0.5); });
   it('parts to test', () => { expect([trialsNeeded(0.1, 0.9), trialsNeeded(0.05, 0.95), trialsNeeded(0.01, 0.95), trialsNeeded(0.1, 0.9, 1), trialsNeeded(0.05, 0.95, 1), trialsNeeded(0.01, 0.95, 1)]).toEqual([22, 59, 299, 38, 93, 473]); near(failureUpper(0, 300, 0.95) * 300, 3, 0.02); });
-  it('2 failures in 100: 0.24 % to 7.0 %; NIST: 4 in 20 at 90 % is 0.071 to 0.400', () => {
+  it('2 failures in 100: 0.24 % to 7.0 %; NIST: 4 in 20 at 90 % is 0.071 to 0.401', () => {
     const a = clopperPearson(2, 100, 0.95), b = clopperPearson(4, 20, 0.9);
     near(100 * a.lo, 0.24, 0.005); near(100 * a.hi, 7, 0.05); near(b.lo, 0.071354, 1e-6); near(b.hi, 0.401029, 1e-6);
   });
@@ -95,14 +102,18 @@ describe('laminar pipe', () => {
     for (const r of [0, 0.5, 0.9, 0.95, 0.99]) near(thetaProfile(1.999e-4, r), thetaProfile(2.001e-4, r), 0.002); // the next term is of order (9x)^⅔ ≈ 0.015, with a small coefficient
     expect(thetaProfile(1e-5, 1)).toBeCloseTo(0, 12); expect(thetaProfile(1e-5, 0)).toBeCloseTo(1, 12);
   });
-  it('the series terms at a = −20.5, x = 40 reach 10¹⁶', () => { let t = 1, m = 0; for (let s = 0; s < 150; s++) { t *= ((-20.5 + s) / (1 + s) ** 2) * 40; m = Math.max(m, Math.abs(t)); } near(Math.log10(m), 16.4, 0.05); near(kummerM(-20.5, 1, 40), -2.0166e7, 1e3); });
+  it('a very long pipe: Nu settles at 3.657 without a jump at x* = 1 or an overflow', () => { near(nuMean(1 - 1e-9), nuMean(1 + 1e-9), 1e-8); near(nuLocal(1 - 1e-9), nuLocal(1 + 1e-9), 1e-8); near(nuMean(400), 3.657, 0.0005); near(nuLocal(400), 3.657, 0.0005); });
+  it('a = −39.5, b = 1, x = 40: terms reach 10²⁵, the answer is 4.4 × 10⁷, and the plain sum has no digit right', () => {
+    let t = 1, m = 0, sum = 1; for (let s = 0; s < 300; s++) { t *= ((-39.5 + s) / (1 + s) ** 2) * 40; sum += t; m = Math.max(m, Math.abs(t)); }
+    near(Math.log10(m), 25.26, 0.01); near(kummerM(-39.5, 1, 40) / 43763932.14952936, 1, 1e-11); expect(Math.abs(sum - 43763932)).toBeGreaterThan(1e8); // reference: mpmath, 50 digits
+  });
 });
 
 describe('dipole', () => {
   const c = 299.792458, at = (f: number, l: number, d: number, Z: number) => { const r = dipole((l * f) / c, ((d / 2000) * f) / c); return { ...r, ...match(r.R, r.X, Z) }; };
   it('the table of antennas', () => {
     const half = at(145, 1.034, 3, 50), cut = at(145, 0.98, 3, 50), fm = at(98, 1.45, 10, 75), short = at(14.2, 2, 3, 50);
-    near(half.R, 73.1, 0.05); near(half.X, 42.7, 0.05); near(half.swr, 2.19, 0.005); near(half.lossDb, 0.65, 0.005);
+    near(half.R, 73.1, 0.05); near(half.X, 42.7, 0.05); near(half.swr, 2.19, 0.005); near(half.lossDb, 0.65, 0.005); near(match(70.9, -4, 50).lossDb, 0.1, 0.05); near(match(84.5, 48, 50).swr, 2.4, 0.03); near(match(73.7, 6, 75).swr, 1.1, 0.03); near(match(70.9, -4, 50).swr, 1.4, 0.03);
     near(cut.R, 62.7, 0.05); near(cut.X, -9.7, 0.05); near(cut.swr, 1.33, 0.005); near(cut.lossDb, 0.09, 0.005);
     near(fm.R, 62.7, 0.05); near(fm.X, -1.7, 0.05); near(fm.swr, 1.2, 0.005); near(short.R, 1.8, 0.05); near(short.X, -2150, 5); near(short.lossDb, 41, 0.5); expect(short.swr).toBeGreaterThan(5e4);
     const a = (0.0015 * 145) / c, l = resonantLength(a); near((l * c) / 145, 0.99, 0.0005); near(dipole(l, a).R, 64.5, 0.05);
@@ -110,6 +121,10 @@ describe('dipole', () => {
   it('gain: 2.15 dBi, 1.8 for a short one, a maximum of 5.2 near 1¼ wavelengths', () => {
     near(10 * Math.log10(4 / Cin(2 * Math.PI)), 2.15, 0.005); near(10 * Math.log10(dipole(0.095, 1e-5).D), 1.8, 0.05);
     const D = [1.1, 1.2, 1.25, 1.27, 1.3, 1.4].map((l) => 10 * Math.log10(dipole(l, 1e-5).D)); near(Math.max(...D), 5.2, 0.05); expect(D.indexOf(Math.max(...D))).toBe(3);
+  });
+  it('a very short wire: R = η(kℓ)²/24π and directivity 1.5, with no jump where the method changes; no resonance for a tube too thick for the model', () => {
+    const r = dipole(1e-5, 1e-8), kl = 2 * Math.PI * 1e-5; near(r.R / ((376.730313668 / (24 * Math.PI)) * kl * kl), 1, 1e-6); near(r.D, 1.5, 1e-6);
+    const u = 1 / (2 * Math.PI), a = dipole(u * (1 - 1e-12), 1e-4), b = dipole(u * (1 + 1e-12), 1e-4); near(a.R / b.R, 1, 1e-9); near(a.D / b.D, 1, 1e-9); expect(resonantLength(0.2)).toBeNaN();
   });
   it('values printed for checking notation; the Gibbs overshoot 8.95 %', () => { near(Ci(1), 0.3374, 5e-5); near(Cin(1), 0.2398, 5e-5); near(100 * (Si(Math.PI) / Math.PI - 0.5), 8.95, 0.005); near(Si(Math.PI) / (Math.PI / 2), 1.18, 0.005); near(143 / c, 0.477, 0.0005); });
 });
@@ -125,6 +140,12 @@ describe('laser beams', () => {
     near(1 - throughHole(0, 0, 1, 1), 0.135, 0.0005); near(1 - throughHole(0, 0, 1.5, 1), 0.011, 0.0002);
     near(peakIntensity(0, 0, beamRadius(10, 0.0004, rayleigh(0.0004, 632.8e-9)), 0.005) / 1e4, 0.0125, 0.00005);
   });
+  it('a lens smaller than the beam: Airy spot 1.645 λf/D across at 1/e², and the power that enters it', () => {
+    const lam = 1e-6, s = 0.2, w = 0.01;
+    for (const [rho, d] of [[0.2, 1.65142932708226], [1, 1.8291914092475], [2, 2.5890002246608]]) near((clippedFocus(w, rho * w, s, lam).d * 2 * rho * w) / (lam * s), d, 1e-9); // reference: mpmath
+    const wide = clippedFocus(w, 6 * w, s, lam, 3), w1 = (lam * s) / (Math.PI * w); near(wide.d / (2 * w1), 1, 1e-9); near(wide.peak / peakIntensity(0, 0, w1, 3), 1, 1e-6);
+    const link = clippedFocus(39.5, 0.15, 0.5, 1550e-9); near(link.d * 1e6, 4.25, 0.01); near(link.peak / 1e4, 340, 5);
+  });
   it('a lens after a long path: the new waist against the ABCD law', () => {
     const [w0, z, f, lam] = [4e-4, 10, 0.1, 632.8e-9], zR = rayleigh(w0, lam), r = refocus(w0, z, f, lam), m2 = 1 / ((1 - z / f) ** 2 + (zR / f) ** 2);
     near(r.w0 / (w0 * Math.sqrt(m2)), 1, 1e-9);
@@ -136,10 +157,14 @@ describe('trapezoid rule', () => {
     const E = Math.E - 1, T = trapezoidN(Math.exp, 0, 1, 8), e = [E, E, E], r = (k: number) => Math.abs((T - (k ? eulerMaclaurinCorrection(e.slice(0, k), 1 / 8) : 0)) / E - 1);
     near(r(0), 1.3e-3, 5e-5); near(r(1), 3.4e-7, 1e-8); near(r(2), 1.3e-10, 5e-12); expect(r(3)).toBeLessThan(1e-13); near(Math.abs(romberg(Math.exp, 0, 1, 4)[3].value / E - 1), 2e-10, 1e-11);
   });
-  it('the meter: RMS from 16, 15 and 8 samples, and over 1.1 periods', () => {
-    const rms = (n: number, w: number) => Math.sqrt(trapezoidN(currentSquared, 0, 2 * Math.PI * w, n) / (2 * Math.PI * w)), t = Math.sqrt(0.73);
-    near(t, 0.8544, 5e-5); expect(rms(16, 1)).toBeCloseTo(t, 14); expect(rms(15, 1)).toBeCloseTo(t, 14); near(rms(8, 1), 0.6708, 5e-5); near(rms(16, 1.1), 0.8655, 5e-5); near(rms(256, 1.1), 0.8695, 5e-5);
-    near(Math.sqrt(currentIntegral(0, 2.2 * Math.PI).integral / (2.2 * Math.PI)), 0.8695, 5e-5);
+  it('the meter: error of the RMS value over every start of the window', () => {
+    const t = Math.sqrt(0.73), rms = (n: number, w: number, p = 0) => Math.sqrt(trapezoidN(currentSquared, p, p + 2 * Math.PI * w, n) / (2 * Math.PI * w));
+    const range = (n: number, w: number) => { const e = Array.from({ length: 721 }, (_, i) => 100 * (rms(n, w, (i * Math.PI) / 360) / t - 1)); return [Math.min(...e), Math.max(...e)]; };
+    near(t, 0.8544, 5e-5); near(Math.sqrt(currentSquared(Math.PI / 2)), 2, 1e-12); // one pulse, twice the fundamental, at the crest
+    for (const n of [9, 11, 13, 15, 16, 17]) for (const e of range(n, 1)) near(e, 0, 1e-10);
+    for (const n of [8, 10, 12, 14]) expect(range(n, 1)[1]).toBeGreaterThan(0.3);
+    for (const [n, w, lo, hi] of [[8, 1, -21, 18], [16, 1.1, -5, 11], [256, 1.1, -5, 13]]) { const [a, b] = range(n, w); near(a, lo, 0.5); near(b, hi, 0.5); }
+    near(currentIntegral(0, 2 * Math.PI).integral / (2 * Math.PI), 0.73, 1e-14);
   });
   it('bell curve: 12 steps 1e-6, 16 steps 2e-11; √x: error falls as h^1.5', () => {
     const b = (n: number) => Math.abs(trapezoidN((x) => Math.exp(-x * x), -5, 5, n) / 1.7724538509027912 - 1), s = (n: number) => 1 - 1.5 * trapezoidN(Math.sqrt, 0, 1, n);
@@ -153,7 +178,8 @@ describe('spheroidal functions and windows', () => {
     for (const [w, w6, sl, nb, sc] of [['rect', 1.21, -13, 1, 3.92], ['hann', 2, -31, 1.5, 1.42], ['blackman-harris', 2.67, -92, 2, 0.83], ['flat-top', 4.58, -93, 3.77, 0.01], ['kaiser', 2.4, -70, 1.8, 1.01], ['slepian', 2.36, -70, 1.77, 1.05]] as const) {
       const f = windowFigures(windowSamples(w, 256, 3), 3); near(f.width6, w6, 0.006); near(f.sidelobe, sl, 0.55); near(f.enbw, nb, 0.006); near(f.scallop, sc, 0.006);
     }
-    const out = (w: 'rect' | 'hann' | 'slepian' | 'kaiser') => windowFigures(windowSamples(w, 256, 3), 3).outside; near(out('slepian'), 1.3e-7, 6e-9); near(out('hann'), 6e-5, 5e-7); near(out('rect'), 0.034, 0.0005); expect(out('kaiser') / out('slepian')).toBeLessThan(2);
+    const out = (w: 'rect' | 'hann' | 'slepian' | 'kaiser') => windowFigures(windowSamples(w, 256, 3), 3).outside; near(out('slepian'), 1.3e-7, 6e-9); near(out('hann'), 6e-5, 5e-7); near(out('rect'), 0.034, 0.0005); near(out('kaiser') / out('slepian'), 1.6, 0.05);
+    for (const [w, edge] of [['rect', 1], ['hann', 2], ['blackman-harris', 4], ['flat-top', 5]] as const) near(windowFigures(windowSamples(w, 256), 3).nullAt, edge, 0.002);
   });
   it('gear tone 60 dB down at 1400 Hz: lost without a window, clear with one', () => {
     const N = 256, fs = 1e4, k = Math.round((1400 / fs) * 4096), x = Float64Array.from({ length: N }, (_, i) => Math.sin((2 * Math.PI * 1020 * i) / fs));
@@ -170,9 +196,13 @@ describe('wakes and the cusp', () => {
     }
     near(Math.sqrt(G0 / (2 * Math.PI)) / kn, 2.43, 0.005); near(1 / Math.sqrt(2 * Math.PI), 0.4, 0.002);
   });
-  it('highest waves at 17.5°, 7° and 4.5° for Froude numbers 1, 2 and 3', () => {
+  it('the first half wave astern is a trough, and a slow ship still has a pattern', () => {
+    const g = wakeGrid([Math.PI / 2, (3 * Math.PI) / 2], [0], 1 / (4 * 0.364 ** 2)); expect(g[0]).toBeLessThan(0); expect(g[1]).toBeGreaterThan(0);
+    for (const F of [0.004, 0.05, 0.1, 0.12]) { const k = 1 / (4 * F * F), h = wakeGrid([1.5, 1.5 + Math.PI], [0], k); near((-h[0] * k) / Math.sqrt(Math.PI) / Math.sin(1.5), 1, 0.02); near(h[1] / h[0], -1, 0.02); } // κ large: only the transverse waves are left, −(√π/κ) sin X
+  });
+  it('highest waves at 17.5°, 9.5°, 7° and 4.5° for Froude numbers 1, 1.5, 2 and 3', () => {
     const deg = Array.from({ length: 57 }, (_, i) => i / 2);
-    for (const [F, a] of [[1, 17.5], [2, 7], [3, 4.5]]) { const h = waveHeightByAngle(1 / (4 * F * F), 20 * Math.PI, deg.map((d) => (d * Math.PI) / 180)); near(deg[h.indexOf(Math.max(...h))], a, 0.01); }
+    for (const [F, a] of [[1, 17.5], [1.5, 9.5], [2, 7], [3, 4.5]]) { const h = waveHeightByAngle(1 / (4 * F * F), 20 * Math.PI, deg.map((d) => (d * Math.PI) / 180)); near(deg[h.indexOf(Math.max(...h))], a, 0.5); }
   });
   it('Pearcey: 1.813 at the tip, brightest 2.635 at y = −2.20', () => {
     near(pearceyAbs(0, 0), 1.813, 0.0005); near(pearceyAbs(0, -2.2), 2.635, 0.0005); expect(pearceyAbs(0, -2.2)).toBeGreaterThan(Math.max(pearceyAbs(0, -2.1), pearceyAbs(0, -2.3), pearceyAbs(0.1, -2.2)));

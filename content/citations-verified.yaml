@@ -300,6 +300,7 @@
 - { dlmf: "20.13.2", checked: 2026-12-26, note: "theta functions solve the diffusion equation" }
 - { dlmf: "24.2.1", checked: 2026-12-26, note: "generating function of B_n" }
 - { dlmf: "24.2.3", checked: 2026-12-26, note: "generating function of B_n(x)" }
+- { dlmf: "24.2.4", checked: 2026-12-26, note: "B_n = B_n(0)" }
 - { dlmf: "24.4.1", checked: 2026-12-26, note: "B_n(x+1) - B_n(x) = n x^(n-1)" }
 - { dlmf: "24.4.3", checked: 2026-12-26, note: "B_n(1-x) = (-1)^n B_n(x)" }
 - { dlmf: "24.4.7", checked: 2026-12-26, note: "sums of powers" }

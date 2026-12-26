@@ -18,7 +18,7 @@ references:
   - { label: DLMF 36.13, url: "https://dlmf.nist.gov/36.13", kind: dlmf }
   - { label: "Rabaud & Moisy, Ship wakes: Kelvin or Mach angle?, Phys. Rev. Lett. 110, 214503 (2013)", url: "https://arxiv.org/abs/1304.2653", kind: other }
   - { label: "Darmon, Benzaquen & Raphaël, Kelvin wake pattern at large Froude numbers, J. Fluid Mech. 738, R3 (2014)", url: "https://arxiv.org/abs/1309.6751", kind: other }
-verification: "Checked in src/numerics/pearcey.test.ts: wave heights behind a moving pressure patch to 10⁻¹¹ against 50-digit integrals; the uniform Airy approximation of DLMF 36.13.8 against the exact point-source integral, with an error that falls with distance; the angle arcsin ⅓; and every number quoted below. The narrowing at high speed agrees with the two papers cited."
+verification: "Checked in src/numerics/pearcey.test.ts: wave heights behind a moving pressure patch to 10⁻¹¹ against 50-digit integrals; the uniform Airy approximation of DLMF 36.13.8 against the exact point-source integral, with an error that falls with distance; the angle arcsin ⅓; and every number quoted below. The two papers cited find the same law at high speed, an angle proportional to 1/V."
 ---
 
 ::widget{name="ship-wake"}
@@ -66,13 +66,19 @@ $$\lambda = \frac{2\pi V^2}{g}, \qquad V\ [\text{knots}] = 2.43\sqrt{\lambda\ [\
 
 <p class="takeaway">A hull is best at making waves about as long as itself. At high speed the waves that belong at 19.47° are far longer than that, so the highest waves are shorter ones, which lie closer to the track.</p>
 
-Satellite pictures show wakes much narrower than 19.47° behind fast boats. The waves at the wedge's edge are still there but are faint. In this page's model, a smooth pressure patch about as long as the hull, the highest waves are at 17.5° at a Froude number of 1, at 7° at 2 and at 4.5° at 3. The angle falls in proportion to $1/V$, as behind a supersonic aircraft. The exact values depend on the shape of the hull.
+Pictures from the air show wakes much narrower than 19.47° behind fast boats. The waves at the wedge's edge are still there but are faint. In this page's model, a smooth pressure patch about as long as the hull, the highest waves ten wavelengths behind the boat are at these angles, to about half a degree:
+
+| Froude number | 1 | 1.5 | 2 | 3 |
+|---|---|---|---|---|
+| Highest waves at | 17.5° | 9.5° | 7° | 4.5° |
+
+The first is still the edge of the wedge: at that distance the crest of its Airy function lies about 2° inside 19.47°. From a Froude number of about 1.5 the angle falls roughly in proportion to $1/V$, as behind a supersonic aircraft. The measured wakes in the first paper cited start to narrow earlier, near 0.5. The exact values depend on the shape of the hull and on the distance.
 
 ## Assumptions and range {#range}
 
 - **Deep water:** deeper than about half the wavelength of the following waves. In shallow water the wedge opens, up to a full right angle at $V = \sqrt{g\times\text{depth}}$.
 - **Small waves**, no breaking, no wind.
-- **Straight course at steady speed.** The pattern shown is several boat lengths behind. Close to the hull the shape of the boat matters.
+- **Straight course at steady speed.** The picture starts at the middle of the hull, but close to it the shape of the boat matters and there is a local hollow that is not drawn. Trust the pattern from a boat length or two behind the stern.
 - **The hull is a smooth patch of pressure**, with no separate bow and stern waves. The interference between those two is what makes resistance rise and fall with speed for real ships.
 - **The white turbulent streak** directly behind a ship is stirred-up water and foam. It is not part of this pattern.
 

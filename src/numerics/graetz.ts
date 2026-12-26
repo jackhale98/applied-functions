@@ -67,12 +67,14 @@ export function thetaMean(x: number): number {
 /** Local Nusselt number hD/k. */
 export function nuLocal(x: number): number {
   if (x < X_SERIES) return fluxLocal(x) / thetaMean(x);
+  if (x > 1) return graetzModes().lam[0] ** 2 / 2;
   const s = sums(x);
   return s.g / (2 * s.h);
 }
 /** Nusselt number averaged over the length, so that θ_mean = exp(−4 x* Nu_mean). */
 export function nuMean(x: number): number {
-  return -Math.log(thetaMean(x)) / (4 * x);
+  const m = x > 1 ? graetzModes() : null; // one mode is left; written out so that a very long pipe does not underflow
+  return m ? m.lam[0] ** 2 / 2 - Math.log((8 * m.G[0]) / m.lam[0] ** 2) / (4 * x) : -Math.log(thetaMean(x)) / (4 * x);
 }
 /** Temperature profile across the pipe, r in radii. */
 export function thetaProfile(x: number, r: number): number {

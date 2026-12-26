@@ -3,6 +3,7 @@ import ref from './__fixtures__/reference2.json';
 import { nomeOfS, sOfNome, theta, thetaImages, thetaQ, thetaSeries, type ThetaIndex } from './theta';
 import { clarkTaylor, flashProfile, flashRear, FO_HALF, foForFraction, lossModel, rearCurve, rearWithLoss } from './laserFlash';
 import { ellipK } from './elliptic';
+import { gaussIntegrate } from './legendre';
 
 const R = ref as unknown as { theta: [ThetaIndex, number, number, number][]; flash: number[][]; flashLoss: number[][] };
 
@@ -31,6 +32,13 @@ describe('theta functions against mpmath (50 digits)', () => {
     for (const [z, s] of [[0.3, 0.1], [1, 0.5], [0, 0.05]]) {
       const dt = (theta(3, z, s + h * s) - theta(3, z, s - h * s)) / (2 * h * s * Math.PI), zz = (theta(3, z + h, s) - 2 * theta(3, z, s) + theta(3, z - h, s)) / (h * h);
       expect(Math.abs(dt - zz / 4)).toBeLessThan(2e-4 * Math.max(1, Math.abs(dt)));
+    }
+  });
+  it('plate cooled on both faces: surface flux θ₂(0, q) and the temperature as an integral of θ₁, q = e^{−π²Fo}', () => {
+    for (const Fo of [0.05, 0.4]) {
+      const s = Math.PI * Fo, slab = (xi: number) => { let v = 0; for (let n = 0; n < 40; n++) v += ((4 / Math.PI) * (n % 2 ? -1 : 1) * Math.exp(-(((n + 0.5) * Math.PI) ** 2) * Fo) * Math.cos((n + 0.5) * Math.PI * xi)) / (2 * n + 1); return v; };
+      for (const xi of [0, 0.3, 0.8]) expect(gaussIntegrate((u) => theta(1, (Math.PI * u) / 2, s), xi, 1, 60)).toBeCloseTo(slab(xi), 12);
+      expect(theta(2, 0, s)).toBeCloseTo((slab(1 - 1e-6) - slab(1)) / 1e-6, 5);
     }
   });
   it('nome conversions', () => { expect(nomeOfS(sOfNome(0.3))).toBeCloseTo(0.3, 14); expect(thetaQ(3, 0, 0)).toBe(1); expect(thetaQ(3, 0, 0.5)).toBeCloseTo(2.1289368272118774, 13); });

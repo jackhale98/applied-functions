@@ -18,7 +18,7 @@ describe('Kummer’s M(a, b, x) against mpmath (50 digits)', () => {
     for (const [a, x] of [[2, 1.5], [3, 7]]) expect(Math.abs((x ** a / a) * kummerM(a, a + 1, -x) / (a === 2 ? 1 : 2) - gammaP(a, x))).toBeLessThan(1e-13);
   });
   it('the differential equation x w″ + (b − x) w′ − a w = 0', () => { for (const [a, b, x] of [[-3.7, 1, 12], [0.5, 1.5, 4], [-20.2, 2, 30]]) { const w = kummerM(a, b, x), w1 = kummerMPrime(a, b, x), w2 = ((a * (a + 1)) / (b * (b + 1))) * kummerM(a + 2, b + 2, x), sc = Math.abs(a * w) + Math.abs(x * w2); expect(Math.abs(x * w2 + (b - x) * w1 - a * w) / sc).toBeLessThan(1e-11); } });
-  it('the plain series loses every digit at a = −20.5, b = 1, x = 40; the method used here does not', () => { const s = kummerSeries(-20.5, 1, 40), v = kummerM(-20.5, 1, 40); expect(s.loss).toBeGreaterThan(1e6); expect(Math.abs(v)).toBeLessThan(1e10); });
+  it('the plain series loses nine digits at a = −20.5, b = 1, x = 40; the method used here does not', () => { const s = kummerSeries(-20.5, 1, 40), v = kummerM(-20.5, 1, 40); expect(s.loss).toBeGreaterThan(1e6); expect(Math.abs(v)).toBeLessThan(1e10); });
 });
 describe('Graetz problem', () => {
   it('eigenvalues, coefficients and wall-flux constants against mpmath', () => { const m = graetzModes(); for (const [n, l, C, G] of R.graetz) { expect(Math.abs(m.lam[n] / l - 1)).toBeLessThan(1e-14); expect(Math.abs(m.C[n] / C - 1)).toBeLessThan(1e-12); expect(Math.abs(m.G[n] / G - 1)).toBeLessThan(1e-12); } });

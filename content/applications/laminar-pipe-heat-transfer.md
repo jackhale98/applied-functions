@@ -28,7 +28,7 @@ verification: "Checked in src/numerics/kummer.test.ts: the first eigenvalues and
 
 <p class="takeaway">In laminar flow nothing stirs the liquid. Heat reaches the middle only by conduction, so a boundary layer grows from the wall. Until it fills the pipe, heat transfer is better than the textbook value.</p>
 
-Liquid enters at temperature $T_{in}$ and the wall is held at $T_w$. The velocity is the parabola $u = 2V(1 - r^2)$, with $r$ measured in pipe radii. Conduction across the pipe balances the heat carried along it:
+Liquid enters at temperature $T_{in}$ and the wall is held at $T_w$. The velocity is the parabola $u = 2V(1 - r^2)$, with $V$ the mean velocity and $r$ measured in pipe radii. Let $\theta = (T - T_w)/(T_{in} - T_w)$, which is 1 at the inlet and 0 at the wall. Conduction across the pipe balances the heat carried along it:
 
 $$(1-r^2)\,\frac{\partial\theta}{\partial z} = \frac{1}{r}\frac{\partial}{\partial r}\Big(r\frac{\partial\theta}{\partial r}\Big), \qquad z = 2x^*, \quad x^* = \frac{x/D}{\mathrm{Re}\,\mathrm{Pr}}.$$
 
@@ -58,7 +58,7 @@ The oil gives up 388 W. With the fully developed value you would have predicted 
 ## Assumptions and range {#range}
 
 - **Laminar:** Re below about 2300. Above that, turbulence mixes the liquid and this solution does not apply. The page warns you.
-- **Velocity profile already formed.** This is right for oils, whose velocity settles within a few diameters while the temperature takes thousands. With water, both develop together near the inlet and real heat transfer is somewhat higher.
+- **Velocity profile already formed.** This is right for oils: in the first example the velocity settles within about ten diameters, while the temperature takes nearly two thousand. With water, both develop together near the inlet and real heat transfer is somewhat higher.
 - **Constant wall temperature from x = 0.** With uniform heat flux instead (an electric heater), the far value is 48/11 = 4.36.
 - **Constant properties.** Oil cooled at the wall is thicker there. Sieder and Tate's correction, $(\mu/\mu_w)^{0.14}$, takes about 20 % off the first example.
 - **No natural convection.** In wide, slow, horizontal pipes with a large temperature difference, warm liquid rises and mixes, which raises Nu.

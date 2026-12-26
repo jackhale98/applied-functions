@@ -5,6 +5,7 @@ import { zeta } from './polylog';
 
 const R = ref as unknown as { bernpoly: number[][] };
 const fr = (n: number) => { const f = bernoulliFraction(n); return `${f.p}/${f.q}`; };
+const QUARTER = [[40, 0.25, 17550.136673803506597], [48, 0.25, 429403233.76315490314], [60, 0.25, 18561497180610610.932], [41, 0.75, 125916985468308781.59]]; // mpmath
 describe('Bernoulli numbers and polynomials', () => {
   it('exact fractions', () => { expect([0, 1, 2, 4, 6, 8, 10, 12, 20].map(fr)).toEqual(['1/1', '-1/2', '1/6', '-1/30', '1/42', '-1/30', '5/66', '-691/2730', '-174611/330']); expect(fr(7)).toBe('0/1'); });
   it('von Staudt and Clausen: the denominator of B₂ₙ is the product of the primes p with p − 1 dividing 2n', () => {
@@ -13,6 +14,7 @@ describe('Bernoulli numbers and polynomials', () => {
   });
   it('B₂ₙ = (−1)^{n+1} 2(2n)! ζ(2n)/(2π)^{2n}', () => { let f = 1; for (let k = 1; k <= 30; k++) { f *= k; if (k % 2 === 0) { const v = ((k / 2) % 2 ? 1 : -1) * ((2 * f * zeta(k)) / (2 * Math.PI) ** k); expect(Math.abs(bernoulliB(k) / v - 1)).toBeLessThan(1e-13); } } });
   it('Bₙ(x) against mpmath, n up to 41, x inside and outside [0, 1]', () => { for (const [n, x, v] of R.bernpoly) expect(Math.abs(bernoulliPoly(n, x) - v) / Math.max(Math.abs(v), Math.abs(bernoulliB(n)), 1e-3), `B_${n}(${x})`).toBeLessThan(1e-12); });
+  it('at x = ¼ and ¾ the first term of the Fourier series is exactly zero, and the small rest keeps its digits', () => { for (const [n, x, v] of QUARTER) expect(bernoulliPoly(n, x) / v, `B_${n}(${x})`).toBeCloseTo(1, 11); });
   it('Bₙ(x + 1) − Bₙ(x) = n xⁿ⁻¹', () => { for (const n of [1, 5, 14, 23]) for (const x of [0.2, 0.7]) expect(Math.abs(bernoulliPoly(n, x + 1) - bernoulliPoly(n, x) - n * x ** (n - 1))).toBeLessThan(1e-12 * Math.max(1, Math.abs(bernoulliPoly(n, x)))); });
 });
 describe('trapezoid rule', () => {

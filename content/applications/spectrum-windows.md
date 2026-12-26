@@ -56,7 +56,7 @@ A window multiplies the record by a bump that goes smoothly to about zero at bot
 
 Slepian solved it in the 1960s and 70s ([DLMF 30.15.3](dlmf:30.15.3) for continuous time). The result, the *Slepian sequence* or DPSS, is the top eigenvector of a tridiagonal matrix. For a half-width of 3 bins it leaves 1.3 × 10⁻⁷ of its energy outside. The Hann window leaves 6 × 10⁻⁵ outside the same band, and no window at all leaves 3.4 %.
 
-Kaiser found that $I_0\big(\beta\sqrt{1-x^2}\big)$, with a [[modified-bessel|modified Bessel function]], comes within a factor of two of that and can be written in one line. That is why [[kaiser-window-filter|filter design]] uses it.
+Kaiser found that $I_0\big(\beta\sqrt{1-x^2}\big)$, with a [[modified-bessel|modified Bessel function]], leaves 1.6 times as much outside in this example, and can be written in one line. That is why [[kaiser-window-filter|filter design]] uses it.
 
 The second, third, … [[spheroidal-wave-functions|spheroidal functions]] are also good windows, and independent of the first. Averaging the spectra from several of them gives a steadier estimate from one record: the *multitaper* method.
 

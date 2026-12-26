@@ -6,7 +6,7 @@
      x w″ + (b − x) w′ − a w = 0                              DLMF 13.2.1
 
    The series is only safe when its terms have one sign. For a < 0 < x they
-   alternate, and at a = −20, x = 80 cancel almost all of a double's digits.
+   alternate, and at a = −39.5, b = 1, x = 40 cancel more than a double's 16 digits.
    Method:
      x < 0            Kummer's transformation M(a,b,x) = eˣ M(b−a,b,−x)  (13.2.39)
      x ≥ 0, a ≥ 0     the series, all terms positive (b > 0)

@@ -34,7 +34,7 @@ Integrating it over all wavelengths gives $\sigma T^4$. Integrating only up to $
 
 $$F(\lambda T) = \frac{15}{\pi^4}\Big[x^3\operatorname{Li}_1(e^{-x}) + 3x^2\operatorname{Li}_2(e^{-x}) + 6x\operatorname{Li}_3(e^{-x}) + 6\operatorname{Li}_4(e^{-x})\Big]$$
 
-with [[polylogarithm|polylogarithms]] $\operatorname{Li}_s$ ([DLMF 25.12.10](dlmf:25.12.10)). This is the "blackbody radiation function" that heat-transfer books print as a table. The share in a band is the difference of two values. For small $x$ (long wavelengths) the four terms nearly cancel, so the page switches to a power series there.
+with [[polylogarithm|polylogarithms]] $\operatorname{Li}_s$ ([DLMF 25.12.10](dlmf:25.12.10)). This is the "blackbody radiation function" that heat-transfer books print as a table. The share in a band is the difference of two values. For small $x$ (long wavelengths) both values are close to 1 and subtracting them would lose digits, so the page finds the share *above* each wavelength instead, from a power series.
 
 - **The peak:** $\lambda_{max}T = 2898$ µm·K. The constant comes from $x = 5 + W_0(-5e^{-5}) = 4.965$, a use of the [[lambert-w|Lambert W function]] ([DLMF 4.13.1](dlmf:4.13.1)).
 - **One quarter** of the radiation lies below the peak wavelength and three quarters above, at any temperature.
@@ -45,7 +45,7 @@ with [[polylogarithm|polylogarithms]] $\operatorname{Li}_s$ ([DLMF 25.12.10](dlm
 |---|---|---|---|---|
 | Wall or skin, 303 K (30 °C) | 8–14 µm | 37.8 % | 181 W/m² | 1.50 % |
 | Same | 3–5 µm | 1.37 % | 6.53 W/m² | 3.56 % |
-| Engine part, 673 K (400 °C) | 3–5 µm | 28.4 % | 3310 W/m² | 0.81 % |
+| Engine part, 673 K (400 °C) | 3–5 µm | 28.5 % | 3310 W/m² | 0.81 % |
 | Filament lamp, 2700 K | visible, 0.38–0.78 µm | 8.4 % | 252 kW/m² | 0.31 % |
 | Sun, 5772 K | visible | 46.5 % | 29.3 MW/m² | 0.08 % |
 
@@ -61,7 +61,7 @@ A surface with emissivity $\varepsilon$ sends the detector $\varepsilon M(T) + (
 - **a 0.9 µm pyrometer** reads 34 K low;
 - **an 8–14 µm instrument** reads 207 K low.
 
-At short wavelengths the signal climbs very steeply with temperature, as $e^{-hc/\lambda kT}$, so a 20 % error in signal is a small error in temperature. At long wavelengths the signal is nearly proportional to $T$ and the error comes straight through. The limit is having enough light: at 30 °C there is none to speak of at 0.9 µm.
+At short wavelengths the signal climbs very steeply with temperature, as $e^{-hc/\lambda kT}$, so a signal 22 % too weak is explained by a temperature 2 % lower. In the 8–14 µm band at this temperature the signal grows only as $T^{1.6}$, and the same 22 % becomes 14 % of the absolute temperature. (At still longer wavelengths the signal is simply proportional to $T$.) The limit is having enough light: at 30 °C there is none to speak of at 0.9 µm.
 
 **Shiny metal at room temperature is the worst case.** Bare aluminium at 80 °C with emissivity 0.2, read by a camera set to 0.95 in a 20 °C room, shows 35 °C. The camera is mostly seeing the room's reflection. A patch of matt tape or paint fixes it.
 
@@ -69,7 +69,7 @@ At short wavelengths the signal climbs very steeply with temperature, as $e^{-hc
 
 - **Grey, diffuse, opaque surface:** one emissivity over the whole band and all angles. For metals it falls with wavelength.
 - **Flat detector:** equal response across the band and none outside it. Real sensitivities are curves, so use the maker's calibration for accurate work.
-- **Clear air:** outside the 3–5 µm and 8–14 µm windows, water vapour and carbon dioxide absorb strongly over a few metres.
+- **Clear air:** water vapour and carbon dioxide absorb near 1.4, 1.9, 2.7 and 4.3 µm, from about 5.5 to 7.5 µm, and beyond 14 µm. Instruments work between these bands, and one for 3–5 µm still loses the part near 4.3 µm over a long path.
 - **Uniform surroundings.** A furnace wall hotter than the part can make a cold part read hot.
 
 ## Related {#related}

@@ -40,6 +40,9 @@ function toNumber({ p, q }: Fraction): number {
 const nums: number[] = [];
 export const bernoulliB = (n: number): number => (nums[n] ??= toNumber(bernoulliFraction(n)));
 
+/** cos 2πt and sin 2πt with exact zeros at the quarter turns: at x = ¼ a rounding error in the first term would swamp the sum. */
+const cosTurn = (t: number) => { const f = Math.abs(t - Math.round(t)); return f <= 0.125 ? Math.cos(2 * Math.PI * f) : f <= 0.375 ? Math.sin(2 * Math.PI * (0.25 - f)) : -Math.cos(2 * Math.PI * (0.5 - f)); };
+const sinTurn = (t: number) => cosTurn(t - 0.25);
 const factorial = (n: number) => { let f = 1; for (let k = 2; k <= n; k++) f *= k; return f; };
 /** Bernoulli polynomial Bₙ(x), 0 ≤ n ≤ 60. */
 export function bernoulliPoly(n: number, x: number): number {
@@ -55,7 +58,7 @@ export function bernoulliPoly(n: number, x: number): number {
   }
   const even = n % 2 === 0, m = even ? n / 2 : (n - 1) / 2;
   let s = 0;
-  for (let k = 1; k < 200; k++) { const w = k ** -n; s += w * (even ? Math.cos(2 * Math.PI * k * x) : Math.sin(2 * Math.PI * k * x)); if (w < 1e-17) break; }
+  for (let k = 1; k < 200; k++) { const w = k ** -n; s += w * (even ? cosTurn(k * x) : sinTurn(k * x)); if (w < 1e-17) break; }
   return ((m % 2 ? 1 : -1) * 2 * factorial(n) * s) / (2 * Math.PI) ** n + add;
 }
 
@@ -88,7 +91,7 @@ export function romberg(f: (x: number) => number, a: number, b: number, rows: nu
 }
 
 /* ---- a mains current with harmonics, i(θ) = Σ aₘ sin mθ, for the trapezoid rule page ---- */
-export const HARMONICS: [m: number, a: number][] = [[1, 1], [3, 0.6], [5, 0.3], [7, 0.1]];
+export const HARMONICS: [m: number, a: number][] = [[1, 1], [3, -0.6], [5, 0.3], [7, -0.1]]; // alternating signs make one tall pulse at each crest
 /** i(θ)² = Σ cₖ cos kθ, k even: the coefficients. */
 export const squareCosines = (hs = HARMONICS): Map<number, number> => {
   const c = new Map<number, number>(), add = (k: number, v: number) => c.set(k, (c.get(k) ?? 0) + v);

@@ -63,7 +63,7 @@ export const mountConfidence: MountFn = (el, _p, ctx) => {
       { key: 'p', label: 'Failure rate you must rule out', unit: '%', min: 0.1, max: 50, log: true },
     ],
     figs: `<div class="mean">
-      <figure class="fig" data-dock="primary"><figcaption><span><b>${ROWS} imaginary repeats of your test</b> · each bar is one interval; red bars miss the true mean</span><button type="button" class="ghost again" style="min-height:32px">New repeats</button></figcaption>
+      <figure class="fig" data-dock="primary"><figcaption><span><b>${ROWS} imaginary repeats of your test</b> · each bar is one interval, in units of the true scatter; red bars miss the true mean</span><button type="button" class="ghost again" style="min-height:32px">New repeats</button></figcaption>
         <p class="small mute ct" style="margin:0 0 4px"></p><div style="position:relative"><svg class="chart st" role="img" aria-label="Simulated confidence intervals with the t factor"></svg></div>
         <p class="small mute cz" style="margin:10px 0 4px"></p><div style="position:relative"><svg class="chart sz" role="img" aria-label="The same samples with the normal factor"></svg></div></figure>
       <figure class="fig" style="margin-top:16px"><figcaption><span><b>What the shortcut really delivers</b> · confidence of x̄ ± z·s/√n</span>${legend([['s1', 'true confidence'], ['sm dash', 'claimed'], ['dotr', 'your n']])}</figcaption><div style="position:relative"><svg class="chart cv" role="img" aria-label="True confidence of the normal interval against the number of readings"></svg><div class="tip"></div></div></figure></div>
@@ -86,7 +86,7 @@ export const mountConfidence: MountFn = (el, _p, ctx) => {
   const N = new Chart(q('.nn'), { h: 220, hover: (v) => { const k = Math.round(v), y = CF.trialsNeeded(S.p / 100, S.C / 100, k); return { x: k, pts: [{ y, cls: 'dot1' }], rows: [`${k} failure${k === 1 ? '' : 's'} allowed`, `${y} parts`] }; } }, K.tip('nn'));
   function update() {
     const mean = S.mode === 'mean', C = S.C / 100;
-    if (S.k > S.N) S.k = S.N;
+    if (S.k > S.N) { K.set({ k: S.N }); return; } // sets the control too, and comes back here
     q('.mean').hidden = !mean; q('.pass').hidden = mean;
     own.mean.forEach((e) => { e.hidden = !mean; }); own.pass.forEach((e) => { e.hidden = mean; });
     if (mean) {
@@ -118,7 +118,7 @@ export const mountConfidence: MountFn = (el, _p, ctx) => {
       ]);
     } else {
       const k = S.k, n = S.N, up = CF.failureUpper(k, n, C), two = CF.clopperPearson(k, n, C), p = S.p / 100, xm = Math.min(100, Math.max(100 * up * 2, S.p * 1.6));
-      O.set({ xd: [0, xm], yd: [0, 104], xl: 'true failure rate p, %', yl: 'chance, %', series: [{ pts: grid(200, 0, xm).map((v) => [v, 100 * IB.binomCdf(k, n, v / 100)] as Pt), cls: 's1' }], vlines: [{ x: S.p, cls: 'cross', label: `to rule out: ${sig(S.p, 3)} %` }], dots: [{ x: 100 * up, y: 100 * (k >= n ? 1 : 1 - C), cls: 'dotr' }] });
+      O.set({ xd: [0, xm], yd: [0, 118], yticks: [0, 25, 50, 75, 100], xl: 'true failure rate p, %', yl: 'chance, %', series: [{ pts: grid(200, 0, xm).map((v) => [v, 100 * IB.binomCdf(k, n, v / 100)] as Pt), cls: 's1' }], vlines: [{ x: S.p, cls: 'cross', label: `to rule out: ${sig(S.p, 3)} %` }], dots: [{ x: 100 * up, y: 100 * (k >= n ? 1 : 1 - C), cls: 'dotr' }] });
       const ks = Array.from({ length: Math.max(6, k + 3) }, (_, i) => i), need = ks.map((i) => [i, CF.trialsNeeded(p, C, i)] as Pt), nk = CF.trialsNeeded(p, C, k), ok = n >= nk;
       N.set({ xd: [0, ks.length - 1], yd: [0, need[need.length - 1][1] * 1.08], xl: 'failures allowed', yl: 'parts', series: [{ pts: need, cls: 's1' }], dots: [...need.map(([x, y]) => ({ x, y, cls: 'dot1', r: 3 })), { x: k, y: nk, cls: 'dotr', r: 5 }] });
       K.readouts([

@@ -28,7 +28,7 @@ verification: "The fractions are computed in exact whole-number arithmetic and c
 \frac{t\,e^{xt}}{e^t - 1} = \sum_{n=0}^{\infty} B_n(x)\frac{t^n}{n!}
 :::
 
-The numbers are $B_n = B_n(0)$ ([DLMF 24.2.1](dlmf:24.2.1)):
+The numbers are $B_n = B_n(0)$ ([DLMF 24.2.4](dlmf:24.2.4)):
 
 | n | 0 | 1 | 2 | 4 | 6 | 8 | 10 | 12 |
 |---|---|---|---|---|---|---|---|---|
@@ -47,7 +47,7 @@ All odd ones after $B_1$ are zero. The first polynomials are $B_1(x) = x - \tfra
 
 ## They start small and then explode {#growth}
 
-<p class="takeaway">B₆ is only 0.024, but B₅₀ is 7.5 × 10²⁴. This is why corrections built on Bernoulli numbers help at first, and then ruin the answer if you add too many.</p>
+<p class="takeaway">B₆ is only 0.024, but B₅₀ is 7.5 × 10²⁴. This is why Stirling's series for the gamma function helps at first, and then ruins the answer if you add too many terms.</p>
 
 Between 0 and 1 the polynomials look more and more like plain cosines or sines, because their Fourier series ([DLMF 24.8.1](dlmf:24.8.1)) is
 

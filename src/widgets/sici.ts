@@ -33,7 +33,7 @@ export const mountSiciExplorer: MountFn = (el, _p, ctx) => {
       ['f(x) and g(x)', `${sig(at.f, d)} and ${sig(at.g, d)}`],
       ['Distance of Si from π/2', sig(at.Si - Math.PI / 2, d)],
       ['Method', S.x <= SC.SERIES_MAX ? 'power series (DLMF 6.6.5, 6.6.6)' : 'continued fraction for f and g (DLMF 6.9.1), then 6.2.19 and 6.2.20'],
-      ['Accuracy', 'about 10<sup>−15</sup> (Ci relative to 1/x where it crosses zero)'],
+      ['Accuracy', 'about 10<sup>−14</sup> (Ci relative to 1/x where it crosses zero)'],
     ]);
   }
   draw();
@@ -67,7 +67,7 @@ export const mountDipole: MountFn = (el, _p, ctx) => {
       fig({ cls: 'zz', title: '<b>Impedance at the feed point</b> against length', aria: 'Resistance and reactance against length', lg: [['s1', 'resistance R'], ['s2', 'reactance X'], ['dotr', 'this antenna']], dock: true }),
       fig({ cls: 'sw', title: '<b>Standing-wave ratio</b> across the band', aria: 'Standing-wave ratio against frequency', lg: [['s1', 'with this cable'], ['sm dash', '2 : 1, a common limit'], ['dotr', 'now']] }),
     ].join(''),
-    note: 'A straight, thin, lossless wire in free space, fed at its centre, carrying a sinusoidal current. Within about 0.1 wavelengths of a full wavelength that current is wrong (it gives an infinite resistance), and nearby ground, masts and people shift real antennas by tens of ohms.',
+    note: 'A straight, thin, lossless wire in free space, fed at its centre, carrying a sinusoidal current. The true current is not quite a sine. For a real rod near half a wavelength R is 11 to 18 % higher than shown and X about 5 Ω higher. Beyond 0.6 wavelengths the figures are rough, and near a full wavelength they are wrong. Nearby ground, masts and people shift real antennas by tens of ohms.',
   }, () => update());
   const { S, q } = K;
   const at = (f: number) => DP.dipole((S.l * f) / C0, ((S.d / 2000) * f) / C0);
@@ -85,25 +85,25 @@ export const mountDipole: MountFn = (el, _p, ctx) => {
     return `<svg viewBox="0 0 ${W} ${2 * Rr + 48}" width="100%" style="display:block;max-width:420px;margin:auto" role="img" aria-label="Radiation pattern, directivity ${sig(10 * Math.log10(D), 3)} dBi">${g}</svg>`;
   }
   function update() {
-    const lam = C0 / S.f, len = S.l / lam, a = rad(), Z = +S.Z, r = DP.dipole(len, a), m = DP.match(r.R, r.X, Z), far = len > 0.8 && Math.abs(len - Math.round(len)) < 0.1, thick = a > 1e-3;
-    q('.polar').innerHTML = polar(len, r.D);
-    const ls = grid(300, 0.1, 0.75), z = ls.map((l) => DP.dipole(l, a));
-    Zc.set({ xd: [0.1, 0.75], yd: [-600, 600], xl: 'length ÷ wavelength', yl: 'Ω', series: [{ pts: ls.map((l, i) => [l, z[i].R] as Pt), cls: 's1' }, { pts: ls.map((l, i) => [l, z[i].X] as Pt), cls: 's2' }], vlines: [{ x: DP.resonantLength(a), cls: 'cross', label: 'resonance' }], dots: len >= 0.1 && len <= 0.75 ? [{ x: len, y: r.R, cls: 'dotr' }, { x: len, y: r.X, cls: 'dotr' }] : [] });
-    const fs = grid(240, S.f * 0.85, S.f * 1.15);
-    Sw.set({ xd: [fs[0], fs[240]], yd: [1, 6], xl: 'frequency, MHz', yl: 'ratio', series: [{ pts: [[fs[0], 2], [fs[240], 2]], cls: 'sm dash' }, { pts: fs.map((f) => { const p = at(f); return [f, DP.match(p.R, p.X, Z).swr] as Pt; }), cls: 's1' }], dots: m.swr <= 6 ? [{ x: S.f, y: m.swr, cls: 'dotr', r: 5 }] : [] });
+    const lam = C0 / S.f, len = S.l / lam, a = rad(), Z = +S.Z, r = DP.dipole(len, a), m = DP.match(r.R, r.X, Z), far = len > 0.8 && Math.abs(len - Math.round(len)) < 0.1, rough = !far && len > 0.6, thick = a > 1e-3;
     const res = DP.resonantLength(a), rr = DP.dipole(res, a), ohm = (v: number) => sig(v, 3);
+    q('.polar').innerHTML = polar(len, r.D);
+    const l0 = Math.min(0.1, 0.8 * len), l1 = Math.max(0.75, Math.min(3, 1.15 * len)), top = far ? 600 : Math.max(600, 1.25 * Math.abs(r.X), 1.25 * r.R), ls = grid(400, l0, l1), z = ls.map((l) => DP.dipole(l, a));
+    Zc.set({ xd: [l0, l1], yd: [-top, top], xl: 'length ÷ wavelength', yl: 'Ω', series: [{ pts: ls.map((l, i) => [l, z[i].R] as Pt), cls: 's1' }, { pts: ls.map((l, i) => [l, z[i].X] as Pt), cls: 's2' }], vlines: res > 0 ? [{ x: res, cls: 'cross', label: 'resonance' }] : [], dots: !far && len <= l1 ? [{ x: len, y: r.R, cls: 'dotr' }, { x: len, y: r.X, cls: 'dotr' }] : [] });
+    const fs = grid(240, S.f * 0.85, S.f * 1.15), sw = fs.map((f) => { const p = at(f); return [f, DP.match(p.R, p.X, Z).swr] as Pt; }), least = Math.min(...sw.map((p) => p[1]));
+    Sw.set({ xd: [fs[0], fs[240]], yd: [1, 6], xl: 'frequency, MHz', yl: 'ratio', series: [{ pts: [[fs[0], 2], [fs[240], 2]], cls: 'sm dash' }, { pts: sw, cls: 's1' }], texts: m.swr > 6 ? [{ x: S.f, y: 3.6, s: least > 6 ? 'above 6 at every frequency shown' : 'above 6 at your frequency', anchor: 'middle' }] : [], dots: m.swr <= 6 ? [{ x: S.f, y: m.swr, cls: 'dotr', r: 5 }] : [] });
     K.readouts([
-      ['Impedance at the feed point', far ? `—${warn('close to a whole wavelength: beyond this model')}` : `${ohm(r.R)} ${r.X < 0 ? '−' : '+'} j${ohm(Math.abs(r.X))} Ω`, true],
+      ['Impedance at the feed point', far ? `—${warn('close to a whole wavelength: beyond this model')}` : `${ohm(r.R)} ${r.X < 0 ? '−' : '+'} j${ohm(Math.abs(r.X))} Ω${rough ? warn('longer than 0.6 λ: a rough estimate') : ''}`, true],
       ['Standing-wave ratio on the cable', far ? '—' : `${m.swr > 100 ? 'over 100' : sig(m.swr, 3)}<small> (${sig(100 * m.gamma ** 2, 2)} % of the power comes back)</small>`, true],
       ['Directivity', `${sig(r.D, 3)}<small> (${sig(10 * Math.log10(r.D), 3)} dBi)</small>`],
-      ['Cut it to resonate at', `${sig(res * lam, 3)} m<small> (${sig(res, 3)} λ; then R = ${ohm(rr.R)} Ω)</small>`],
+      ['Cut it to resonate at', res > 0 ? `${sig(res * lam, 3)} m<small> (${sig(res, 3)} λ; then R = ${ohm(rr.R)} Ω, or about 72 Ω for a real rod)</small>` : `—${warn('too thick for this model')}`],
     ], [
       ['Wavelength', `${sig(lam, 4)} m`],
       ['Length ÷ wavelength', sig(len, 4)],
       ['Wire radius ÷ wavelength', `${sig(a, 3)}${thick ? warn('(thick: X may be off by several ohms)') : ''}`],
       ['Radiation resistance at the current maximum', `${ohm(r.Rm)} Ω`],
-      ['Reflection coefficient', sig(m.gamma, 3)],
-      ['Power lost to reflection, if the source is matched to the cable', `${sig(m.lossDb, 3)} dB`],
+      ['Reflection coefficient', far ? '—' : sig(m.gamma, 3)],
+      ['Power lost to reflection, if the source is matched to the cable', far ? '—' : `${sig(m.lossDb, 3)} dB`],
       ['Series reactance that would tune it', far ? '—' : r.X < 0 ? `coil of ${sig((-r.X / (2 * Math.PI * S.f)) , 3)} µH` : `capacitor of ${sig(1e6 / (2 * Math.PI * S.f * r.X), 3)} pF`],
     ]);
   }

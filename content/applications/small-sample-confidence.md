@@ -17,7 +17,7 @@ references:
   - { label: DLMF 8.17.5, url: "https://dlmf.nist.gov/8.17", kind: dlmf }
   - { label: "NIST/SEMATECH e-Handbook, 1.3.5.2: Confidence limits for the mean", url: "https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm", kind: other }
   - { label: "NIST/SEMATECH e-Handbook, 7.2.4.1: Confidence intervals for a proportion (exact limits for few failures)", url: "https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm", kind: other }
-verification: "Checked in src/numerics/incbeta.test.ts: t factors to 10⁻¹³ against 50-digit mpmath and against printed tables; exact binomial limits likewise; NIST's worked example (4 failures in 20, 90 %: 0.071 to 0.400); the 81 % figure for three readings both by formula and by simulation; and every number quoted below."
+verification: "Checked in src/numerics/incbeta.test.ts: t factors to 10⁻¹³ against 50-digit mpmath and against printed tables; exact binomial limits likewise; NIST's worked example (4 failures in 20, 90 %: 0.071 to 0.401; its closing line prints 0.400, its own calculation 0.401029); the 81 % figure for three readings both by formula and by simulation; and every number quoted below."
 ---
 
 ::widget{name="confidence"}
@@ -41,7 +41,7 @@ The familiar 1.96 is only right for a large sample. For small ones it is much to
 | 10 | 2.262 | ±0.72 s | 91.8 % |
 | 30 | 2.045 | ±0.37 s | 94.0 % |
 
-**Example.** Three tensile coupons average 521 MPa with $s = 9$ MPa. The 95 % interval for the mean is 499 to 543 MPa. Using 1.96 would have claimed 511 to 531. Going from three coupons to five halves the interval, the best value in testing.
+**Example.** Three tensile coupons average 521 MPa with $s = 9$ MPa. The 95 % interval for the mean is 499 to 543 MPa. Using 1.96 would have claimed 511 to 531. Going from three coupons to five halves the interval.
 
 This is the interval for the *average* of the material. A single new part can fall well outside it. For a strength that 90 % or 99 % of parts will exceed (B-basis and A-basis allowables), you need a *tolerance* limit, which is much lower.
 

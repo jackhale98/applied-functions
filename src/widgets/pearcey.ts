@@ -64,7 +64,7 @@ type WS = { V: number; L: number };
 const KN = 0.514444;
 const yacht: WS = { V: 7, L: 10 };
 const FMAX = 3; // the pattern hardly changes beyond; keeps the sums short
-const HALF = 0.42; // the picture is ±0.42 of its length wide
+const HALF = 0.4; // the picture is ±0.4 of its length wide
 export const mountShipWake: MountFn = (el, _p, ctx) => {
   let raf = 0;
   const K = appKit<WS>(el, ctx, {
@@ -81,19 +81,22 @@ export const mountShipWake: MountFn = (el, _p, ctx) => {
       fig({ cls: 'wv', title: '<b>The wake from above</b> · the boat moves to the left', aria: 'Wave pattern behind the boat seen from above', canvas: 900, dock: true, note: '' }, true),
       fig({ cls: 'wa', title: '<b>Height of the waves against angle</b>, ten wavelengths behind', aria: 'Wave height against the angle from the track', lg: [['s1', 'relative height'], ['dotr', 'highest']] }),
     ].join(''),
-    note: 'Deep, calm water and a steady, straight course. The hull is replaced by a smooth patch of pressure a quarter of its length wide, so the angles and wavelengths are right but the heights are only relative: a sharp bow adds short waves that a smooth patch does not make.',
+    note: 'Deep, calm water and a steady, straight course. The hull is replaced by a smooth, round patch of pressure about as wide as the hull is long, so the angles and wavelengths are right but the heights are only relative: a sharp bow adds short waves that a smooth patch does not make.',
   }, () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); });
   const { S, q } = K;
   const cv = q<HTMLCanvasElement>('.wv'), off = document.createElement('canvas');
-  let NX = 0, NY = 0, XW = 0, xs: number[] = [], ys: number[] = [];
+  let NX = 0, NY = 0, XW = 0, LH = 0, xs: number[] = [], ys: number[] = [];
   const deg = grid(56, 0, 28);
-  /** Six transverse wavelengths long; for fast boats, whose waves are short against that, a shorter stretch on a finer grid. */
-  const size = (F: number) => { XW = (12 * Math.PI) / Math.max(1, F); [NX, NY] = F > 1 ? [480, 121] : [240, 61]; xs = grid(NX - 1, XW / NX / 2, XW); ys = grid(NY - 1, 0, HALF * XW); };
-  let field: { g: Float32Array; top: number } | null = null, cur: Pt[] = [];
+  /** Lengths here are in units of V²/g; the hull is 1/F² long. The wake shown is six transverse wavelengths or two hulls long, whichever is more; from F = 1 up, where the waves are short against that, always the same number of hulls. */
+  const size = (F: number) => {
+    LH = 1 / Math.max(F, 0.1) ** 2; XW = Math.max(12 * Math.PI * Math.min(1, LH), 2 * LH);
+    [NX, NY] = F > 0.6 || F < 0.2 ? [480, 121] : [240, 61]; xs = grid(NX - 1, XW / NX / 2, XW * (1 - 0.5 / NX)); ys = grid(NY - 1, 0, HALF * (XW + 0.55 * LH));
+  };
+  let field: { g: Float64Array; top: number } | null = null, cur: Pt[] = [];
   const fr = () => WK.froude(S.V * KN, S.L);
   const A = new Chart(q('.wa'), { h: 220, hover: (v) => { const p = cur[Math.round(v * 2)]; return p ? { x: p[0], pts: [{ y: p[1], cls: 'dot1' }], rows: [`${p[0]}° from the track`, `${sig(100 * p[1], 2)} % of the highest`] } : null; } }, K.tip('wa'));
   function paint() {
-    const w = cv.clientWidth, dims = sizeCanvas(cv, Math.round(w * 2 * HALF * 0.94)); if (!dims || !field) return;
+    const w = cv.clientWidth, dims = sizeCanvas(cv, Math.round(w * 2 * HALF)); if (!dims || !field) return;
     const C = readColours(), rows = 2 * NY - 1; off.width = NX; off.height = rows;
     const c2 = off.getContext('2d')!, img = c2.createImageData(NX, rows);
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
@@ -101,14 +104,14 @@ export const mountShipWake: MountFn = (el, _p, ctx) => {
       for (const r of j ? [NY - 1 - j, NY - 1 + j] : [NY - 1]) { const p = 4 * (r * NX + i); img.data[p] = c[0]; img.data[p + 1] = c[1]; img.data[p + 2] = c[2]; img.data[p + 3] = 255; }
     }
     c2.putImageData(img, 0, 0);
-    const { ctx: g, h, dpr } = dims, x0 = 0.06 * w * dpr, sc = (w * dpr - x0) / XW, cy = (h * dpr) / 2, HH = HALF * XW * sc;
+    const { ctx: g, h, dpr } = dims, sc = (w * dpr) / (XW + 0.55 * LH), x0 = 0.55 * LH * sc, cy = (h * dpr) / 2, HH = cy;
     g.fillStyle = css(C.bg); g.fillRect(0, 0, w * dpr, h * dpr);
     g.imageSmoothingEnabled = true; g.drawImage(off, x0, cy - HH, XW * sc, 2 * HH);
     g.strokeStyle = css(C.ink); g.lineWidth = 1.5 * dpr; g.setLineDash([6 * dpr, 5 * dpr]);
     for (const s of [1, -1]) { g.beginPath(); g.moveTo(x0, cy); g.lineTo(x0 + XW * sc, cy + s * XW * sc * Math.tan(WK.KELVIN_ANGLE)); g.stroke(); }
     g.setLineDash([]);
-    // the hull, centred on the origin, to scale but never smaller than 10 px
-    const Lh = Math.max(10 * dpr, Math.min(2 * x0, (S.L * WK.G0) / (S.V * KN) ** 2 * sc)), b = Lh * 0.16;
+    // the hull, centred on the origin and to scale
+    const Lh = LH * sc, b = Lh * 0.16;
     g.fillStyle = css(C.ink); g.beginPath(); g.moveTo(x0 - Lh / 2, cy); g.quadraticCurveTo(x0 - Lh / 6, cy - b * 1.3, x0 + Lh / 2, cy - b); g.lineTo(x0 + Lh / 2, cy + b); g.quadraticCurveTo(x0 - Lh / 6, cy + b * 1.3, x0 - Lh / 2, cy); g.fill();
   }
   const m3 = (v: number) => (v >= 1000 ? `${sig(v / 1000, 3)} km` : v >= 1 ? `${sig(v, 3)} m` : `${sig(v * 100, 3)} cm`);
@@ -120,7 +123,7 @@ export const mountShipWake: MountFn = (el, _p, ctx) => {
     const hs = WK.waveHeightByAngle(k, 20 * Math.PI, deg.map((d) => d * DEG)), mx = Math.max(...hs), at = hs.indexOf(mx);
     cur = deg.map((d, i) => [d, hs[i] / mx]);
     A.set({ xd: [0, 28], yd: [0, 1.1], xl: 'angle from the track, degrees', series: [{ pts: cur, cls: 's1' }], vlines: [{ x: WK.KELVIN_ANGLE / DEG, cls: 'cross', label: 'Kelvin 19.47°' }], dots: [{ x: deg[at], y: 1, cls: 'dotr', r: 5 }] });
-    q('.wv-n').innerHTML = `The picture is ${m3((XW * lam) / (2 * Math.PI) / 0.94)} long. Red: crests. Blue: troughs. Dashed: 19.47° either side of the track.${F > FMAX ? ' Drawn for Froude number 3; the real pattern is narrower still.' : ''}${F < 0.3 ? ' At this Froude number a smooth hull would hardly make waves: the picture is scaled up to show the pattern.' : ''}`;
+    q('.wv-n').innerHTML = `The picture is ${m3(((XW + 0.55 * LH) * S.L) / LH)} long${F < 0.1 ? '' : ', with the hull to scale'}. Red: crests. Blue: troughs. Dashed: 19.47° either side of the track.${F > FMAX ? ' Drawn for Froude number 3; the real pattern is narrower still.' : ''}${F < 0.1 ? ' The waves are too short to draw for the whole hull, so it is drawn too small.' : ''}${F < 0.3 ? ' At this Froude number a smooth hull would hardly make waves: the picture is scaled up to show the pattern.' : ''}`;
     const hull = WK.hullSpeed(S.L) / KN;
     K.readouts([
       ['Half-angle of the wake', '19.47°<small> (arcsin ⅓, at any speed)</small>', true],

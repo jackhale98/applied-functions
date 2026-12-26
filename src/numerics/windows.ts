@@ -47,9 +47,12 @@ export function windowFigures(w: ArrayLike<number>, NW = 3): WindowFigures {
   // first minimum beyond the −6 dB point, then the highest value after it
   const step = 1 / 32; let x = a, prev = g(x);
   for (;;) { const y = g(x + step); if (y >= prev || x > N / 2) break; prev = y; x += step; }
-  const nullAt = x; let top = 0;
+  /** The extremum of sign·g between p and r, by thirds. */
+  const peak = (p: number, r: number, sign: number) => { for (let i = 0; i < 40; i++) { const u = p + (r - p) / 3, v = r - (r - p) / 3; if (sign * g(u) < sign * g(v)) p = u; else r = v; } return (p + r) / 2; };
+  const nullAt = peak(Math.max(a, x - step), x + step, -1); let top = 0, at = nullAt;
   const far = Math.min(N / 2, nullAt + 60);
-  for (let u = nullAt; u <= far; u += 1 / 16) top = Math.max(top, g(u));
+  for (let u = nullAt; u <= far; u += 1 / 16) { const y = g(u); if (y > top) { top = y; at = u; } }
+  top = Math.max(top, g(peak(Math.max(nullAt, at - 1 / 16), Math.min(N / 2, at + 1 / 16), 1)));
   // energy outside ±NW bins: 2∫ from NW/N to ½. The integrand is a trigonometric polynomial of degree N − 1, for which N + 24 Gauss points are exact to rounding
   const f0 = NW / N, out = f0 < 0.5 ? 2 * gaussIntegrate((f) => windowGain(w, f) ** 2, f0, 0.5, N + 24) : 0;
   return { enbw: (N * s2) / (s1 * s1), scallop: -20 * Math.log10(g(0.5)), width6, nullAt, sidelobe: 20 * Math.log10(top), outside: out / s2 };

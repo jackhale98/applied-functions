@@ -5,12 +5,12 @@ short: Spheroidal wave functions
 glyph: prolate
 type: function
 status: checked
-summary: "The answer to a question about signals: which waveform of limited length keeps the most of its energy in a given frequency band? The same functions appear when sound or radio waves meet an ellipsoid. They change smoothly from Legendre polynomials into Hermite functions."
+summary: "The answer to a question about signals: which waveform of limited length keeps the most of its energy in a given frequency band? The same functions appear when sound meets a stretched or flattened sphere. They change smoothly from Legendre polynomials into Hermite functions."
 keywords: [prolate spheroidal wave functions, PSWF, Slepian functions, Slepian sequence, DPSS, time–bandwidth product, energy concentration, spheroidal harmonics, ellipsoid scattering, Shannon number, bandlimited, uncertainty principle]
 relations:
   - { type: generalization-of, target: legendre-polynomials, note: "γ = 0 gives Pₙ(x)" }
   - { type: alternative-representation, target: legendre-polynomials, note: "computed as a sum of Legendre polynomials (DLMF 30.8.1)" }
-  - { type: analogous-to, target: mathieu-functions, note: "the wave equation in an ellipse gives Mathieu functions, in an ellipsoid these" }
+  - { type: analogous-to, target: mathieu-functions, note: "the wave equation in an ellipse gives Mathieu functions, in a stretched or flattened sphere these" }
   - { type: analogous-to, target: hermite-polynomials, note: "for large γ they turn into Hermite functions near the middle" }
 references:
   - { label: DLMF 30.2.1, url: "https://dlmf.nist.gov/30.2", kind: dlmf }
@@ -55,7 +55,7 @@ This page shows order $\mu = 0$. It is a lucky fact, found by Slepian and his co
 <li><b>[[kaiser-window-filter|The Kaiser window]]</b>a formula with Bessel functions that imitates it closely</li>
 </ul>
 
-The name comes from their first use. In spheroidal coordinates (a stretched or flattened sphere) the wave equation separates, and these are the angular parts ([DLMF 30.13](dlmf:30.13)). That gives the sound or radio waves scattered by an ellipsoid, and the ringing of a cavity of that shape.
+The name comes from their first use. In spheroidal coordinates (a stretched or flattened sphere) the wave equation separates, and these are the angular parts ([DLMF 30.13](dlmf:30.13)). That gives the sound scattered by a body of that shape, and the ringing of such a cavity. Radio waves do not separate this way, but these functions still serve as building blocks for them. (An ellipsoid with three different axes needs other functions.)
 
 ## Computing them {#computing}
 

@@ -40,7 +40,7 @@ A wave arriving at a point is a sum over all paths, $\int e^{i\Phi(t)}dt$, where
 
 ## Reading the picture {#picture}
 
-<p class="takeaway">Inside the cusp three rays arrive and interfere, which gives a pattern of spots. Outside only one arrives, and the light is smooth.</p>
+<p class="takeaway">Inside the cusp three rays arrive and interfere, which gives a pattern of spots. Outside only one arrives. A few last fringes run along the edge, and beyond them the light is smooth.</p>
 
 The two bright edges are the curve
 
@@ -58,7 +58,7 @@ in the direction of negative $y$. Crossing an edge from inside to outside, two o
 <ul class="keyline">
 <li><b>[[ship-wake|The wake of a ship]]</b>the edge at 19.47° is a fold, where two families of waves merge, so an Airy function describes it</li>
 <li><b>[[rainbow|The rainbow]]</b>the original fold: Airy invented his function for it</li>
-<li><b>Optics and sound</b>a lens with spherical aberration focuses to a cusp; so does a curved reflector in sonar, and the ocean's own sound channel (DLMF 36.14)</li>
+<li><b>Optics and sound</b>a lens with spherical aberration focuses to a cusp; so do ultrasound pulses reflected from a curved surface, and sound in a waveguide (DLMF 36.14)</li>
 </ul>
 
 ## Computing it {#computing}

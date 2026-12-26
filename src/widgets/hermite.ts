@@ -68,10 +68,10 @@ export const mountLaserBeam: MountFn = (el, _p, ctx) => {
     ],
     figs: [
       fig({ cls: 'mo', title: '<b>The spot at that distance</b> · brightness across the beam', aria: 'Brightness across the laser beam', canvas: 340, note: '' }, true),
-      fig({ cls: 'ca', title: '<b>The beam from the side</b> · the vertical scale is stretched', aria: 'Beam radius against distance', lg: [['s1', 'this mode, second-moment edge'], ['sm dash', 'fundamental, 1/e² edge'], ['dotr', 'chosen distance']], dock: true }),
+      fig({ cls: 'ca', title: '<b>The beam from the side</b>, its width along x · the vertical scale is stretched', aria: 'Beam radius against distance', lg: [['s1', 'this mode, second-moment edge'], ['sm dash', 'fundamental, 1/e² edge'], ['dotr', 'chosen distance']], dock: true }),
       fig({ cls: 'pr', title: '<b>Brightness along x</b>, summed over y', aria: 'Profile of the mode', lg: [['s1', 'this mode'], ['sm dash', 'fundamental']] }),
     ].join(''),
-    note: 'A clean Hermite–Gauss mode in free space, with angles small enough for the paraxial theory (divergence under about 20°), and thin, perfect lenses. The figures for the hole ignore the light it diffracts.',
+    note: 'A clean Hermite–Gauss mode in free space, with angles small enough for the paraxial theory (half-angle under about 20°), and thin, perfect lenses. Beyond the hole, the light that its edge scatters is left out.',
   }, () => update());
   const { S, q } = K;
   let W = 1; // fundamental radius at z, mm
@@ -105,20 +105,24 @@ export const mountLaserBeam: MountFn = (el, _p, ctx) => {
     A.set({ xd: [0, zm / cu.d], yd: [-top, top], xl: `distance from the waist, ${cu.u}`, yl: 'radius, mm', areas: [{ pts: line(kx), cls: 'fillb' }, { pts: line(-kx), cls: 'fillb' }], series: [...(S.m ? [{ pts: line(1), cls: 'sm dash' }, { pts: line(-1), cls: 'sm dash' }] : []), { pts: line(kx), cls: 's1' }, { pts: line(-kx), cls: 's1' }], vlines: zR < zm ? [{ x: zR / cu.d, cls: 'cross', label: 'Rayleigh length' }] : [], dots: [{ x: S.z / cu.d, y: kx * W, cls: 'dotr' }, { x: S.z / cu.d, y: -kx * W, cls: 'dotr' }] });
     const ext = W * (kx + 1.25), xs = grid(400, -ext, ext);
     B.set({ xd: [-ext, ext], yd: [0, 0.85], xl: 'distance from the axis, mm', series: [...(S.m ? [{ pts: xs.map((x) => [x, LB.lineProfile(0, x, W) * W] as Pt), cls: 'sm dash' }] : []), { pts: xs.map((x) => [x, LB.lineProfile(S.m, x, W) * W] as Pt), cls: 's1' }], yticks: [0, 0.4, 0.8] });
-    const pk = LB.peakIntensity(S.m, S.n, W / 1000, S.P), th = lam / (Math.PI * w0), fo = LB.refocus(w0, S.z, S.f / 1000, lam), pass = LB.throughHole(S.m, S.n, S.a / 2, W), pf = LB.peakIntensity(S.m, S.n, fo.w0, S.P), fast = (W * k) / S.f > 0.35;
+    const pk = LB.peakIntensity(S.m, S.n, W / 1000, S.P), th = lam / (Math.PI * w0), fo = LB.refocus(w0, S.z, S.f / 1000, lam), pass = LB.throughHole(S.m, S.n, S.a / 2, W), fast = (Math.min(W * k, S.a / 2) / S.f) > 0.35, wide = th * k > 0.35, both = S.m !== S.n;
+    // the focus: none if the beam still spreads behind the lens; if the lens cuts off part of the beam, the spot follows from its edge (worked out for the fundamental only)
+    const clips = pass < 0.985, real = fo.dist > 0, cut = clips && real && S.m === 0 && S.n === 0 ? LB.clippedFocus(W / 1000, S.a / 2000, fo.dist, lam, S.P) : null, known = real && (!clips || cut);
+    const why = real ? 'the lens cuts off part of this mode' : 'none: the beam still spreads behind this lens', two = (f: number, u: (v: number) => string) => (both ? `${u(f * kx)}<small> across x, ${u(f * ky)} across y</small>` : u(f * kx));
+    const cone = fast ? warn('(steep cone: the real spot is larger)') : '';
     K.readouts([
       ['Beam diameter there', `${fmtL((2 * W * kx) / 1000)}${S.m !== S.n ? `<small> across x, ${fmtL((2 * W * ky) / 1000)} across y</small>` : ''}`, true],
       ['Brightest point there', fmtI(pk), true],
       ['Through the hole or lens', `${sig(100 * pass, 3)} %${pass < 0.985 ? warn('(it clips the beam)') : ''}`],
-      ['Focused by the lens to a spot of', `${fmtL(2 * fo.w0 * kx)}<small> diameter</small>${fast ? warn('(steep cone: the real spot is larger)') : ''}`],
+      ['Focused by the lens to a spot of', !known ? `—${warn(why)}` : cut ? `${fmtL(cut.d)}<small> diameter, set by the edge of the lens</small>${cone}` : `${two(2 * fo.w0, fmtL)}${both ? '' : '<small> diameter</small>'}${cone}`],
     ], [
       ['Rayleigh length πw₀²/λ', fmtL(zR)],
-      ['Full divergence angle far away', `${sig(2000 * th * kx, 3)} mrad`],
+      ['Full divergence angle far away', `${two(2000 * th, (v) => `${sig(v, 3)} mrad`)}${wide ? warn('half-angle over 20°: too steep for this theory') : ''}`],
       ['Beam quality M² across x and y', `${2 * S.m + 1} and ${2 * S.n + 1}`],
       ['Fundamental radius w there', fmtL(W / 1000)],
-      ['Focus lies behind the lens by', fmtL(fo.dist)],
-      ['Depth of focus, ± one Rayleigh length', `±${fmtL(fo.zR)}`],
-      ['Brightest point in the focus', fmtI(pf)],
+      ['Focus lies behind the lens by', real ? fmtL(fo.dist) : '—'],
+      ['Depth of focus, ± one Rayleigh length', real && !clips ? `±${fmtL(fo.zR)}` : '—'],
+      ['Brightest point in the focus', known ? fmtI(cut ? cut.peak : LB.peakIntensity(S.m, S.n, fo.w0, S.P)) : '—'],
       ['Mode name', `TEM${SUB(S.m)}${SUB(S.n)}`],
     ]);
     paint();

@@ -15,29 +15,36 @@ const grid = (n: number, a: number, b: number) => Array.from({ length: n + 1 }, 
 /* ---------------- Explorer ---------------- */
 /** The elementary or named function that M(a, b, x) reduces to, if any. */
 function special(a: number, b: number): string {
-  if (a === b) return 'eˣ, because a = b';
-  if (a === 0) return '1, because a = 0';
-  if (Number.isInteger(a) && a < 0) return `a polynomial of degree ${-a}${b === 0.5 || b === 1.5 ? `: the Hermite polynomial H${b === 0.5 ? 'ₙ of even order' : 'ₙ/x of odd order'} in √x` : `: the Laguerre polynomial of order ${-a}, scaled`}`;
-  if (Math.abs(b - 2 * a) < 1e-9) return 'a Bessel function I of order a − ½ times e^{x/2}'.replace('e^{x/2}', 'e<sup>x/2</sup>');
-  if (Math.abs(b - a - 1) < 1e-9) return a === 0.5 ? 'the error function (at −x²)' : 'the incomplete gamma function (at −x)';
+  const near = (v: number) => Math.abs(v) < 1e-9, whole = (v: number) => near(v - Math.round(v));
+  if (near(a - b)) return 'eˣ, because a = b';
+  if (near(a)) return '1, because a = 0';
+  if (whole(a) && a < 0) return `a polynomial of degree ${-a}${b === 0.5 || b === 1.5 ? `: the Hermite polynomial H${b === 0.5 ? 'ₙ of even order' : 'ₙ/x of odd order'} in √x` : `: the Laguerre polynomial of order ${-a}, scaled`}`;
+  if (whole(a - b) && a > b) return `eˣ times a polynomial of degree ${Math.round(a - b)}`; // Kummer's transformation of the line above
+  if (near(a - 1) && near(b - 2)) return '(eˣ − 1)/x';
+  if (near(b - 2 * a)) return 'e<sup>x/2</sup> x<sup>½−a</sup> times the Bessel function I of order a − ½, up to a constant'; // DLMF 13.6.9
+  if (near(b - a - 1)) return a === 0.5 ? 'the error function (at −x²)' : 'the incomplete gamma function (at −x)';
   return 'none of the everyday ones';
 }
 export const mountKummerExplorer: MountFn = (el, _p, ctx) => {
   const K = explorerKit(el, ctx, {
     prefix: 'km', init: { a: -3.5, b: 1, x: 8 },
     specs: [{ key: 'a', label: 'Parameter a', unit: '', min: -40, max: 10, step: 0.05 }, { key: 'b', label: 'Parameter b', unit: '', min: 0.5, max: 10, step: 0.05 }, { key: 'x', label: 'Evaluate at x', unit: '', min: -60, max: 60, step: 0.1 }],
-    a: { cls: 'ka', title: '<b>e<sup>−x/2</sup> M(a, b, x)</b>, with the growth taken out', aria: 'Kummer function times a decaying exponential', lg: [['s1', 'chosen a'], ['sm thin', 'a − 1 and a + 1']] },
+    a: { cls: 'ka', title: '<span class="ka-t"></span>', aria: 'Kummer function times a decaying exponential', lg: [['s1', 'chosen a'], ['sm thin', 'a − 1 and a + 1']] },
     b: { cls: 'kb', title: '<b>Digits lost</b> if the series is simply added up', aria: 'Digits lost by the power series', lg: [['s1', 'lost to cancellation'], ['sm dash', 'all a double has']] },
   }, () => draw());
   const { S, q } = K;
-  const f = (a: number, x: number) => Math.exp(-x / 2) * KM.kummerM(a, S.b, x);
-  const A = new Chart(q('.ka'), { h: 260, pick: (v) => K.set({ x: +v.toFixed(1) }), hover: (v) => { const y = f(S.a, v); return { x: v, pts: [{ y, cls: 'dot1' }], rows: [`x = ${v.toFixed(2)}`, `e<sup>−x/2</sup>M ${sig(y, 4)}`, `M ${sig(KM.kummerM(S.a, S.b, v), 4)}`] }; } }, K.tip('ka'));
+  /** What is drawn: M itself on the negative side; for x > 0, M times the exponential that keeps it in the frame (M grows like eˣ for a > 0, and swings within e^{x/2} for a < 0). */
+  const rate = () => (S.x < 0 ? 0 : S.a > 0 ? 1 : 0.5);
+  const f = (a: number, x: number) => Math.exp(-rate() * x) * KM.kummerM(a, S.b, x);
+  const tick = (v: number) => (v !== 0 && (Math.abs(v) >= 1e5 || Math.abs(v) < 1e-3) ? sig(v, 2) : String(+v.toPrecision(6)).replace('-', '−'));
+  const A = new Chart(q('.ka'), { h: 260, yf: tick, pick: (v) => K.set({ x: +v.toFixed(1) }), hover: (v) => { const y = f(S.a, v); return { x: v, pts: [{ y, cls: 'dot1' }], rows: [`x = ${v.toFixed(2)}`, ...(rate() ? [`curve ${sig(y, 4)}`] : []), `M ${sig(KM.kummerM(S.a, S.b, v), 4)}`] }; } }, K.tip('ka'));
   const loss = (x: number) => { const r = KM.kummerSeries(S.a, S.b, x), m = KM.kummerM(S.a, S.b, x); return Math.min(30, Math.max(0, Math.log10((r.loss * Math.abs(r.value)) / Math.abs(m)))); };
   const B = new Chart(q('.kb'), { h: 260, hover: (v) => ({ x: v, pts: [{ y: loss(v), cls: 'dot1' }], rows: [`x = ${v.toFixed(1)}`, `${loss(v).toFixed(1)} digits lost`] }) }, K.tip('kb'));
   function draw() {
-    const X = Math.max(20, 1.4 * Math.abs(S.x), Math.min(60, 4.6 * Math.max(0, -S.a + S.b / 2))), xs = grid(400, 0, X), c = (a: number) => xs.map((x) => [x, f(a, x)] as Pt), pts = c(S.a);
-    const big = Math.min(2.5, Math.max(1.05, ...pts.map((p) => Math.abs(p[1])))), low = Math.min(-0.25, Math.max(-2.5, ...[Math.min(...pts.map((p) => p[1])) * 1.1]));
-    A.set({ xd: [0, X], yd: [low, big * 1.05], xl: 'x', series: [{ pts: c(S.a - 1), cls: 'sm thin' }, { pts: c(S.a + 1), cls: 'sm thin' }, { pts, cls: 's1' }], dots: S.x >= 0 ? [{ x: S.x, y: f(S.a, S.x), cls: 'dotr' }] : [] });
+    const X = Math.max(20, 1.4 * Math.abs(S.x), Math.min(60, 4.6 * Math.max(0, -S.a + S.b / 2))), neg = S.x < 0, xs = neg ? grid(400, -X, 0) : grid(400, 0, X), c = (a: number) => xs.map((x) => [x, f(a, x)] as Pt), pts = c(S.a);
+    const ys = pts.map((p) => p[1]), top = Math.max(1, ...ys), bot = Math.min(0, ...ys);
+    q('.ka-t').innerHTML = neg ? '<b>M(a, b, x)</b> for negative x' : S.a > 0 ? '<b>e<sup>−x</sup> M(a, b, x)</b>, which goes like x<sup>a−b</sup>' : '<b>e<sup>−x/2</sup> M(a, b, x)</b>, with the growth taken out';
+    A.set({ xd: neg ? [-X, 0] : [0, X], yd: [bot - 0.05 * (top - bot), top + 0.05 * (top - bot)], xl: 'x', series: [{ pts: c(S.a - 1), cls: 'sm thin' }, { pts: c(S.a + 1), cls: 'sm thin' }, { pts, cls: 's1' }], dots: [{ x: S.x, y: f(S.a, S.x), cls: 'dotr' }] });
     B.set({ xd: [-60, 60], yd: [0, 30], xl: 'x', yl: 'digits', series: [{ pts: [[-60, 16], [60, 16]], cls: 'sm dash' }, { pts: grid(240, -60, 60).map((x) => [x, loss(x)] as Pt), cls: 's1' }], dots: [{ x: S.x, y: loss(S.x), cls: 'dotr' }] });
     const d = getDigits(), r = KM.kummerInfo(S.a, S.b, S.x), how = { series: 'power series (DLMF 13.2.2)', recurrence: 'recurrence in a (DLMF 13.3.1)', 'Taylor steps': 'Taylor steps of the differential equation (DLMF 13.2.1)' }[r.method];
     K.value(`M(${minus(S.a)}, ${S.b}, ${minus(S.x)}) = ${sig(r.value, d)}`, [
@@ -89,7 +96,7 @@ export const mountGraetz: MountFn = (el, _p, ctx) => {
   const { S, q } = K;
   let xs1 = 1; // x* at the outlet
   const Tof = (th: number) => S.Tw + (S.Ti - S.Tw) * th;
-  const len = (m: number) => (S.L >= 1 ? `${sig(m, 3)} m` : `${sig(m * 1000, 3)} mm`);
+  const len = (m: number) => (m >= 1000 ? `${sig(m / 1000, 3)} km` : m >= 1 ? `${sig(m, 3)} m` : `${sig(m * 1000, 3)} mm`);
   const A = new Chart(q('.tm'), { h: 240, hover: (v) => { const x = (v / S.L) * xs1, a = Tof(GZ.thetaMean(x)), b = Tof(GZ.thetaProfile(x, 0)); return { x: v, pts: [{ y: a, cls: 'dot1' }, { y: b, cls: 'dot1' }], rows: [`${len(v)} from the inlet`, `mean ${fT(a)} °C`, `centre ${fT(b)} °C`] }; } }, K.tip('tm'));
   const lx = (v: number) => (Math.abs(v - Math.round(v)) < 1e-9 ? `10<tspan dy="-5" font-size="10">${minus(Math.round(v))}</tspan>` : '');
   const B = new Chart(q('.nu'), { h: 250, ylog: true, xf: lx, hover: (v) => { const x = 10 ** v; return { x: v, pts: [{ y: GZ.nuMean(x), cls: 'dot1' }, { y: GZ.nuLocal(x), cls: 'dot1' }], rows: [`x* = ${sig(x, 3)}`, `average ${sig(GZ.nuMean(x), 4)}`, `local ${sig(GZ.nuLocal(x), 4)}`] }; } }, K.tip('nu'));
@@ -123,13 +130,13 @@ export const mountGraetz: MountFn = (el, _p, ctx) => {
     const xs = grid(160, 0, S.L), lo = Math.min(S.Ti, S.Tw), hi = Math.max(S.Ti, S.Tw), pad = 0.06 * (hi - lo || 1);
     A.set({ xd: [0, S.L], yd: [lo - pad, hi + pad], xl: 'distance from the inlet, m', yl: '°C', series: [{ pts: [[0, S.Tw], [S.L, S.Tw]], cls: 'sm dash' }, { pts: xs.map((x) => [x, Tof(GZ.thetaProfile((x / S.L) * xs1, 0))] as Pt), cls: 's2' }, { pts: xs.map((x) => [x, Tof(GZ.thetaMean((x / S.L) * xs1))] as Pt), cls: 's1' }] });
     B.set({ xd: [-5, 0], yd: [3, 100], xl: 'x* = x/(D·Re·Pr)', series: [{ pts: [[-5, 3.6568], [0, 3.6568]], cls: 'sm dash' }, { pts: nuL, cls: 's2' }, { pts: nuM, cls: 's1' }], dots: xs1 >= 1e-5 && xs1 <= 1 ? [{ x: Math.log10(xs1), y: nu, cls: 'dotr', r: 5 }] : [] });
-    const T = (v: number) => `${fT(v)} °C`, entry = 0.0335 * D * Re * Pr, dev = 0.056 * Re * D;
-    q('.pp-n').textContent = turb ? 'At this Reynolds number the real flow is turbulent: it mixes, and this picture does not apply.' : `The layer the wall has reached is thin at first and fills the pipe after about ${len(entry)}.`;
+    const T = (v: number) => `${fT(v)} °C`, entry = 0.0335 * D * Re * Pr, dev = 0.056 * Re * D, bad = turb ? warn('laminar formula: not valid here') : '';
+    q('.pp-n').textContent = turb ? 'At this Reynolds number the real flow is turbulent: it mixes, and this picture does not apply.' : `The layer that has felt the wall is thin at first and grows to the centre. From about ${len(entry)} on, heat transfer is within 5 % of its final value.`;
     K.readouts([
-      ['Fluid leaves at', `${T(To)}<small> (${sig(100 * (1 - th), 3)} % of the way to the wall)</small>`, true],
-      ['Heat exchanged', `${Math.abs(heat) >= 1000 ? `${sig(Math.abs(heat) / 1000, 3)} kW` : `${sig(Math.abs(heat), 3)} W`}<small> ${heat >= 0 ? 'given up by the fluid' : 'taken up by the fluid'}</small>`, true],
+      ['Fluid leaves at', `${T(To)}<small> (${sig(100 * (1 - th), 3)} % of the way to the wall)</small>${bad}`, true],
+      ['Heat exchanged', `${Math.abs(heat) >= 1000 ? `${sig(Math.abs(heat) / 1000, 3)} kW` : `${sig(Math.abs(heat), 3)} W`}<small> ${heat >= 0 ? 'given up by the fluid' : 'taken up by the fluid'}</small>${bad}`, true],
       ['Reynolds number', `${sig(Re, 3)}${turb ? warn('above 2300: turbulent, use Gnielinski’s formula instead') : '<small> (laminar)</small>'}`],
-      ['Average coefficient h', `${sig(h, 3)} W/(m²·K)<small> (Nu = ${sig(nu, 3)})</small>`],
+      ['Average coefficient h', `${sig(h, 3)} W/(m²·K)<small> (Nu = ${sig(nu, 3)})</small>${bad}`],
     ], [
       ['Mean velocity', `${sig(V, 3)} m/s`],
       ['Prandtl number', sig(Pr, 3)],

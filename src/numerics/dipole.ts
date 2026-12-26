@@ -8,12 +8,14 @@
      X_m = (η/4π) { 2Si(L) + cos L [2Si(L) − Si(2L)]
                     − sin L [2Ci(L) − Ci(2L) − Ci(2ka²/ℓ)] }
    At the feed the current is I_m sin(kℓ/2), so Z_in = Z_m / sin²(kℓ/2).
-   This model is good up to ℓ ≈ 0.6 λ for thin wires, and fails near a full
-   wavelength, where it puts no current at the feed.
+   The true current is not quite a sine: near ½ λ the true resistance is 11 to
+   18 % higher (NEC-2 and Hallén's equation), at 0.6 λ 26 % higher, and near a
+   full wavelength the model fails, as it puts no current at the feed.
    ========================================================================== */
 import { Cin, siciInfo } from './sici';
 import { EULER_GAMMA } from './expint';
 import { illinois } from './biot';
+import { gaussIntegrate } from './legendre';
 
 export const ETA0 = 376.730313668;
 export interface Dipole { Rm: number; Xm: number; R: number; X: number; D: number }
@@ -21,7 +23,8 @@ export interface Dipole { Rm: number; Xm: number; R: number; X: number; D: numbe
 /** Lengths in wavelengths. */
 export function dipole(len: number, radius: number): Dipole {
   const L = 2 * Math.PI * len, A = siciInfo(L), B = siciInfo(2 * L), s = Math.sin(L), c = Math.cos(L);
-  const Q = Cin(L) + 0.5 * s * (B.Si - 2 * A.Si) + 0.5 * c * (EULER_GAMMA + Math.log(L / 2) + B.Ci - 2 * A.Ci);
+  // a short wire: the closed form is a small difference of large terms, so the pattern is integrated instead (its terms are all positive)
+  const Q = L < 1 ? gaussIntegrate((u) => pattern(len, Math.acos(u)) ** 2, -1, 1, 24) : Cin(L) + 0.5 * s * (B.Si - 2 * A.Si) + 0.5 * c * (EULER_GAMMA + Math.log(L / 2) + B.Ci - 2 * A.Ci);
   const Rm = (ETA0 / (2 * Math.PI)) * Q;
   const Xm = (ETA0 / (4 * Math.PI)) * (2 * A.Si + c * (2 * A.Si - B.Si) - s * (2 * A.Ci - B.Ci - siciInfo((4 * Math.PI * radius * radius) / len).Ci));
   const f2 = Math.sin(L / 2) ** 2;
@@ -33,10 +36,12 @@ export function dipole(len: number, radius: number): Dipole {
 /** Far-field pattern against the angle θ from the wire: [cos(½kℓ cos θ) − cos(½kℓ)]/sin θ. */
 export function pattern(len: number, th: number): number {
   const s = Math.sin(th);
-  return Math.abs(s) < 1e-9 ? 0 : (Math.cos(Math.PI * len * Math.cos(th)) - Math.cos(Math.PI * len)) / s;
+  // cos A − cos B as a product, which keeps its digits for a short wire
+  return Math.abs(s) < 1e-9 ? 0 : (2 * Math.sin(Math.PI * len * Math.cos(th / 2) ** 2) * Math.sin(Math.PI * len * Math.sin(th / 2) ** 2)) / s;
 }
-/** Length (in wavelengths) near ½ at which the reactance is zero, for a wire of the given radius. */
+/** Length (in wavelengths) near ½ at which the reactance is zero, for a wire of the given radius; NaN if the wire is so thick that there is none. */
 export function resonantLength(radius: number): number {
+  if (!(dipole(0.35, radius).X < 0)) return NaN;
   return illinois((l) => dipole(l, radius).X, 0.35, 0.5);
 }
 /** Reflection on a line of impedance Z0. */

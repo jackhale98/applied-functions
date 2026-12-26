@@ -8,7 +8,7 @@ status: checked
 summary: "Sums of inverse powers. ζ(s) = 1 + 1/2ˢ + 1/3ˢ + … gives the π⁴/90 in the Stefan–Boltzmann law. The polylogarithm Liₛ(z) weights the same sum with powers of z. It gives the share of thermal radiation inside a wavelength band, and the number of electrons in a semiconductor."
 keywords: [Riemann zeta function, zeta(3), zeta(2), polylogarithm, dilogarithm, Li2, Spence function, Jonquière, Bose–Einstein integral, Fermi–Dirac integral, Dirichlet eta function, sum of inverse powers, Basel problem, Debye function]
 relations:
-  - { type: generalization-of, target: exponential-integral, note: "both arise from integrating a power times a decaying exponential; here the exponential sits under 1/(eˣ − 1)" }
+  - { type: related-identity, target: exponential-integral, note: "both arise from integrating a power times a decaying exponential; here the exponential sits under 1/(eˣ − 1)" }
   - { type: related-identity, target: bernoulli-numbers, note: "ζ at even whole numbers is a Bernoulli number times a power of π (DLMF 25.6.2)" }
   - { type: related-identity, target: gamma-function, note: "Γ(s) turns the Bose and Fermi integrals into polylogarithms (DLMF 25.12.11)" }
 references:
@@ -22,7 +22,7 @@ verification: "ζ(s) against 50-digit mpmath for s from −7.5 to 30: within 10�
 
 ## What they are {#definition}
 
-<p class="takeaway">Add up 1/n², or 1/n³, or 1/n to any power: that is ζ. Multiply the terms by zⁿ first and you have a polylogarithm. At z = 1 they are the same thing.</p>
+<p class="takeaway">Add up 1/n², or 1/n³, or 1/n to any power: that is ζ. Multiply the terms by zⁿ first and you have a polylogarithm. At z = 1, for s above 1, they are the same thing.</p>
 
 :::eq dlmf=25.2.1
 \zeta(s) = \sum_{n=1}^{\infty} \frac{1}{n^s}
@@ -32,7 +32,7 @@ verification: "ζ(s) against 50-digit mpmath for s from −7.5 to 30: within 10�
 \operatorname{Li}_s(z) = \sum_{n=1}^{\infty} \frac{z^n}{n^s}
 :::
 
-- **Low orders are ordinary functions:** $\operatorname{Li}_1(z) = -\ln(1 - z)$ and $\operatorname{Li}_0(z) = z/(1 - z)$. Each step up in $s$ integrates and divides by $z$. $\operatorname{Li}_2$, the *dilogarithm*, is the first new one ([DLMF 25.12.2](dlmf:25.12.2)).
+- **Low orders are ordinary functions:** $\operatorname{Li}_1(z) = -\ln(1 - z)$ and $\operatorname{Li}_0(z) = z/(1 - z)$. To go up one in $s$, divide by $z$ and integrate. $\operatorname{Li}_2$, the *dilogarithm*, is the first new one ([DLMF 25.12.2](dlmf:25.12.2)).
 - **Even whole numbers give powers of π:** $\zeta(2) = \pi^2/6$, $\zeta(4) = \pi^4/90$ ([DLMF 25.6.1](dlmf:25.6.1)). In general they are [[bernoulli-numbers|Bernoulli numbers]] times powers of $2\pi$ ([DLMF 25.6.2](dlmf:25.6.2)). No such formula is known for $\zeta(3) = 1.2020569$.
 - **Pole at s = 1:** the sum $1 + \tfrac12 + \tfrac13 + \cdots$ grows without limit.
 - **Beyond the sum:** for $s < 1$ the series does not converge, but the function carries on. A reflection formula connects $s$ and $1 - s$ ([DLMF 25.4.2](dlmf:25.4.2)), giving $\zeta(0) = -\tfrac12$ and $\zeta(-1) = -\tfrac1{12}$. The figure shows both sides.
@@ -66,7 +66,8 @@ with $s = \tfrac12$ and $x$ the height of the Fermi level above the band edge in
 - **ζ(s):** ten terms of the sum, then the Euler–Maclaurin correction for the rest ([DLMF 25.2.9](dlmf:25.2.9)), which is where the [[bernoulli-numbers|Bernoulli numbers]] come in. For negative $s$, the reflection formula.
 - **Liₛ(z), |z| ≤ ½:** the defining sum, at most about 50 terms.
 - **½ < z ≤ 1:** a series in powers of $\ln z$ with $\zeta(s - n)$ as coefficients ([DLMF 25.12.12](dlmf:25.12.12)). For whole $s$ one term is replaced by its limit, which contains $\ln(-\ln z)$.
-- **Large negative z:** for whole $s$, an inversion formula like [DLMF 25.12.4](dlmf:25.12.4) maps $z$ to $1/z$. For half-odd $s$, the Fermi–Dirac integral is computed directly with the [[trapezoid-rule|trapezoid rule]] after substituting $t = y^2$, which converges exponentially.
+- **−5 < z < −½:** the matching series in powers of $\ln(-z)$, with the alternating sums $\eta(s-n)$ as coefficients.
+- **Larger negative z:** for whole $s$, an inversion formula like [DLMF 25.12.4](dlmf:25.12.4) maps $z$ to $1/z$. For half-odd $s$, the Fermi–Dirac integral is computed directly with the [[trapezoid-rule|trapezoid rule]] after substituting $t = y^2$, which converges exponentially.
 
 </details>
 

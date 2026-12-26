@@ -21,7 +21,7 @@ verification: "Both tails checked against 50-digit mpmath for a and b from ½ to
 
 ## Definition {#definition}
 
-<p class="takeaway">Take the curve t^(a−1)(1−t)^(b−1) between 0 and 1, and ask what fraction of its area lies to the left of x.</p>
+<p class="takeaway">Take the curve t<sup>a−1</sup>(1 − t)<sup>b−1</sup> between 0 and 1, and ask what fraction of its area lies to the left of x.</p>
 
 :::eq dlmf=8.17.1
 \mathrm{B}_x(a,b) = \int_0^x t^{a-1}(1-t)^{b-1}\,dt
@@ -71,5 +71,5 @@ I_x(m, n-m+1) = \sum_{j=m}^{n}\binom{n}{j}x^j(1-x)^{n-j}
 
 ## Assumptions and range {#range}
 
-- **a and b positive, x from 0 to 1.** The figure goes from 0.5 to 200. The code is tested to $10^4$.
+- **a and b positive, x from 0 to 1.** The figure goes from 0.5 to 100. The code is tested to $10^4$.
 - **Notation:** spreadsheets call it BETA.DIST (cumulative) and its inverse BETA.INV; Python and MATLAB call it betainc. Python's SciPy takes the arguments in the order $(a, b, x)$, MATLAB in the order $(x, a, b)$.

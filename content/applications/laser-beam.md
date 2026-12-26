@@ -44,7 +44,9 @@ $$w(z) = w_0\sqrt{1 + (z/z_R)^2}, \qquad z_R = \frac{\pi w_0^2}{\lambda}, \qquad
 
 <p class="takeaway">To get a small spot, fill the lens. The spot diameter is about 1.27 λ times the focal length over the beam diameter.</p>
 
-A lens turns the beam's angle into a spot of radius $\lambda f/(\pi w)$ when the lens is much shorter in focal length than the beam's Rayleigh length. The 2 kW fibre laser with a 10 mm beam and a 150 mm lens makes a spot 20 µm across with 1.2 GW/cm² at its centre. The price is depth: it is sharp for only ±0.31 mm, so the height of the cutting head matters.
+A lens turns the beam's angle into a spot of radius $\lambda f/(\pi w)$ when the lens is much shorter in focal length than the beam's Rayleigh length. The 2 kW fibre laser with a 10 mm beam and a 150 mm lens makes a spot 20 µm across with 1.2 GW/cm² at its centre, if the beam is perfect ($M^2 = 1$, see below). A cutting laser with $M^2 = 10$ makes a spot ten times as wide with a hundredth of the intensity. The price of a small spot is depth: it is sharp for only ±0.31 mm, so the height of the cutting head matters.
+
+If the lens is smaller than the beam, its edge sets the spot instead: about 1.6 λ times the focal length over the lens diameter, and the light that misses the lens is lost. The page works this out when it happens.
 
 ## Patterns across the beam {#modes}
 
@@ -61,14 +63,14 @@ The brightness of mode TEMₘₙ is $\psi_m^2(\sqrt2x/w)\,\psi_n^2(\sqrt2y/w)$, 
 
 - **Peak:** $I_0 = 2P/(\pi w^2)$. A 5 mW HeNe laser has 0.0125 W/cm² at 10 m.
 - **Through a hole of radius $a$:** the fraction $1 - e^{-2a^2/w^2}$ passes. A hole as wide as the beam ($a = w$) stops 13.5 %. Use $a = 1.5w$ to lose only 1.1 %.
-- **Eye safety:** compare the power through a 7 mm hole (a wide pupil) with the limit for your wavelength and exposure time in the standard, IEC 60825-1. This page does not classify lasers.
+- **Eye safety:** from 400 to 1400 nm, light that the eye focuses, compare the power through a 7 mm hole (a wide pupil) with the limit for your wavelength and exposure time in the standard, IEC 60825-1. Outside that range the standard uses smaller holes. This page does not classify lasers.
 
 ## Assumptions and range {#range}
 
 - **Small angles** (paraxial): half-angles up to about 20°. A tighter focus is somewhat larger than given here.
-- **A single clean mode.** Most real beams are mixtures. Multiply the angle by the data sheet's $M^2$.
-- **Thin, perfect lenses** that do not clip the beam.
-- **Still, clear air.** Over kilometres near the ground, turbulence spreads the beam more than diffraction does.
+- **A single clean mode.** Most real beams are mixtures. Multiply the angle, and the size of a focused spot, by the data sheet's $M^2$.
+- **Thin, perfect lenses.**
+- **Still, clear air.** Over kilometres near the ground, turbulence spreads a beam wider than a few centimetres more than diffraction does.
 - **Laser diodes** are elliptical: they spread faster along one axis than the other. Use the page once for each.
 
 ## Related {#related}

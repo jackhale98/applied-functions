@@ -273,6 +273,9 @@ a[data-dlmf] { font-family: var(--sans); font-size: 0.88em; }
 .c label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: calc(14px * var(--fs)); }
 .c .num { flex: none; display: flex; align-items: center; gap: 4px; }
 .c input[type='number'] { flex: none; width: calc(92px * var(--fs)); font-size: calc(16px * var(--fs)); padding: 4px 6px; border: 1px solid var(--rule); border-radius: 3px; background: var(--bg); text-align: right; }
+/* no spin buttons: they take the room of two digits, and the arrow keys and the slider do the same */
+.c input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
+.c input[type='number']::-webkit-inner-spin-button { display: none; }
 .c .u { font-size: calc(13px * var(--fs)); color: var(--mute); min-width: 3.6em; white-space: nowrap; }
 /* sliders: a 44 px tall touch target, a 6 px track and a 26 px thumb (fingers, not cursors) */
 input[type='range'] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: transparent; cursor: pointer; touch-action: pan-y; --fill: 50%; }

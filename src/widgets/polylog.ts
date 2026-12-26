@@ -17,7 +17,7 @@ export const mountPolylogExplorer: MountFn = (el, _p, ctx) => {
     prefix: 'pl', init: { s: 2, z: 0.5 },
     specs: [{ key: 's', label: 'Order s, in steps of ½', unit: '', min: 0.5, max: 8, step: 0.5 }, { key: 'z', label: 'Evaluate at z', unit: '', min: -10, max: 1, step: 0.01 }],
     a: { cls: 'pa', title: '<b>Li<sub>s</sub>(z)</b>, the polylogarithm', aria: 'Polylogarithms of several orders against z', lg: [['s1', 'chosen s'], ['sm thin', 's = 1, 2, 4']] },
-    b: { cls: 'pb', title: '<b>ζ(s)</b>, the value of Li<sub>s</sub> at z = 1', aria: 'Riemann zeta function on the real axis', lg: [['s1', 'ζ(s)'], ['sm dash', 'its limit, 1'], ['cross', 'pole at 1'], ['dotr', 'chosen s']] },
+    b: { cls: 'pb', title: '<b>ζ(s)</b>, equal to Li<sub>s</sub>(1) for s > 1', aria: 'Riemann zeta function on the real axis', lg: [['s1', 'ζ(s)'], ['sm dash', 'its limit, 1'], ['cross', 'pole at 1'], ['dotr', 'chosen s']] },
   }, () => draw());
   const { S, q } = K;
   const order = () => Math.round(S.s * 2) / 2;
@@ -50,10 +50,10 @@ export const mountRadiationBands: MountFn = (el, _p, ctx) => {
   const K = appKit<RS>(el, ctx, {
     prefix: 'rb', init: cam,
     presets: {
-      lwir: { label: 'Thermal camera, 8–14 µm, skin or wall at 30 °C', v: {} },
-      shiny: { label: 'The same camera on bare metal, still set to 0.95', v: { T: 353, e: 0.2 } },
-      mwir: { label: 'Cooled camera, 3–5 µm, engine at 400 °C', v: { T: 673, l1: 3, l2: 5, e: 0.8, es: 0.8 } },
-      steel: { label: 'Pyrometer at 0.9 µm on steel at 1200 °C, emissivity guessed', v: { T: 1473, l1: 0.85, l2: 0.95, e: 0.7, es: 0.9 } },
+      lwir: { label: 'Thermal camera, 8–14 µm, skin or wall at 303 K', v: {} },
+      shiny: { label: 'The same camera on bare metal at 353 K, still set to 0.95', v: { T: 353, e: 0.2 } },
+      mwir: { label: 'Cooled camera, 3–5 µm, engine at 673 K', v: { T: 673, l1: 3, l2: 5, e: 0.8, es: 0.8 } },
+      steel: { label: 'Pyrometer at 0.9 µm on steel at 1473 K, emissivity guessed', v: { T: 1473, l1: 0.85, l2: 0.95, e: 0.7, es: 0.9 } },
       bulb: { label: 'Filament lamp at 2700 K: how much is light?', v: { T: 2700, l1: 0.38, l2: 0.78, e: 1, es: 1 } },
       sun: { label: 'Sunlight, 5772 K, visible part', v: { T: 5772, l1: 0.38, l2: 0.78, e: 1, es: 1 } },
     },
@@ -90,7 +90,7 @@ export const mountRadiationBands: MountFn = (el, _p, ctx) => {
     B.set({ xd: [2, 4], yd: [0, 60], xl: 'temperature, K (log scale)', yl: '%', series: [...BANDS.map(([, l, u]) => ({ pts: fr(l, u), cls: 'sm thin' })), { pts: fr(a, b), cls: 's1' }], texts: [{ x: 2.42, y: 41, s: BANDS[0][0], anchor: 'end' }, { x: 2.98, y: 38.5, s: BANDS[1][0], anchor: 'middle' }, { x: 3.84, y: 52, s: BANDS[2][0], anchor: 'middle' }], dots: [{ x: Math.log10(S.T), y: 100 * F, cls: 'dotr', r: 5 }] });
     const ls = grid(160, Math.log10(0.5), Math.log10(20)), es = ls.map((v) => [v, errAt(10 ** v)] as Pt).filter((p) => Number.isFinite(p[1])), ev = es.map((p) => p[1]), lo = Math.min(0, ...ev), hi = Math.max(0, ...ev), pad = 0.1 * (hi - lo || 1);
     const now = RD.bandReading(a * um, b * um, S.T, S.e, S.es, S.Ta), mid = Math.log10(Math.sqrt(a * b));
-    E.set({ xd: [Math.log10(0.5), Math.log10(20)], yd: [Math.min(-1, lo - pad), Math.max(1, hi + pad)], xl: 'wavelength of the instrument, µm (log scale)', yl: 'K', series: [{ pts: es, cls: 's1' }], dots: Number.isFinite(now) && mid >= Math.log10(0.5) && mid <= Math.log10(20) ? [{ x: mid, y: now - S.T, cls: 'dotr', r: 5 }] : [] });
+    E.set({ xd: [Math.log10(0.5), Math.log10(20)], yd: [Math.min(-1, lo - pad), Math.max(1, hi + pad)], xl: 'wavelength of the instrument, µm (log scale)', yl: 'K', texts: es.length ? [] : [{ x: 0.5, y: 0.4, s: 'no temperature fits at any wavelength', anchor: 'middle' }], series: [{ pts: es, cls: 's1' }], dots: Number.isFinite(now) && mid >= Math.log10(0.5) && mid <= Math.log10(20) ? [{ x: mid, y: now - S.T, cls: 'dotr', r: 5 }] : [] });
     const de = now - S.T;
     K.readouts([
       ['Share of the emission in the band', `${sig(100 * F, 3)} %`, true],

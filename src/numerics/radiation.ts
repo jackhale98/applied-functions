@@ -71,6 +71,7 @@ export const bandExitance = (l1: number, l2: number, T: number) => SIGMA * T ** 
  * instrument subtracts the reflection it expects for its own setting.
  */
 export function bandReading(l1: number, l2: number, T: number, epsTrue: number, epsSet: number, Tamb: number): number {
+  if (epsTrue === epsSet) return T;
   const E = (t: number) => bandExitance(l1, l2, t), amb = E(Tamb), want = (epsTrue * (E(T) - amb)) / epsSet + amb;
   if (!(want > 0)) return NaN;
   let lo = Math.log(20), hi = Math.log(20000);

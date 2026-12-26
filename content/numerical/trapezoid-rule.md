@@ -32,30 +32,31 @@ The 1/12 and −1/720 are [[bernoulli-numbers|Bernoulli numbers]] divided by fac
 
 ## If you know the end slopes, subtract the error {#correction}
 
-<p class="takeaway">One line of extra code can be worth thousands of samples.</p>
+<p class="takeaway">One line of extra code can be worth hundreds of samples.</p>
 
 For $\int_0^1 e^x dx$ with 8 steps the relative error is $1.3\times10^{-3}$. Subtracting the first term leaves $3\times10^{-7}$, the second $1\times10^{-10}$, and the third $5\times10^{-14}$.
 
-If you do not know the slopes, let the rule find them. Halving the step divides the $h^2$ part by 4, so $(4T_{h/2} - T_h)/3$ is free of it. That is Simpson's rule. Repeating the idea on the next terms is **Romberg's method**. It gets to $2\times10^{-10}$ with the same 8 steps, and needs nothing but samples.
+If you do not know the slopes, let the rule find them. Halving the step divides the $h^2$ part by 4, so $(4T_{h/2} - T_h)/3$ is free of it. That is Simpson's rule. Repeating the idea on the next terms is **Romberg's method**. It gets to a relative error of $2\times10^{-10}$ with the same 8 steps, and needs nothing but samples.
 
 ## Whole periods: nothing to correct {#periods}
 
 <p class="takeaway">Over exactly one period the slopes at both ends are the same, and so are all higher derivatives. Every correction is zero. The plain rule is then as good as any method there is.</p>
 
-This is what a power meter relies on. Take a current with harmonics 3, 5 and 7, as a rectifier draws. Its RMS value is 0.8544 of the fundamental's peak value:
+This is what a power meter relies on. Take a current with harmonics 3, 5 and 7, drawn in tall pulses by a rectifier with a smoothing capacitor. Its RMS value is 0.8544 of the fundamental's peak value. The error of the measured value depends on where in the wave the window happens to start:
 
-| Samples | Window | RMS from the samples | Error |
-|---|---|---|---|
-| 16 | exactly 1 period | 0.8544 | none (rounding) |
-| 15 | exactly 1 period | 0.8544 | none (rounding) |
-| 8 | exactly 1 period | 0.6708 | −21 % |
-| 16 | 1.1 periods | 0.8655 | +1.3 % |
-| 256 | 1.1 periods | 0.8695 | +1.8 % |
+| Steps | Window | Error of the RMS value |
+|---|---|---|
+| 16 | exactly 1 period | none (rounding) |
+| 15 | exactly 1 period | none (rounding) |
+| 8 | exactly 1 period | −21 % to +18 % |
+| 16 | 1.1 periods | −5 % to +11 % |
+| 256 | 1.1 periods | −5 % to +13 % |
 
-- **How many samples?** The square of the current contains harmonics up to twice the 7th. With more than 14 samples per period the average is exact. With fewer, a harmonic falls on top of the average ([[sampling-aliasing|aliasing]]).
+- **How many samples?** The square of the current contains harmonics up to twice the 7th. More than 14 samples per period are always enough. With fewer, a harmonic can fall on top of the average ([[sampling-aliasing|aliasing]]). It does with 8, 10, 12 and 14 samples. With 9, 11 and 13 it does not, because this square has only even harmonics.
+- **Over one period the first and last samples are the same reading**, so 16 steps need only 16 samples, all with equal weight.
 - **More samples do not help a window of the wrong length.** The integral over 1.1 periods is found more and more accurately, but it is the wrong integral. Lock the sampling to the signal, or average over many periods, or use a [[spectrum-windows|window]].
 
-The same applies to a bell curve integrated far enough on both sides: everything is zero at the ends. For $\int e^{-x^2}dx$ from −5 to 5, 12 steps give an error of $1\times10^{-6}$ and 16 steps $2\times10^{-11}$.
+The same applies to a bell curve integrated far enough on both sides: everything is zero at the ends. For $\int e^{-x^2}dx$ from −5 to 5, 12 steps give a relative error of $1\times10^{-6}$ and 16 steps $2\times10^{-11}$.
 
 ## When the corrections fail {#fails}
 
@@ -63,7 +64,7 @@ The same applies to a bell curve integrated far enough on both sides: everything
 
 - **√x from 0:** the slope at 0 is infinite. The error falls as $h^{1.5}$ instead of $h^2$, and Romberg's method gains little. Substitute $x = u^2$, which makes the integrand smooth.
 - **A corner or jump inside the range:** split the integral there.
-- **Too many corrections:** the series does not converge. The Bernoulli numbers eventually grow faster than the powers of $h$ shrink, so stop when the terms stop falling.
+- **Too many corrections:** for $e^x$ the series converges, but for many functions it does not, because the high derivatives grow faster than the powers of $h$ shrink. Stop when the terms stop falling.
 - **Noisy samples:** noise averages down with the number of samples. High-order corrections built from differences amplify it.
 
 ## Which rule to use {#choice}

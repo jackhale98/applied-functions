@@ -43,8 +43,8 @@ The detector signal does not have to be calibrated, because only the *time* to h
 
 <p class="takeaway">Heat loss makes the peak come early and low, so half of it is reached too soon and α reads high. A long flash delays everything, so α reads low.</p>
 
-- **Heat loss.** Above about 500 °C the disc radiates while it is still warming. The sign to look for is a curve that falls after its peak. Clark and Taylor correct for it with the ratio of two times on the way up, $t_{75}/t_{25}$. It is 2.270 with no loss and smaller with loss.
-- **A long flash.** If the pulse lasts more than about 2 % of the half-rise time, count time from the *middle* of the pulse, not its start. The page's corrected value does this.
+- **Heat loss.** Above about 500 °C the disc radiates while it is still warming. The sign to look for is a curve that falls after its peak. Clark and Taylor correct for it with the ratio of two times on the way up, $t_{75}/t_{25}$, both counted from the middle of the pulse. It is 2.270 with no loss and smaller with loss.
+- **A long flash.** If the pulse lasts more than about 2 % of the half-rise time, count time from the *middle* of the pulse, not its start. The page's corrected value does this. It works until the pulse is about half as long as the half-rise time; after that, no correction helps.
 - **Thin, very conductive samples.** The half-rise time falls with the square of the thickness: 3 mm of copper takes 10.7 ms. Use a thicker disc or a shorter pulse.
 - **Layers and coatings.** A coating of graphite adds its own delay. It matters for thin metal samples.
 
@@ -58,7 +58,7 @@ The detector signal does not have to be calibrated, because only the *time* to h
 | Graphite, 3 mm, 0.3 ms pulse | 17.3 ms | 72.4 mm²/s | −0.8 % | 72.9 (true 73) |
 | Acrylic, 2 mm | 4.68 s | 0.119 mm²/s | +7.9 % | 0.1096 (true 0.11) |
 
-Acrylic surprises people: the room is cool and the loss is ordinary convection, but the test lasts seconds, so there is time to lose heat. Its Biot number, 0.105, is three times that of the red-hot steel.
+Acrylic surprises people: the room is cool and the loss is ordinary convection, but the test lasts seconds, so there is time to lose heat. Its Biot number, 0.105, is 3.5 times that of the red-hot steel.
 
 ## Assumptions and range {#range}
 

@@ -16,7 +16,7 @@ references:
   - { label: DLMF 20.2.3, url: "https://dlmf.nist.gov/20.2", kind: dlmf }
   - { label: DLMF 20.7.32, url: "https://dlmf.nist.gov/20.7", kind: dlmf }
   - { label: DLMF 20.13.2, url: "https://dlmf.nist.gov/20.13", kind: dlmf }
-verification: "All four functions checked against 50-digit mpmath at 216 points, for q from 1.5 × 10⁻⁷ to 0.984: within 5 × 10⁻¹². Also tested: the cosine and Gaussian sums agree to 10⁻¹⁴ where both are practical; θ₂⁴ + θ₄⁴ = θ₃⁴; K = ½πθ₃² against the arithmetic–geometric mean; and the heat equation itself by finite differences (src/numerics/theta.test.ts)."
+verification: "All four functions checked against 50-digit mpmath at 216 points, for q from 1.5 × 10⁻⁷ to 0.984: within 5 × 10⁻¹². Also tested: the cosine and Gaussian sums agree to 10⁻¹⁴ where both are practical; θ₂⁴ + θ₄⁴ = θ₃⁴; K = ½πθ₃² against the arithmetic–geometric mean; the plate cooled on both faces; and the heat equation itself by finite differences (src/numerics/theta.test.ts)."
 ---
 
 ::widget{name="theta-explorer"}
@@ -34,11 +34,11 @@ The four functions are series of cosines or sines whose coefficients fall like $
 - **θ₄** is the same with alternating signs ([DLMF 20.2.4](dlmf:20.2.4)), which is θ₃ shifted by half a period.
 - **θ₂ and θ₁** use the odd multiples of $z$ and powers $q^{(n+1/2)^2}$, with cosines ([DLMF 20.2.2](dlmf:20.2.2)) and alternating sines ([DLMF 20.2.1](dlmf:20.2.1)).
 
-With $q = 0.5$, seven cosine terms give all 16 digits. Close to $q = 1$ the series is slow: at $q = 0.98$ it takes 46 terms. There Jacobi's identity takes over. Writing $q = e^{-\pi s}$, it says ([DLMF 20.7.32](dlmf:20.7.32) with $\tau = is$)
+With $q = 0.5$, only seven powers $q^{n^2}$ are larger than $10^{-16}$. Close to $q = 1$ the series is slow: at $q = 0.98$ there are 42. There Jacobi's identity takes over. Writing $q = e^{-\pi s}$, it says ([DLMF 20.7.32](dlmf:20.7.32) with $\tau = is$)
 
 $$\theta_3(z, e^{-\pi s}) = \frac{1}{\sqrt{s}}\sum_{n=-\infty}^{\infty} \exp\!\Big(-\frac{(z + n\pi)^2}{\pi s}\Big),$$
 
-a row of Gaussians, one every half turn of $z$. At $q = 0.98$ three of them are enough. The change-over is at $s = 1$, $q = e^{-\pi} = 0.0432$, where both sums need only a few terms.
+a row of Gaussians, one every half turn of $z$. At $q = 0.98$ three of them are enough. The two sums mirror each other about $s = 1$, $q = e^{-\pi} = 0.0432$. That is where this page changes from one to the other, and both need only a few terms there.
 
 ## Why they are heat {#heat}
 
@@ -46,7 +46,7 @@ a row of Gaussians, one every half turn of $z$. At $q = 0.98$ three of them are 
 
 Put $q = e^{-t}$ into the cosine series and each term becomes $e^{-n^2 t}\cos 2nz$. Every one of them satisfies the diffusion equation $\partial\theta/\partial t = \tfrac14\,\partial^2\theta/\partial z^2$, which is [DLMF 20.13.2](dlmf:20.13.2) with a different unit of time. So
 
-- **θ₃ is the temperature** of a ring, or of a plate with insulated faces, after a burst of heat at one place;
+- **θ₃ is the temperature** after a burst of heat at one point of a ring, or at one face of a plate with both faces insulated. Once round the ring, or twice the plate's thickness, is a step of π in $z$, so the figure goes round twice;
 - **the cosine sum** is what [[separation-of-variables|separation of variables]] gives;
 - **the Gaussian sum** is the method of images: the original spot of heat and its reflections in the insulated faces.
 
@@ -57,7 +57,7 @@ This is why textbooks give one formula for "short times" and another for "long t
 <ul class="keyline">
 <li><b>[[laser-flash|Measuring thermal diffusivity by laser flash]]</b>the temperature of the far face of a disc after a flash on the near face is θ₄ of the elapsed time</li>
 <li><b>[[jacobian-elliptic|Jacobian elliptic functions]]</b>sn, cn and dn are quotients of theta functions, which is also a fast way to compute them</li>
-<li><b>[[plane-wall-conduction|A plate cooled on both faces]]</b>its centre and surface temperatures are integrals of θ functions over time</li>
+<li><b>[[plane-wall-conduction|A plate cooled on both faces]]</b>with q = e<sup>−π²Fo</sup>, the heat leaving the surface follows θ₂(0, q), and the temperature at any depth is an integral of θ₁ from there to the face</li>
 </ul>
 
 ## Identities worth knowing {#identities}

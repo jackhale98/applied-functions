@@ -83,6 +83,37 @@ test('the full map starts without the other-field circles; an area shows them on
   await expect(chip).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('settings where a formula stops working say so instead of showing a number', async ({ page }) => {
+  const box = page.locator('.widget').first();
+  for (const [url, ...texts] of [
+    ['laser-flash?a=117&L=1&tp=10', 'too long to correct for'],
+    ['laminar-pipe-heat-transfer?fl=water&D=10&L=2&V=5', 'laminar formula: not valid here'],
+    ['dipole-antenna?l=2.584', 'longer than 0.6 λ: a rough estimate', 'above 6 at your frequency'],
+    ['dipole-antenna?l=2.067', 'close to a whole wavelength'],
+    ['laser-beam?lam=1550&w0=50&z=4000000&P=1&f=500&a=300', '4.25 µm', 'set by the edge of the lens'],
+    ['laser-beam?m=3&a=5', 'the lens cuts off part of this mode'],
+    ['laser-beam?w0=0.01&z=0.01', 'the beam still spreads behind this lens'],
+    ['spectrum-windows?f2=1080&db=0&win=hann', '(inside the main lobe of the strong one)'],
+    ['spectrum-windows?f2=9000', 'It appears at a false frequency, 1000 Hz', '(inside the main lobe'],
+    ['ship-wake?V=12&L=330', 'The picture is 842 m long, with the hull to scale'],
+  ]) { await open(page, url); for (const t of texts) expect((await box.textContent())!.replace(/\u00a0/g, ' '), url).toContain(t); }
+});
+
+test('wake of a slow ship: the picture is not blank, and starts with a trough (blue)', async ({ page }) => {
+  await open(page, 'ship-wake?V=12&L=330'); await page.waitForTimeout(300);
+  const seen = await page.locator('canvas.wv').evaluate((c: HTMLCanvasElement) => {
+    const g = c.getContext('2d')!, d = g.getImageData(0, Math.round(c.height * 0.3), c.width, 1).data, tint: number[] = [];
+    for (let i = 0; i < c.width; i++) { const v = d[4 * i] - d[4 * i + 2]; if (Math.abs(v) > 40) tint.push(Math.sign(v)); }
+    return { first: tint[0], red: tint.includes(1), blue: tint.includes(-1) };
+  });
+  expect(seen).toEqual({ first: -1, red: true, blue: true });
+});
+
+test('small samples: more failures than parts sets the control back too', async ({ page }) => {
+  await open(page, 'small-sample-confidence?mode=pass&N=20&k=40');
+  await expect(page.locator('#cf-k-n')).toHaveValue('20');
+});
+
 test('laser flash without any heat loss: Parker’s formula is exact', async ({ page }) => {
   await open(page, 'laser-flash?h=0&tp=0');
   await expect(page.locator('.widget .key4')).toContainText('exact here');

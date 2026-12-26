@@ -54,7 +54,7 @@ export const mountTrapezoid: MountFn = (el, _p, ctx) => {
       exp: { label: 'A smooth curve, 8 steps', v: {} },
       rms: { label: 'RMS of a rectifier current: one whole period, 16 samples', v: { job: 'wave', N: 16 } },
       cut: { label: 'The same meter, window 10 % too long', v: { job: 'wave', N: 16, w: 1.1 } },
-      bell: { label: 'A bell curve: ten steps are plenty', v: { job: 'bell', N: 12 } },
+      bell: { label: 'A bell curve: twelve steps are plenty', v: { job: 'bell', N: 12 } },
       root: { label: 'A square root: corrections fail', v: { job: 'sqrt', N: 16 } },
     },
     selects: [{ key: 'job', label: 'What is being integrated', options: JOBS }],
@@ -73,7 +73,7 @@ export const mountTrapezoid: MountFn = (el, _p, ctx) => {
   const own = ['w', 'p0'].map((k) => q(`#tz-${k}-n`).closest('.c') as HTMLElement);
   const jobOf = (): Job => {
     switch (S.job) {
-      case 'wave': { const a = (S.p0 * Math.PI) / 180, b = a + TWO * S.w, r = BN.currentIntegral(a, b); return { label: 'i²', f: BN.currentSquared, a, b, exact: r.integral, ends: r.ends, xl: 'phase, radians', note: Math.abs(S.w - Math.round(S.w)) < 1e-9 ? 'Over whole periods every correction is zero: the two ends are the same point of the wave. The error is not small by a power of the step; it vanishes as soon as there are more than 14 samples a period.' : 'The window is not a whole number of periods, so the ends differ and the ordinary h² error is back.' }; }
+      case 'wave': { const a = (S.p0 * Math.PI) / 180, b = a + TWO * S.w, r = BN.currentIntegral(a, b); return { label: 'i²', f: BN.currentSquared, a, b, exact: r.integral, ends: r.ends, xl: 'phase, radians', note: Math.abs(S.w - Math.round(S.w)) < 1e-9 ? 'Over whole periods every correction is zero: the two ends are the same point of the wave. The error is not small by a power of the step; it vanishes as soon as there are more than 14 samples a period (and with 9, 11 or 13, because i² has only even harmonics).' : 'The window is not a whole number of periods, so the ends differ and the ordinary h² error is back.' }; }
       case 'bell': return { label: 'bell', f: (x) => Math.exp(-x * x), a: -5, b: 5, exact: 1.7724538509027912, ends: [-20, -1880, -161200].map((c) => c * Math.exp(-25)), xl: 'x', note: 'Every derivative is nearly zero at both ends, so there is nothing to correct, and the error falls faster than any power of the step.' };
       case 'sqrt': return { label: '√x', f: Math.sqrt, a: 0, b: 1, exact: 2 / 3, ends: null, xl: 'x', note: 'The slope at 0 is infinite, so the correction h²[f′(b) − f′(a)]/12 does not exist. The error falls only as h^1.5, and Romberg’s table, which assumes h², gains little.' };
       default: return { label: 'eˣ', f: Math.exp, a: 0, b: 1, exact: Math.E - 1, ends: [Math.E - 1, Math.E - 1, Math.E - 1], xl: 'x', note: 'The first correction uses only the slopes at the two ends, h²[f′(b) − f′(a)]/12, and turns an h² error into an h⁴ error.' };
@@ -108,7 +108,7 @@ export const mountTrapezoid: MountFn = (el, _p, ctx) => {
         ['Error foretold by h²[f′(b) − f′(a)]/12', Math.abs(first) < 1e-14 ? '0<small> (the ends match)</small>' : er(first)],
         ['Mean square over this window, exactly', sig(J.exact / (J.b - J.a), 6)],
         ['Mean square over whole periods', '0.73'],
-        ['Harmonics in the current', '1st 1, 3rd 0.6, 5th 0.3, 7th 0.1'],
+        ['Harmonics in the current', '1st 1, 3rd −0.6, 5th 0.3, 7th −0.1'],
         ['Highest frequency in i²', '14 × the mains frequency'],
       ]);
     } else {
