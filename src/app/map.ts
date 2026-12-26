@@ -29,7 +29,7 @@ interface N extends SimulationNodeDatum {
   t?: IndexEntry; use?: Library['index']['elsewhere'][number]; r: number; bridge: number; w?: number; lw?: number; count?: number;
 }
 interface E { a: string; b: string; kind: 'rel' | 'use' | 'twin' | 'area'; n?: number }
-const SHARED = 3; // the overview shows mathematics used in at least this many problem areas
+const SHARED = 3, MOST = 14; // the overview shows mathematics used in at least this many problem areas, and at most so many of them
 
 const ICON = {
   plus: '<path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="1.8" fill="none"/>',
@@ -114,10 +114,10 @@ export function mountMap(root: HTMLElement, lib: Library, focus0: string | null,
   /* ---------------- state ---------------- */
   const cv = root.querySelector<HTMLCanvasElement>('canvas.mapcv')!, stage = root.querySelector<HTMLElement>('.mapstage')!;
   const panel = root.querySelector<HTMLElement>('.mappanel')!, card = root.querySelector<HTMLElement>('.mapcard')!, zoomBox = root.querySelector<HTMLElement>('.mapzoom')!, hint = root.querySelector<HTMLElement>('.maphint')!, back = root.querySelector<HTMLButtonElement>('.mapback')!;
-  // phones start without the cited uses in other fields: they add 20 small nodes to a narrow screen (one tap on the chip shows them)
-  let showUses = !matchMedia('(max-width: 600px)').matches || !!focus0?.startsWith('use:'), showPlanned = !!(focus0 && byId.get(focus0) && !byId.get(focus0)!.live);
+  // The cited uses in other fields add some 30 small nodes: the full map and phones start without them (one tap on the chip shows them).
+  const usesFirst = () => (!!area && !matchMedia('(max-width: 600px)').matches) || !!focus0?.startsWith('use:');
+  let showUses = false, usesChosen = false, showPlanned = !!(focus0 && byId.get(focus0) && !byId.get(focus0)!.live);
   root.querySelector('[data-t="planned"]')!.setAttribute('aria-pressed', String(showPlanned));
-  root.querySelector('[data-t="uses"]')!.setAttribute('aria-pressed', String(showUses));
   // one problem area at a time: its problems, the mathematics they use, and that mathematics' uses in other fields
   let area = area0 && doms.includes(area0) ? area0 : '';
   const areaSel = root.querySelector<HTMLSelectElement>('[data-area]')!;
@@ -126,6 +126,9 @@ export function mountMap(root: HTMLElement, lib: Library, focus0: string | null,
   const member = (n: N): boolean => n.kind === 'area' ? false : n.kind === 'use' ? showUses && member(byId.get(n.use!.function)!) : baseVis(n) && inArea(n);
   if (focus0 && byId.has(focus0) && !member(byId.get(focus0)!)) area = ''; // a link to a topic outside the area shows the topic
   areaSel.value = area;
+  /** Until the reader decides with the chip, the cited uses come and go with the area. */
+  function firstUses() { if (!usesChosen) { showUses = usesFirst(); root.querySelector('[data-t="uses"]')!.setAttribute('aria-pressed', String(showUses)); } }
+  firstUses();
   let vis: N[] = [], visE: { s: N; t: N; kind: E['kind']; n?: number }[] = [];
   let focus: N | null = null, near = new Set<string>(), far = new Set<string>();
   // small screens with no area chosen: the overview, or the chosen topic with its connections (see the top of this file)
@@ -163,9 +166,9 @@ export function mountMap(root: HTMLElement, lib: Library, focus0: string | null,
     const frame = small.matches ? smallFrame() : null;
     if (frame) measureLabels();
     const boxOf = (n: N) => { const rr = n.kind === 'fn' ? n.r * 1.3 : n.r; return { r: rr, w: Math.max(2 * rr, n.lw!), below: rr + 5 + 16 * fs * linesOf(n).length }; };
-    if (ov && !focus) { // a very small screen or very large text: keep the mathematics that joins the most areas
+    if (ov && !focus) { // keep the mathematics that joins the most areas: fewer on a very small screen or with very large text
       const extra = vis.filter((n) => n.kind !== 'area').sort((a, b) => joins(a).size - joins(b).size || a.bridge - b.bridge);
-      while (extra.length && fill(vis.map(boxOf), frame!) > FULL) { const n = extra.shift()!; vis = vis.filter((o) => o !== n); }
+      while (extra.length && (extra.length > MOST || fill(vis.map(boxOf), frame!) > FULL)) { const n = extra.shift()!; vis = vis.filter((o) => o !== n); }
     }
     const ids = new Set(vis.map((n) => n.id));
     for (const n of vis) { delete n.vx; delete n.vy; }
@@ -180,7 +183,7 @@ export function mountMap(root: HTMLElement, lib: Library, focus0: string | null,
     measureLabels();
     // The layout takes a few hundred milliseconds; keep the last few results, keyed by everything they depend on
     // (the label widths stand in for the font and the reader's text size).
-    const key = `v4|${frame ? `s:${JSON.stringify(frame)}` : ''}${ov ? `ov:${focus?.id ?? ''}` : area}|${vis.map((n) => n.id).join(',')}|${Math.round(Wl / 40)}x${Math.round(Hl / 40)}|${Math.round(vis.reduce((a, n) => a + (n.lw ?? 0), 0))}`;
+    const key = `v5|${frame ? `s:${JSON.stringify(frame)}` : ''}${ov ? `ov:${focus?.id ?? ''}` : area}|${vis.map((n) => n.id).join(',')}|${Math.round(Wl / 40)}x${Math.round(Hl / 40)}|${Math.round(vis.reduce((a, n) => a + (n.lw ?? 0), 0))}`;
     const saved = cache.get(key);
     if (saved) {
       vis.forEach((n, i) => { n.x = saved[2 * i]; n.y = saved[2 * i + 1]; });
@@ -253,6 +256,18 @@ export function mountMap(root: HTMLElement, lib: Library, focus0: string | null,
     const p = pads(Wl, Hl), b1 = bounds(vis), bw = Math.max(1, b1.x1 - b1.x0), bh = Math.max(1, b1.y1 - b1.y0);
     const slack = Math.max(0.4, Math.min(2.5, ((Wl - p.l - p.r) / (Hl - p.top - p.bot)) * (bh / bw)));
     if (vis.length > 2) for (const n of vis) { if (slack > 1) n.x! *= slack; else n.y! /= slack; }
+    // Nodes keep about the same size on the screen however far the view is zoomed out: part any two that would touch.
+    for (let i = 0; i < 80; i++) {
+      const b = bounds(vis), sep = 22 / Math.min(1, (Wl - p.l - p.r) / Math.max(1, b.x1 - b.x0), (Hl - p.top - p.bot) / Math.max(1, b.y1 - b.y0));
+      let touching = false;
+      for (let a = 0; a < vis.length; a++) for (let c = a + 1; c < vis.length; c++) {
+        const A = vis[a], C = vis[c], dx = C.x! - A.x!, dy = C.y! - A.y!, d = Math.hypot(dx, dy) || 1;
+        if (d >= sep || A.kind === 'use' || C.kind === 'use') continue; // uses sit in a tight ring round their function
+        const m = (0.52 * (sep - d)) / d; touching = true;
+        A.x! -= m * dx; A.y! -= m * dy; C.x! += m * dx; C.y! += m * dy;
+      }
+      if (!touching) break;
+    }
     visE = ls.map((l) => ({ s: l.source as unknown as N, t: l.target as unknown as N, kind: l.kind, n: l.n }));
     tLayout = performance.now() - tl0;
     cache.set(key, vis.flatMap((n) => [Math.round(n.x! * 10) / 10, Math.round(n.y! * 10) / 10]));
@@ -725,9 +740,9 @@ function crossings(es: { s: N; t: N }[]): number {
   };
   find.addEventListener('change', doFind);
   find.addEventListener('keydown', (e) => { if (e.key === 'Enter') doFind(); });
-  function setUses(on: boolean) { showUses = on; root.querySelector('[data-t="uses"]')!.setAttribute('aria-pressed', String(on)); relayout(); }
+  function setUses(on: boolean) { showUses = on; usesChosen = true; root.querySelector('[data-t="uses"]')!.setAttribute('aria-pressed', String(on)); relayout(); }
   function setPlanned(on: boolean) { showPlanned = on; root.querySelector('[data-t="planned"]')!.setAttribute('aria-pressed', String(on)); relayout(); }
-  function showArea(push = false) { areaSel.value = area; setParam('area', area || null, step(push)); }
+  function showArea(push = false) { firstUses(); areaSel.value = area; setParam('area', area || null, step(push)); }
   back.addEventListener('click', () => openArea(''));
   const usesBtn = root.querySelector<HTMLButtonElement>('[data-t="uses"]')!; // the overview is about the areas alone
   let hintFor = '';
