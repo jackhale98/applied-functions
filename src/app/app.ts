@@ -207,7 +207,8 @@ async function render(view: View, state: NavState) {
     if (stale()) return;
     title = 'Map of connections';
     const here = location.hash.split('?')[0];
-    cleanups.push(mountMap(main, lib, view.params.get('focus'), view.params.get('area'), (key, v) => {
+    cleanups.push(mountMap(main, lib, view.params.get('focus'), view.params.get('area'), (key, v, push) => {
+      if (push) router.pushEntry();
       if (v) view.params.set(key, v); else view.params.delete(key);
       router.replaceQuery(new URLSearchParams(view.params), here);
     }));

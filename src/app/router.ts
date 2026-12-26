@@ -65,6 +65,12 @@ export class Router {
     this.rendered = location.hash;
   }
 
+  /** Add a history entry for the page as it is, so that Back undoes the replaceQuery calls that follow. */
+  pushEntry() {
+    history.replaceState({ ...(history.state ?? {}), scroll: window.scrollY }, '');
+    history.pushState(history.state, '', location.hash);
+  }
+
   private show(state: NavState) {
     this.rendered = location.hash;
     return this.render(parse(location.hash), state);

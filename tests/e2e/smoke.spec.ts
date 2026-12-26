@@ -685,7 +685,7 @@ test('map: choosing a function shows applications in other fields reached throug
   await expect(panel).toContainText('Pulsatile pipe flow');
   await expect(panel).toContainText('Skin effect');
   await page.locator('.mappanel [data-clear]').click();
-  await expect(panel).toContainText('Start anywhere');
+  await expect(panel).toContainText(/Start (anywhere|with a problem area)/);
   await expect(page).not.toHaveURL(/focus=/);
 });
 
@@ -772,7 +772,8 @@ test('map: wheel zooms the map, not the page; find chooses a node and shows its 
   await expect(page).toHaveURL(/focus=skin-effect/);
 });
 
-test('map: a tap chooses a node and shows its card; a second tap on it opens the page', async ({ page, hasTouch }) => {
+test('map: a tap chooses a node and shows its card; a second tap on it opens the page', async ({ page, hasTouch, isMobile }) => {
+  const [id, name] = isMobile ? ['gamma-function', 'Gamma function'] : ['error-function', 'Error function']; // the phone's overview shows only widely shared functions
   await page.addInitScript(() => localStorage.setItem('af-debug-map', '1'));
   await page.goto('./#/map');
   const cv = page.locator('canvas.mapcv');
@@ -780,17 +781,17 @@ test('map: a tap chooses a node and shows its card; a second tap on it opens the
   await expect(cv).toHaveAttribute('data-k', /\d/);
   const at = async () => {
     const m = await page.evaluate(() => (window as unknown as { __map: () => { k: number; tx: number; ty: number; nodes: [string, number, number][] } }).__map());
-    const n = m.nodes.find((x) => x[0] === 'error-function')!, b = (await cv.boundingBox())!;
+    const n = m.nodes.find((x) => x[0] === id)!, b = (await cv.boundingBox())!;
     return [b.x + m.tx + m.k * n[1], b.y + m.ty + m.k * n[2]] as const;
   };
   const tap = async () => { const [x, y] = await at(); if (hasTouch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); };
   await tap();
-  await expect(page.locator('.mapcard')).toContainText('Error function');
+  await expect(page.locator('.mapcard')).toContainText(name);
   await page.waitForTimeout(900); // the camera animates to the neighbourhood (and stay clear of any double-tap window)
   const [x, y] = await at();
   expect(await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.tagName, [x, y])).toBe('CANVAS'); // not under the card or buttons
   await tap();
-  await expect(page).toHaveURL(/#\/t\/error-function/);
+  await expect(page).toHaveURL(new RegExp(`#/t/${id}`));
 });
 test('map: two-finger pinch zooms the map and leaves the page at its normal scale', async ({ page, isMobile, browserName }) => {
   test.skip(!isMobile || browserName !== 'chromium', 'touch emulation through CDP');
@@ -1038,4 +1039,56 @@ test('scrolling right after touching a control is not undone', async ({ page }) 
     return [y + 150, window.scrollY];
   });
   expect(Math.abs(got - want)).toBeLessThanOrEqual(1);
+});
+
+test('map on a phone: an overview of the areas, one tap into an area, and Back returns', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'wide screens show the whole map');
+  await page.addInitScript(() => localStorage.setItem('af-debug-map', '1'));
+  await page.goto('./#/map');
+  type M = { k: number; tx: number; ty: number; nodes: [string, number, number, string][] };
+  const map = () => page.evaluate(() => (window as unknown as { __map: () => M }).__map());
+  const cv = page.locator('canvas.mapcv'), sel = page.locator('[data-area]'), back = page.locator('.mapback');
+  await expect(cv).toHaveAttribute('data-k', /\d/);
+  const m = await map();
+  expect(m.nodes.filter((n) => n[3] === 'area')).toHaveLength(8);
+  expect(m.nodes.length).toBeLessThanOrEqual(22); // not the seventy topics of the whole library
+  expect(m.nodes.some((n) => n[3] === 'app')).toBe(false);
+  expect(await page.locator('.maplist li').count()).toBeGreaterThan(60); // every topic is still in the list
+  await expect(back).toBeHidden();
+  await cv.scrollIntoViewIfNeeded();
+  const b = (await cv.boundingBox())!, n = m.nodes.find((x) => x[0] === 'area:thermal')!;
+  await page.touchscreen.tap(b.x + m.tx + m.k * n[1], b.y + m.ty + m.k * n[2]);
+  await expect(sel).toHaveValue('thermal');
+  await expect(page).toHaveURL(/area=thermal/);
+  await expect(page.locator('.maplist')).not.toContainText('DC motor');
+  await back.click();
+  await expect(sel).toHaveValue('');
+  await expect(page).not.toHaveURL(/area=/);
+  // the same from the list of areas, then the phone's own Back
+  await page.locator('.mappanel button', { hasText: 'Control and signals' }).click();
+  await expect(sel).toHaveValue('control');
+  await page.goBack();
+  await expect(sel).toHaveValue('');
+  await expect(page).toHaveURL(/#\/map/);
+  // a chosen topic is shown with its connections alone
+  await page.goto('./#/map?focus=bessel-j');
+  await expect(page.locator('.mapcard')).toContainText('Bessel function');
+  const f = await map();
+  expect(f.nodes.length).toBeLessThan(25);
+  expect(f.nodes.map((x) => x[0])).toContain('skin-effect');
+  expect(f.nodes.map((x) => x[0])).not.toContain('weibull-life');
+});
+
+test('no page slides sideways on narrow phones, also with the largest text', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'narrow screens');
+  for (const [width, size] of [[320, '1'], [360, '1'], [360, '1.3'], [390, '1.3']] as const) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const path of ['', 'map', 'library', 'd/thermal', 't/skin-effect']) {
+      await page.goto(`./#/${path}`);
+      await page.evaluate((s) => localStorage.setItem('af-text-size', s), size);
+      await page.reload();
+      await expect(page.locator('h1').first()).toBeVisible();
+      expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.querySelector('#themeBtn')!.getBoundingClientRect().right)), `${path || 'home'} at ${width} px, text ${size}`).toBeLessThanOrEqual(width);
+    }
+  }
 });
