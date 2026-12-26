@@ -197,8 +197,10 @@ async function render(view: View, state: NavState) {
     main.innerHTML = libraryView(lib);
     title = 'Mathematics library';
   } else if (view.kind === 'map') {
-    const { mapShell, mountMap } = await import('./map');
+    let mod: typeof import('./map');
+    try { mod = await import('./map'); } catch (e) { if (stale()) return; main.innerHTML = notFound(`Could not load the map (${esc((e as Error).message)}). Check your connection, then reload the page.`); return; }
     if (stale()) return;
+    const { mapShell, mountMap } = mod;
     main.innerHTML = mapShell(lib);
     // Working out the layout takes a second or so: show the page, saying so, before starting on it.
     main.querySelector('.mapstage')!.insertAdjacentHTML('beforeend', '<p class="mapwait" role="status">Arranging the map…</p>');

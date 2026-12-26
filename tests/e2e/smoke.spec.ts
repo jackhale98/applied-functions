@@ -1081,14 +1081,25 @@ test('map on a phone: an overview of the areas, one tap into an area, and Back r
 
 test('no page slides sideways on narrow phones, also with the largest text', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'narrow screens');
+  const pages = [['', /./], ['map', 'Map of connections'], ['library', /library/i], ['d/thermal', 'Thermal'], ['t/skin-effect', /Skin effect/]] as const;
   for (const [width, size] of [[320, '1'], [360, '1'], [360, '1.3'], [390, '1.3']] as const) {
     await page.setViewportSize({ width, height: 700 });
-    for (const path of ['', 'map', 'library', 'd/thermal', 't/skin-effect']) {
-      await page.goto(`./#/${path}`);
-      await page.evaluate((s) => localStorage.setItem('af-text-size', s), size);
-      await page.reload();
-      await expect(page.locator('h1').first()).toBeVisible();
+    await page.addInitScript((s) => localStorage.setItem('af-text-size', s), size); // the last one added wins
+    for (const [path, heading] of pages) { // one full load for each size, then links within the page: reloading a page still loading makes WebKit report its scripts as failed
+      await page.goto(path ? `./?w=${width}-${size}#/${path}` : `./?w=${width}-${size}`);
+      await expect(page.locator('h1').first()).toHaveText(heading);
+      await expect(page.locator('.mapwait, .widget-loading')).toHaveCount(0);
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--fs'))).toBe(size);
       expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.querySelector('#themeBtn')!.getBoundingClientRect().right)), `${path || 'home'} at ${width} px, text ${size}`).toBeLessThanOrEqual(width);
     }
   }
+});
+
+test('map: if its code cannot be downloaded, the page says so instead of staying blank', async ({ page }) => {
+  await page.route(/\/assets\/map-[^/]*\.js/, (r) => r.abort());
+  await page.goto('./#/map');
+  await expect(page.locator('main')).toContainText('Could not load the map');
+  await page.unroute(/\/assets\/map-[^/]*\.js/);
+  await page.reload();
+  await expect(page.locator('h1')).toHaveText('Map of connections');
 });
