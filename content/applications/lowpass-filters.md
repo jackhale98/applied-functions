@@ -28,7 +28,7 @@ verification: "Pole positions are checked against the textbook stage Q values (e
 
 <p class="takeaway">An ADC sampling at 10 kHz cannot tell a 9 kHz signal from a 1 kHz one: anything above half the sample rate folds back into the band below it, and some of it lands on the signal. A low-pass filter in front of it has to pass what you want and crush what would alias.</p>
 
-A specification has four numbers: the passband edge $f_p$ up to which the gain may fall by no more than $r$ dB, and a stopband edge $f_s$ from which it must be at least $A$ dB down. The default example: a 1 kHz signal, sampled at 10 kHz, gets 40 dB of attenuation from 5 kHz (the Nyquist frequency). That keeps the whole band up to Nyquist clean. If only 0–1 kHz matters, the stopband could start at 9 kHz, the lowest frequency that folds onto it, and a much lower order would do. The ratio $f_s/f_p$ sets the width of the transition band; the narrower it is, the higher the order and the more op-amp stages are needed.
+A specification has four numbers: the passband edge $f_p$ up to which the gain may fall by no more than $r$ dB, and a stopband edge $f_s$ from which it must be at least $A$ dB down. The default example: a 1 kHz signal, sampled at 10 kHz, gets 40 dB of attenuation from 5 kHz (the Nyquist frequency). That keeps the whole band up to Nyquist clean. If only 0–1 kHz matters, the stopband could start at 9 kHz, the lowest frequency that folds onto it, and a lower order would do: 3 instead of 4 for Butterworth, and 2 instead of 3 for elliptic. (Chebyshev still needs 3: order 2 gives 38.3 dB.) The ratio $f_s/f_p$ sets the width of the transition band; the narrower it is, the higher the order and the more op-amp stages are needed.
 
 Butterworth and Chebyshev filters both have the gain
 
@@ -60,11 +60,11 @@ Where the waveform shape matters (a step from a sensor, a pulse), the ringing ca
 
 <p class="takeaway">Chebyshev puts all its zeros at infinite frequency. An elliptic (Cauer) filter brings some of them in: notches just past the stopband edge, each pulling the gain down to zero at one frequency. The stopband then ripples too, and in exchange no filter with the same order, passband ripple and stopband attenuation has a narrower transition band.</p>
 
-The gain is $1/\sqrt{1 + \varepsilon^2 R_n(\omega)^2}$ with an elliptic rational function $R_n$, which ripples between ±1 in the passband and stays above $1/k_1$ in the stopband. Its poles and zeros are values of the [[jacobian-elliptic|Jacobian elliptic functions]], following Orfanidis's notes.
+The gain is $1/\sqrt{1 + \varepsilon^2 R_n(\omega)^2}$ with $\varepsilon = \sqrt{10^{r/10} - 1}$ and an elliptic rational function $R_n$, which ripples between ±1 in the passband and stays above $1/k_1$ in the stopband, so the attenuation there is at least $10\log_{10}(1 + \varepsilon^2/k_1^2)$ dB. Its poles and zeros are values of the [[jacobian-elliptic|Jacobian elliptic functions]], following Orfanidis's notes.
 
-- **Selectivity:** set $k = f_p/f_s$. The quarter periods $K$ and $K'$ of $k$ fix how much stopband attenuation order $n$ can buy, through the degree equation $nK'/K = K_1'/K_1$.
+- **Selectivity:** set $k = f_p/f_s$. The quarter periods $K$ and $K'$ of $k$ fix how much stopband attenuation order $n$ can buy, through the degree equation $nK'/K = K_1'/K_1$, where $K_1$ and $K_1'$ are the quarter periods of $k_1$.
 - **Zeros:** at $\pm j/(k\,\mathrm{cd}(u_iK, k))$, with $u_i = (2i-1)/n$.
-- **Poles:** at $j\,\mathrm{cd}((u_i - jv_0)K, k)$, with a complex argument. Here $v_0$ comes from the incomplete elliptic integral of $\arctan(1/\varepsilon_p)$.
+- **Poles:** at $j\,\mathrm{cd}((u_i - jv_0)K, k)$, with a complex argument. Here $v_0 = F(\arctan(1/\varepsilon), k_1')/(nK_1)$, with $F$ the incomplete elliptic integral of the first kind and $k_1' = \sqrt{1 - k_1^2}$.
 
 What it buys, for the same specs as above:
 

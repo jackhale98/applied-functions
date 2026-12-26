@@ -49,7 +49,7 @@ The poles in the plot are the roots of the [[second-order-ode|characteristic equ
 <li><b>ζ ≈ 0.7</b>quick response, about 4–5 % overshoot (4.3 % at ζ = 0.707), almost no resonance peak</li>
 <li><b>Q = 1/(2ζ)</b>peak amplification for light damping</li>
 <li><b>Settling ≈ 4/(ζω<sub>n</sub>)</b>to 2 %, light damping</li>
-<li><b>Log decrement</b>ratio of successive peaks gives ζ from a tap test</li>
+<li><b>Log decrement</b>a tap test gives ζ: with δ = ln(x<sub>1</sub>/x<sub>2</sub>) from two successive peaks on the same side, ζ = δ/√(4π² + δ²), about δ/2π when it is small</li>
 </ul>
 
 ## Assumptions {#limits}

@@ -24,7 +24,7 @@ export const mountMembrane: MountFn = (el, _p, ctx) => {
   const S = { a: P.num('a', d0.a), T: P.num('T', d0.T), s: P.num('s', d0.s) };
   let sel = Math.min(LIST.length - 1, Math.max(0, Math.round(P.num('mode', 1))));
   el.innerHTML = `<div class="inst"><div class="figs">
-      <figure class="fig" data-dock="primary"><figcaption><span><b>Mode shape</b> <span class="mhz"></span> · blue up, red down, white lines are nodes</span></figcaption><canvas class="mem" role="img" aria-label="Displacement of the chosen membrane mode" style="width:min(100%,380px);display:block;margin:0 auto"></canvas></figure>
+      <figure class="fig" data-dock="primary"><figcaption><span><b>Mode shape</b> <span class="mhz"></span> · red up, blue down, white lines are nodes</span></figcaption><canvas class="mem" role="img" aria-label="Displacement of the chosen membrane mode" style="width:min(100%,380px);display:block;margin:0 auto"></canvas></figure>
       <figure class="fig" style="margin-top:18px"><figcaption><span><b>Where the modes sit in frequency</b> (fixed axis, so the radius, tension and density move them)</span>${legend([['dotr', 'chosen mode'], ['dotm', 'other modes']])}</figcaption><div style="position:relative"><svg class="chart spec" role="img" aria-label="Frequencies of the first twelve modes on a logarithmic axis"></svg><div class="tip"></div></div></figure>
       <dl class="readouts key4"></dl>
       <div class="scroll" style="margin-top:12px"><table class="wtable modes"><thead><tr><th>Mode (n, m)</th><th>Nodal diameters, circles</th><th>j<sub>n,m</sub></th><th>f ÷ f<sub>01</sub></th><th>Frequency</th></tr></thead><tbody></tbody></table></div>
@@ -58,7 +58,7 @@ export const mountMembrane: MountFn = (el, _p, ctx) => {
     for (let p = 0; p < N * N; p++) {
       const v = vals[p] / (mx || 1), o = p * 4;
       if (Number.isNaN(v)) { img.data[o + 3] = 0; continue; }
-      const c = v >= 0 ? C.blue : C.red, f = Math.min(1, Math.abs(v)), near = Math.abs(v) < 0.025;
+      const c = v >= 0 ? C.red : C.blue, f = Math.min(1, Math.abs(v)), near = Math.abs(v) < 0.025;
       for (let k = 0; k < 3; k++) img.data[o + k] = near ? 255 : Math.round(C.bg[k] + (c[k] - C.bg[k]) * f);
       img.data[o + 3] = 255;
     }

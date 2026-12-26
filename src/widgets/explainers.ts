@@ -81,7 +81,7 @@ export const mountTruncation: MountFn = (el, props, ctx) => {
     <p class="note">${legend([['s1', 'N terms'], ['sk dash thin', 'exact']])}</p>`;
   const charts = FOS.map((_, i) => new Chart(el.querySelector(`.t${i}`) as SVGSVGElement, { h: 170, ml: 36, mr: 8 }));
   const r = el.querySelector('input') as HTMLInputElement;
-  const exact = FOS.map((f) => profile(g, f, refN(g, f)));
+  const exact = FOS.map((f) => profile(g, f, C.NMAX));
   const draw = () => {
     const N = Math.min(40, Math.max(1, Math.round(ctx.params.num('trN', 5))));
     r.value = String(N); (el.querySelector('.nv') as HTMLElement).textContent = String(N);
@@ -89,7 +89,8 @@ export const mountTruncation: MountFn = (el, props, ctx) => {
       const p = f === 0 ? partialAtZero(g, N) : profile(g, f, N);
       let top = 1.3, bot = -0.3; for (const v of p) { if (Number.isFinite(v)) { top = Math.max(top, v + 0.1); bot = Math.min(bot, v - 0.1); } } // partial sums at Fo = 0 reach 2 at the centre
       let mx = 0; for (let j = 0; j < NR - 1; j++) mx = Math.max(mx, Math.abs(p[j] - exact[i][j]));
-      (el.querySelector(`.e${i}`) as HTMLElement).innerHTML = `max error ${sig(mx, 2)}`;
+      if (f === 0) mx = Math.max(mx, 1); // every term is zero at the surface, where the start is 1: no N removes that error, though the grid stops just short of it
+      (el.querySelector(`.e${i}`) as HTMLElement).innerHTML = `max error ${mx < 1e-14 ? '< 10<sup>−14</sup>' : sig(mx, 2)}`;
       charts[i].set({ xd: [0, 1], yd: [bot, top], series: [{ pts: pts(RHO, exact[i]), cls: 'sk dash thin' }, { pts: pts(RHO, p), cls: 's1' }] });
     });
   };
@@ -111,7 +112,7 @@ export const mountModeGallery: MountFn = (el) => {
     { t: 'Plane wall', f: 'cos(λx)', lam: [0, 1, 2].map((n) => (n + 0.5) * Math.PI), X: (l: number, x: number) => Math.cos(l * x) },
     { t: 'Cylinder', f: 'J₀(λr)', lam: [j0[0], j0[1], j0[2]], X: (l: number, x: number) => besselJ(0, l * x) },
     { t: 'Sphere', f: 'sin(λr)/(λr)', lam: [1, 2, 3].map((n) => n * Math.PI), X: (l: number, x: number) => (x === 0 ? 1 : Math.sin(l * x) / (l * x)) },
-    { t: 'Drum, one nodal line', f: 'J₁(λr)', lam: j1, X: (l: number, x: number) => besselJ(1, l * x) / 0.582 },
+    { t: 'Drum, one nodal line', f: 'J₁(λr), scaled to peak at 1', lam: j1, X: (l: number, x: number) => besselJ(1, l * x) / 0.582 },
   ];
   el.innerHTML = `<div class="ms4">${rows.map((r, i) => `<figure class="fig"><figcaption><span><b>${r.t}</b><br>${r.f} · λ = ${r.lam.map((l) => l.toFixed(2)).join(', ')}</span></figcaption><svg class="chart g${i}" role="img" aria-label="${r.t} modes"></svg></figure>`).join('')}</div>
     <p class="note">${legend([['s1', 'mode 1'], ['s2', 'mode 2'], ['s3', 'mode 3']])}</p>`;
@@ -138,12 +139,12 @@ export const mountDiffusion: MountFn = (el) => {
     <figure class="fig"><figcaption><span><b>Temperature along a bar</b> with insulated ends</span>${legend([['s1', 'now'], ['sm dash', 'start']])}</figcaption><svg class="chart" role="img" aria-label="Diffusing temperature"></svg></figure>
     <dl class="readouts"><div class="ro"><dt>Highest temperature</dt><dd class="pk"></dd></div><div class="ro"><dt>Total heat (conserved)</dt><dd class="tot"></dd></div><div class="ro"><dt>Time steps</dt><dd class="st"></dd></div></dl>`;
   const ch = new Chart(el.querySelector('svg.chart') as SVGSVGElement, { h: 240 });
-  const btn = el.querySelector('.play') as HTMLButtonElement, t0 = total(u0);
+  const btn = el.querySelector('.play') as HTMLButtonElement;
   const icon = (on: boolean) => { btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">${on ? '<path d="M5 3h3v12H5zM10 3h3v12h-3z" fill="currentColor"/>' : '<path d="M5 3l10 6-10 6z" fill="currentColor"/>'}</svg>`; };
   const draw = () => {
     ch.set({ xd: [0, 1], yd: [-0.05, 1.1], xl: 'position', yl: 'T', series: [{ pts: pts(xs, u0), cls: 'sm dash' }, { pts: pts(xs, u), cls: 's1' }] });
     (el.querySelector('.pk') as HTMLElement).textContent = sig(Math.max(...u), 3);
-    (el.querySelector('.tot') as HTMLElement).textContent = `${((total(u) / t0) * 100).toFixed(2)} %`;
+    (el.querySelector('.tot') as HTMLElement).textContent = `${((total(u) / total(u0)) * 100).toFixed(2)} %`;
     (el.querySelector('.st') as HTMLElement).textContent = String(steps);
     el.querySelectorAll<HTMLButtonElement>('[data-s]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === shape)));
   };

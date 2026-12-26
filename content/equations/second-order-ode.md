@@ -34,7 +34,9 @@ Underdamped ($\zeta < 1$, $\omega_d = \omega_n\sqrt{1-\zeta^2}$), from $y(0) = y
 
 $$y(t) = e^{-\zeta\omega_n t}\Big(y_0\cos\omega_d t + \frac{v_0 + \zeta\omega_n y_0}{\omega_d}\sin\omega_d t\Big)$$
 
-Step response: $1 - y(t)$ with $y_0 = 1$, $v_0 = 0$; overshoot $e^{-\pi\zeta/\sqrt{1-\zeta^2}}$ at $t = \pi/\omega_d$. Frequency response: $H(i\omega) = \omega_n^2/(\omega_n^2 - \omega^2 + 2i\zeta\omega_n\omega)$, with a peak of $1/(2\zeta\sqrt{1-\zeta^2})$ at $\omega_n\sqrt{1 - 2\zeta^2}$ when $\zeta < 1/\sqrt2$.
+Critically damped ($\zeta = 1$): $y(t) = e^{-\omega_n t}\big(y_0 + (v_0 + \omega_n y_0)t\big)$. Overdamped ($\zeta > 1$): replace $\omega_d$ by $\omega_n\sqrt{\zeta^2 - 1}$, cos by cosh and sin by sinh.
+
+Step response: $1 - y(t)$ with $y_0 = 1$, $v_0 = 0$; for $\zeta < 1$, overshoot $e^{-\pi\zeta/\sqrt{1-\zeta^2}}$ at $t = \pi/\omega_d$. Frequency response: $H(i\omega) = \omega_n^2/(\omega_n^2 - \omega^2 + 2i\zeta\omega_n\omega)$, with a peak of $1/(2\zeta\sqrt{1-\zeta^2})$ at $\omega_n\sqrt{1 - 2\zeta^2}$ when $\zeta < 1/\sqrt2$.
 
 </details>
 

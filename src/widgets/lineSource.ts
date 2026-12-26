@@ -49,7 +49,7 @@ function wellScene(sOf: (r: number) => number, rObs: number, rMax: number, sObs:
   const ox = cx + rObs * scaleR;
   if (ox < W - 8) {
     g += `<rect x="${ox - 4}" y="${g0 - 10}" width="8" height="${clayB - g0 + 40}" fill="var(--bg)" stroke="var(--ink)" stroke-width="1"/><rect x="${ox - 3}" y="${h0 + drop(sObs)}" width="6" height="${clayB + 30 - (h0 + drop(sObs))}" fill="var(--blue)" opacity="0.6"/>`;
-    g += `<text x="${Math.min(ox, W - 118)}" y="${g0 - 16}" text-anchor="middle" fill="var(--ink)" font-size="13" font-family="var(--sans)">observation well: ${sig(sObs, 3)} m down</text>`;
+    g += `<text x="${Math.max(cx + 122, Math.min(ox, W - 118))}" y="${g0 - 16}" text-anchor="middle" fill="var(--ink)" font-size="13" font-family="var(--sans)">observation well: ${sig(sObs, 3)} m down</text>`;
   }
   g += `<text x="8" y="${h0 - 6}" fill="var(--blue)" font-size="13" font-family="var(--sans)">water level before pumping</text>`;
   g += `<text x="8" y="${H - 8}" fill="var(--mute)" font-size="13" font-family="var(--sans)">${sig(2 * rMax, 3)} m across; drawdown exaggerated; the cone carries on beyond the edges</text>`;

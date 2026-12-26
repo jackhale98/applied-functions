@@ -33,7 +33,7 @@ export const mountEllipticExplorer: MountFn = (el, _p, ctx) => {
   function draw() {
     const r = ellip.ellipticKE(k);
     A.set({ xd: [0, 1], yd: [0.8, 4.6], xl: 'k', series: [{ pts: ks.map((x, i) => [x, KE[i].K] as [number, number]), cls: 's1' }, { pts: ks.map((x, i) => [x, KE[i].E] as [number, number]), cls: 's2' }, { pts: [[0, Math.PI / 2], [1, Math.PI / 2]], cls: 'sm dash thin' }],
-      dots: [{ x: k, y: Math.min(4.6, r.K), cls: 'dotr' }, { x: k, y: r.E, cls: 'dotr' }], vlines: [{ x: k, cls: 'cross' }] });
+      dots: [...(r.K <= 4.6 ? [{ x: k, y: r.K, cls: 'dotr' }] : []), { x: k, y: r.E, cls: 'dotr' }], texts: r.K > 4.6 ? [{ x: k - 0.02, y: 4.3, s: `K = ${sig(r.K, 4)}, off the top`, anchor: 'end' as const }] : [], vlines: [{ x: k, cls: 'cross' }] });
     q('.big').innerHTML = `K(${k}) = ${sig(r.K, digitsNow())}<br>E(${k}) = ${sig(r.E, digitsNow())}`;
     q('dl').innerHTML = `<dt>Parameter m = k²</dt><dd>${sig(k * k, digitsNow())}</dd><dt>Method</dt><dd>AGM, DLMF 19.8.5–19.8.6 · ${r.steps.length - 1} steps</dd><dt>Accuracy</dt><dd>about 10<sup>−14</sup> relative (tested)</dd>`;
     q('.agm').innerHTML = `<div class="scroll"><table class="wtable"><thead><tr><th>n</th><th>a<sub>n</sub></th><th>g<sub>n</sub></th><th style="text-align:left;width:40%">agreeing digits</th></tr></thead><tbody>${r.steps.map((s) => {
@@ -149,7 +149,7 @@ export const mountCoilField: MountFn = (el, _p, ctx) => {
       ['|B| at sensor', val(mag), '', true],
       ['B<sub>z</sub> at sensor', val(f.Bz), ''],
       ['B<sub>ρ</sub> at sensor', val(f.Br), ''],
-      ['Deviation from centre field', onWire ? '—' : sig(((f.Bz - c.Bz) / c.Bz) * 100, 2), onWire ? '' : '%', true],
+      ['B<sub>z</sub> compared with the centre', onWire ? '—' : sig(((f.Bz - c.Bz) / c.Bz) * 100, 2), onWire ? '' : '%', true],
     ].map(ro).join('');
     q('.rest').innerHTML = [
       ['Field at the centre', fmtB(c.Bz), ''],

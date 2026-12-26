@@ -36,7 +36,7 @@ export const mountChebyshevExplorer: MountFn = (el, _p, ctx) => {
   if (!FUNS[S.fn]) S.fn = 'runge';
   el.innerHTML = `<div class="cols2">
       <div>
-      <figure class="fig" data-dock="primary"><figcaption><span><b>T<sub>n</sub>(x)</b> · equal ripple inside [−1, 1], steep outside · tap to evaluate</span>${legend([['s1', 'T<sub>n</sub> or U<sub>n</sub>'], ['dotm', 'zeros']])}</figcaption><div style="position:relative"><svg class="chart chx" role="img" aria-label="Chebyshev polynomial on and beyond [−1, 1]"></svg><div class="tip"></div></div></figure>
+      <figure class="fig" data-dock="primary"><figcaption><span><b class="kt">T<sub>n</sub>(x)</b> · <span class="kd">equal ripple inside [−1, 1], steep outside</span> · tap to evaluate</span>${legend([['s1', 'T<sub>n</sub> or U<sub>n</sub>'], ['dotm', 'zeros']])}</figcaption><div style="position:relative"><svg class="chart chx" role="img" aria-label="Chebyshev polynomial on and beyond [−1, 1]"></svg><div class="tip"></div></div></figure>
       <figure class="fig" style="margin-top:14px"><figcaption><span><b>Interpolating a function</b> through n + 1 points</span>${legend([['sm', 'the function'], ['s1', 'through Chebyshev points'], ['sr', 'through equally spaced points']])}</figcaption><div style="position:relative"><svg class="chart chi" role="img" aria-label="Interpolation through Chebyshev points and through equally spaced points"></svg><div class="tip"></div></div></figure>
       </div>
       <div><div class="ctl">
@@ -63,6 +63,7 @@ export const mountChebyshevExplorer: MountFn = (el, _p, ctx) => {
   function draw() {
     const xs = Array.from({ length: 701 }, (_, i) => -1.3 + (2.6 * i) / 700);
     const top = topOf();
+    q('.kt').innerHTML = `${S.kind}<sub>n</sub>(x)`; q('.kd').textContent = S.kind === 'T' ? 'equal ripple inside [−1, 1], steep outside' : 'ripple growing towards ±1, where it reaches n + 1';
     const zeros = S.kind === 'U' ? Array.from({ length: S.n }, (_, k) => Math.cos(((k + 1) * Math.PI) / (S.n + 1))) : CH.chebZeros(S.n);
     ch.set({ xd: [-1.3, 1.3], yd: [-top, top], xl: 'x', series: [{ pts: xs.map((x) => [x, Math.max(-top * 1.2, Math.min(top * 1.2, val(S.n, x)))] as [number, number]), cls: 's1' }], dots: zeros.map((z) => ({ x: z, y: 0, cls: 'dotm', r: S.n > 15 ? 2 : 3 })), vlines: [{ x: -1, cls: 'cross' }, { x: 1, cls: 'cross' }, { x: S.x, cls: 'cross' }] });
     const d = digitsNow(), v = val(S.n, S.x);
@@ -203,7 +204,7 @@ export const mountLowpass: MountFn = (el, _p, ctx) => {
     const others = KINDS.filter((k) => k !== S.kind);
     const lf0 = Math.log10(S.fc) - 1.5, lf1 = Math.log10(Math.max(S.fc * 30, S.fs * 3)), lfs = Array.from({ length: 400 }, (_, i) => lf0 + ((lf1 - lf0) * i) / 399);
     const line = (k: FL.Kind) => lfs.map((lf) => [lf, Math.max(-125, gain(k, 10 ** lf))] as [number, number]);
-    cg.set({ xd: [lf0, lf1], yd: [-Math.max(80, S.as + 20), 5], xl: 'frequency (Hz, log scale)', yl: 'gain (dB)', series: [...others.map((k) => ({ pts: line(k), cls: 'sm' })), { pts: [[Math.log10(S.fs), -S.as], [lf1, -S.as]], cls: 'sr dash' }, { pts: line(S.kind), cls: 's1' }], vlines: [{ x: Math.log10(S.fc), cls: 'cross', label: 'fₚ' }, { x: Math.log10(S.fs), cls: 'cross', label: 'fₛ' }] });
+    cg.set({ xd: [lf0, lf1], yd: [-Math.max(80, S.as + 20, S.kind === 'elliptic' ? Math.ceil(-Math.max(...lfs.map((lf) => 10 ** lf).filter((f) => f > S.fs).map((f) => gain('elliptic', f))) / 20) * 20 + 20 : 0), 5], xl: 'frequency (Hz, log scale)', yl: 'gain (dB)', series: [...others.map((k) => ({ pts: line(k), cls: 'sm' })), { pts: [[Math.log10(S.fs), -S.as], [lf1, -S.as]], cls: 'sr dash' }, { pts: line(S.kind), cls: 's1' }], vlines: [{ x: Math.log10(S.fc), cls: 'cross', label: 'fₚ' }, { x: Math.log10(S.fs), cls: 'cross', label: 'fₛ' }] });
     const wp = 2 * Math.PI * S.fc;
     const stg = FL.stages(spec(S.kind)).map((s) => ({ w0: s.w0 * norm(S.kind), Q: s.Q, wz: s.wz }));
     q('.circap').innerHTML = S.kind === 'elliptic' ? '<b>The circuit</b> · one notch biquad per pole pair (each sets f₀, Q and a notch frequency f<sub>z</sub>), plus a buffered RC for odd order' : '<b>The circuit</b> · unity-gain Sallen–Key stages (each op-amp a ×1 follower), every R = 10 kΩ, nearest E24 capacitor in brackets';
@@ -214,7 +215,8 @@ export const mountLowpass: MountFn = (el, _p, ctx) => {
     const ps = FL.poles(spec(S.kind)).map((p) => ({ re: p.re * norm(S.kind), im: p.im * norm(S.kind) })), po = others.flatMap((k) => FL.poles(spec(k)).map((p) => ({ re: p.re * norm(k), im: p.im * norm(k) })));
     const zs = FL.zeros(spec(S.kind));
     const R0 = Math.max(1.3, ...ps.map((p) => Math.hypot(p.re, p.im)), ...po.map((p) => Math.hypot(p.re, p.im)), zs.length ? Math.min(...zs) : 0) * 1.1;
-    cp.set({ xd: [-R0, 0.3 * R0], yd: [-R0, R0], xl: 'Re s / ωₚ (red: this filter)', yl: 'Im s / ωₚ', series: [], dots: [...po.map((p) => ({ x: p.re, y: p.im, cls: 'dotm', r: 3 })), ...ps.map((p) => ({ x: p.re, y: p.im, cls: 'dotr', r: 4 })), ...zs.filter((z) => z < R0).flatMap((z) => [{ x: 0, y: z, cls: 'dot1', r: 4 }, { x: 0, y: -z, cls: 'dot1', r: 4 }])] });
+    const far = zs.filter((z) => z >= R0);
+    cp.set({ xd: [-R0, 0.3 * R0], yd: [-R0, R0], texts: far.length ? [{ x: -0.96 * R0, y: 0.88 * R0, s: `beyond this plot: zeros at ${far.map((z) => `±${sig(z, 3)}j`).join(', ')}` }] : [], xl: 'Re s / ωₚ (red: this filter)', yl: 'Im s / ωₚ', series: [], dots: [...po.map((p) => ({ x: p.re, y: p.im, cls: 'dotm', r: 3 })), ...ps.map((p) => ({ x: p.re, y: p.im, cls: 'dotr', r: 4 })), ...zs.filter((z) => z < R0).flatMap((z) => [{ x: 0, y: z, cls: 'dot1', r: 4 }, { x: 0, y: -z, cls: 'dot1', r: 4 }])] });
     const gs = gain(S.kind, S.fs), ok = S.fs > S.fc, need = ok ? FL.minOrder(S.kind, S.r, S.as, S.fs / S.fc) : NaN;
     const over = Math.max(...a.map(([, y]) => y)) - 1;
     q('.key4').innerHTML = roHtml([

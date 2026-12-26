@@ -40,7 +40,7 @@ Only $a/r$ appears, so the size of the hole does not matter, only its shape.
 <p class="takeaway">Stresses in two directions add. At the edge the hoop stress is σₓ(1 − 2cos2θ) + σᵧ(1 + 2cos2θ), so a second tension partly cancels the peak, and a compression makes it worse.</p>
 
 - **Equal tension both ways** (a hole in a pressurised sphere, or a small hole at the centre of a spinning disc, where the stress is the same in every direction): $K_t = 2$.
-- **A pressure-vessel shell**, where the hoop stress is twice the axial: the peak is $3 \times 2 - 1 = 5$ times the axial stress, or **2.5×** the hoop stress, at the two edge points on the hole's axial diameter, where the edge runs across the hoop stress. This is why nozzle openings in vessels are reinforced.
+- **A pressure-vessel shell**, where the hoop stress is twice the axial: the peak is $3 \times 2 - 1 = 5$ times the axial stress, or **2.5×** the hoop stress, at the two edge points on the hole's axial diameter, where the edge runs parallel to the hoop stress. This is why nozzle openings in vessels are reinforced.
 - **Pure shear** ($\sigma_x = -\sigma_y$, as in a twisted tube): **4×**, with tension on one diagonal and compression on the other.
 
 ## How fast it fades {#ligament}

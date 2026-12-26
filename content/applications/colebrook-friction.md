@@ -26,6 +26,8 @@ verification: "The Lambert W solution agrees with 40-digit root finding of Coleb
 
 <p class="takeaway">The pressure lost to friction in a straight pipe is Δp = f (L/D) ρv²/2. Everything difficult is in the friction factor f, which depends on the Reynolds number and on how rough the wall is compared with the bore.</p>
 
+This is the Darcy (Darcy–Weisbach or Moody) friction factor, 64/Re in laminar flow. Some books, mostly in chemical engineering, use the Fanning factor, which is a quarter of it (16/Re).
+
 $$\Delta p = f\,\frac{L}{D}\,\frac{\rho v^2}{2}, \qquad \mathrm{Re} = \frac{vD}{\nu}.$$
 
 In laminar flow ($\mathrm{Re} < 2300$) $f = 64/\mathrm{Re}$. In turbulent flow ($\mathrm{Re} > 4000$) engineers use Colebrook's equation, with the absolute roughness $\varepsilon$ of the wall:

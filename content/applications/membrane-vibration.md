@@ -33,7 +33,7 @@ $$\frac{\partial^2 w}{\partial t^2} = c^2\nabla^2 w, \qquad c = \sqrt{T/\sigma}.
 
 $$w_{nm} = J_n\!\left(j_{n,m}\frac{r}{a}\right)\cos n\varphi\,\cos\omega_{nm}t, \qquad f_{nm} = \frac{j_{n,m}}{2\pi a}\sqrt{\frac{T}{\sigma}},$$
 
-where $j_{n,m}$ is the $m$-th zero of $J_n$ ([[bessel-j]]). For $n \ge 1$ each mode has a partner with $\sin n\varphi$ in place of $\cos n\varphi$, the same shape turned through a quarter of a nodal spacing, at the same frequency. Mode $(n, m)$ has $n$ nodal diameters and $m - 1$ nodal circles. The zeros of neighbouring orders interlace ([DLMF 10.21.2](dlmf:10.21.2)), so the modes mix orders as they rise.
+where $j_{n,m}$ is the $m$-th zero of $J_n$ ([[bessel-j]]). For $n \ge 1$ each mode has a partner with $\sin n\varphi$ in place of $\cos n\varphi$, the same shape turned through half the angle between neighbouring nodal diameters (45° for n = 2), at the same frequency. Mode $(n, m)$ has $n$ nodal diameters and $m - 1$ nodal circles. The zeros of neighbouring orders interlace ([DLMF 10.21.2](dlmf:10.21.2)), so the modes mix orders as they rise.
 
 ## Not a harmonic series {#ratios}
 

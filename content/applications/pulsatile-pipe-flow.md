@@ -50,7 +50,7 @@ So everything known about [[skin-effect|skin effect]] carries over: thick-wire f
 
 $$\frac{Z_h}{R_P} = \frac{i\alpha^2}{8}\,\frac{\zeta}{\zeta - 1}.$$
 
-Its real part, the oscillating friction relative to steady friction, is 1.06 at α = 3, 2.18 at α = 10 and 3.93 at α = 20, approaching $\alpha/(4\sqrt2) + 3/8$. That is about half the wire's $R_{ac}/R_{dc}$ (1.32, 3.80 and 7.33 at the same values). The imaginary part is the fluid's inertia, which dominates at high α.
+Its real part, the oscillating friction relative to steady friction, is 1.06 at α = 3, 2.18 at α = 10 and 3.93 at α = 20, approaching $\alpha/(4\sqrt2) + 3/8$. The wire's $R_{ac}/R_{dc}$ is 1.32, 3.80 and 7.33 at the same values, so the ratio of the two falls from 0.81 to 0.54, towards one half as α grows. The imaginary part is the fluid's inertia, which dominates at high α.
 
 ## Using it {#practice}
 

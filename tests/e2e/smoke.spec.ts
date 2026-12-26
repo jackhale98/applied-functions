@@ -1132,3 +1132,52 @@ test.describe('a failed download on the home page', () => {
     });
   });
 });
+
+test.describe('readouts and figures corrected after the content review', () => {
+  test('heat equation: the total heat reads 100 % for every starting shape', async ({ page }) => {
+    await page.goto('./#/t/heat-equation');
+    const tot = page.locator('.tot').first();
+    for (const s of ['step', 'ripples', 'hot spot']) {
+      await page.locator('[data-s]', { hasText: s }).first().click();
+      await expect(tot).toHaveText(/^(100\.0\d|99\.9\d) %$/);
+    }
+  });
+  test('truncated series: at Fo = 0 the largest error is 1 however many terms are used', async ({ page }) => {
+    for (const n of [1, 40]) {
+      await page.goto(`./#/t/plane-wall-conduction?trN=${n}`);
+      await expect(page.locator('.e0').first()).toHaveText('max error 1.0');
+    }
+  });
+  test('root race: no method is marked wrong on the raw 14th mode', async ({ page }) => {
+    await page.goto('./#/t/root-finding?eq=raw14');
+    await expect(page.locator('.res tbody tr')).toHaveCount(5);
+    await expect(page.locator('.res')).toContainText('42.4115008');
+    await expect(page.locator('.res')).not.toContainText('different root');
+  });
+  test('step response: a lightly damped pole rises in a fraction of a second', async ({ page }) => {
+    await page.goto('./#/t/step-response?os=10&ts=2&sg=-0.02&wd=2.498');
+    await expect(page.locator('.verdict')).toContainText('411 ms');
+  });
+  test('Bode plot: the joint and its step response leave the screen in the machine-mount view', async ({ page }) => {
+    await page.goto('./#/t/bode-plot?mode=res');
+    await expect(page.locator('.sfig')).toBeHidden();
+    await expect(page.locator('.widget[data-widget="bode"] .key4')).toContainText('Resonance peak');
+  });
+  test('upside-down pendulum: near the upper limit it rocks and does not fall', async ({ page }) => {
+    await page.goto('./#/t/parametric-resonance?mode=pend&L=0.2&A=95&f=50&z=0.02&inv=1');
+    await expect(page.locator('.widget[data-widget="parametric"] .key4')).toContainText('without falling over');
+  });
+  test('hole in a vessel wall: the section plotted is the one that carries the peak', async ({ page }) => {
+    await page.goto('./#/t/hole-stress-concentration?sx=50&sy=100&dw=0.2');
+    const w = page.locator('.widget:has(.klig)');
+    await expect(w.locator('.ligw')).toContainText('σᵧ');
+    await expect(w.locator('.key4')).toContainText('only for tension along x');
+  });
+  test('beam and contact widgets say when the theory behind them no longer holds', async ({ page }) => {
+    await page.goto('./#/t/hertz-contact?s1x=convex&r1x=5&s1y=convex&r1y=5&s2x=concave&r2x=5.05&s2y=concave&r2y=5.05&P=10000');
+    await expect(page.locator('.widget:has(.hzs) .key4')).toContainText('Too large for Hertz');
+    await page.goto('./#/t/hertz-contact');
+    await expect(page.locator('.widget:has(.hzs) .key4')).toContainText('MPa');
+    await expect(page.locator('.widget:has(.hzs) .key4')).not.toContainText('Too large');
+  });
+});

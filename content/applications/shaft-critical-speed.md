@@ -39,13 +39,15 @@ with damping ratio $\zeta$. The deflection lags the heavy spot by $\phi$, with $
 
 ## The fan example {#fan}
 
-A 60 kg fan impeller sits in the middle of a 50 mm steel shaft between bearings 1.2 m apart. The shaft's own mass (18.5 kg) is added by Dunkerley's rule, $1/\omega^2 \approx 1/\omega_n^2 + 1/\omega_s^2$, where $\omega_s = \pi^2\sqrt{EI/\rho AL^4}$ is the bare shaft's first mode. Dunkerley's estimate is a lower bound, and Rayleigh's energy estimate, an upper bound, agrees within 0.2 %.
+A 60 kg fan impeller sits in the middle of a 50 mm steel shaft ($E$ = 207 GPa) between bearings 1.2 m apart, with a damping ratio $\zeta$ = 0.02. The shaft's own mass (18.5 kg) is added by Dunkerley's rule, $1/\omega^2 \approx 1/\omega_n^2 + 1/\omega_s^2$, where $\omega_s = \pi^2\sqrt{EI/\rho AL^4}$ is the bare shaft's first mode. Dunkerley's estimate is a lower bound, and Rayleigh's energy estimate, an upper bound, agrees within 0.2 %.
 
 | Case | First critical | Running | Whirl ÷ eccentricity |
 |---|---|---|---|
 | 50 mm shaft | 1526 rpm (disc alone 1637, shaft alone 4201) | 1480 rpm: 97 % of critical | 13.3 |
 | 60 mm shaft | 2136 rpm | 1480 rpm: 69 % | 0.92 |
 | 50 mm shaft, run faster | 1526 rpm | 3000 rpm: 197 % | 1.35 |
+
+So close to critical, the first row is only a warning: it falls to 8.3 at $\zeta$ = 0.05 and rises to 20.6 if $E$ is 200 GPa.
 
 **Balance quality.** ISO 21940-11 grades express the residual imbalance as a speed: grade G 6.3, usual for fans and pumps, means the centre of mass moves at no more than 6.3 mm/s, so $e \le 6.3/\Omega$ mm with $\Omega$ in rad/s.
 

@@ -69,4 +69,5 @@ The error is close to $\operatorname{erfc}\!\big(1/(2\sqrt{\alpha t/L^2})\big)$,
 <li><b>One-dimensional</b>flat surface, sideways flow ignored</li>
 <li><b>Constant properties</b>k, ρ, c<sub>p</sub> fixed; real steel's change a lot with temperature</li>
 <li><b>Uniform start</b>the whole body at T<sub>i</sub>, no heat generated inside</li>
+<li><b>Constant h, no radiation</b>radiation can only be included as part of h. Between hot gas and a hot wall it dominates: with 25 W/(m² K) of convection plus radiation at an emissivity of 0.8, a concrete wall facing 800 °C reaches 747 °C at the surface and 351 °C at 50 mm after an hour (finite-volume solution). Convection alone would give 442 and 187 °C, far too low to be safe. The fire preset uses h = 200 W/(m² K), which gives 739 and 349 °C</li>
 </ul>

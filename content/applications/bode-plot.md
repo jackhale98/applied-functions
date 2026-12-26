@@ -46,7 +46,7 @@ With $\tau_m$ = 0.1 s and $\tau_e$ = 0.01 s:
 
 | Gain K (1/s) | Phase margin | Gain margin | Step overshoot |
 |---|---|---|---|
-| 5 | 62.9° | 26.8 dB | 5.9 % |
+| 5 | 62.9° | 26.8 dB | 5.8 % |
 | 10 | 47.4° | 20.8 dB | 20.6 % |
 | 20 | 31.7° | 14.8 dB | 39.4 % |
 | 110 | 0° | 0 dB | oscillates |

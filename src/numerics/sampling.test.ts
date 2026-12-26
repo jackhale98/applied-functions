@@ -30,3 +30,18 @@ describe('aliasing', () => {
     expect(h[1].amp / h[0].amp).toBeCloseTo(1 / 3, 14);
   });
 });
+
+describe('what the samples of a square wave describe', () => {
+  const sq = (t: number, f: number) => { const s = Math.sin(2 * Math.PI * f * t); return Math.abs(s) < 1e-9 ? 0 : Math.sign(s); };
+  it('300 Hz at 1 kHz is exactly two tones, −0.291 at 100 Hz and 1.231 at 300 Hz; the harmonics at fs/2 are zero at every sample', () => {
+    const c = S.squareAlias(300, 1000);
+    expect(c.map((h) => h.a)).toEqual([100, 300]);
+    expect(c[0].amp).toBeCloseTo(-0.290617, 6); expect(c[1].amp).toBeCloseTo(1.231073, 6);
+  });
+  it('the tones pass through every sample', () => {
+    for (const [f, fs] of [[300, 1000], [123, 1000], [17, 24], [440, 8000]]) {
+      const c = S.squareAlias(f, fs);
+      for (let k = 0; k < 40; k++) expect(c.reduce((s, h) => s + h.amp * Math.sin((2 * Math.PI * h.a * k) / fs), 0)).toBeCloseTo(sq(k / fs, f), 8);
+    }
+  });
+});

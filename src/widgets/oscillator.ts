@@ -209,7 +209,8 @@ export const mountOscillator: MountFn = (el, props, ctx) => {
       const vc = y / (R.ymax || 1), fillA = Math.min(1, Math.abs(vc));
       g.lineWidth = 4; g.strokeStyle = blue; g.beginPath(); g.moveTo(cx - 8, y1 - 18); g.lineTo(cx - 8, y1 + 18); g.moveTo(cx + 8, y1 - 18); g.lineTo(cx + 8, y1 + 18); g.stroke();
       g.globalAlpha = 0.25 + 0.75 * fillA; g.fillStyle = vc >= 0 ? red : blue; g.font = '15px "IBM Plex Sans", sans-serif'; g.textAlign = 'center';
-      g.fillText(vc >= 0 ? '+' : '−', cx - 18, y1 - 22); g.fillText(vc >= 0 ? '−' : '+', cx + 18, y1 - 22); g.globalAlpha = 1;
+      g.fillText(vc >= 0 ? '−' : '+', cx - 18, y1 - 22); g.fillText(vc >= 0 ? '+' : '−', cx + 18, y1 - 22); // the dots are positive charge: for v_C > 0 it has gone clockwise, through R and L, on to the right-hand plate
+      g.globalAlpha = 1;
       g.lineWidth = 1.6; g.strokeStyle = ink; g.beginPath(); g.arc(x0, (y0 + y1) / 2, 18, 0, 2 * Math.PI); g.stroke();
       g.font = '13px "IBM Plex Sans", sans-serif'; g.fillStyle = ink; g.fillText(input === 'sine' ? '~' : input === 'step' ? 'V' : '0', x0, (y0 + y1) / 2 + 5);
       g.fillStyle = mute; g.fillText('R', cx, y0 - 14); g.textAlign = 'left'; g.fillText('L', x1 + 16, (y0 + y1) / 2 + 4); g.textAlign = 'center'; g.fillText('C', cx, y1 + 32);

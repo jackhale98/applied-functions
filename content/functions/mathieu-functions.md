@@ -5,7 +5,7 @@ short: Mathieu functions
 glyph: mathieu
 type: function
 status: checked
-summary: "Mathieu's equation is an oscillator whose stiffness is pumped up and down periodically. For each pumping strength q, only some values of a give bounded motion: the tongues of the stability chart. Their edges are the characteristic values a_n(q) and b_n(q), and the periodic solutions on those edges are the Mathieu functions ce_n and se_n."
+summary: "Mathieu's equation is an oscillator whose stiffness is pumped up and down periodically. For each pumping strength q, only some values of a give bounded motion; between them lie the unstable tongues of the stability chart. The edges of the tongues are the characteristic values a_n(q) and b_n(q), and the periodic solutions on those edges are the Mathieu functions ce_n and se_n."
 keywords: [Mathieu function, Mathieu equation, ce_n, se_n, characteristic value, characteristic number, eigenvalue, a_n(q), b_n(q), stability chart, Ince-Strutt diagram, tongues, Floquet, Floquet exponent, characteristic exponent, Hill's equation, parametric resonance, periodic coefficients, monodromy]
 relations:
   - { type: generalization-of, target: mass-spring-damper, note: "with q = 0, Mathieu's equation is the undamped oscillator w″ + a w = 0" }

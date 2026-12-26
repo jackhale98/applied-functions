@@ -7,7 +7,7 @@ type: application
 status: checked
 domains: [dynamics]
 group: Orbits and spaceflight
-summary: "Why Earth-observation satellites fly at about 98°, slightly retrograde. Earth's equatorial bulge is the P₂ term of its gravity field; it turns every orbit plane by a few degrees a day, and the right inclination makes it turn once a year, keeping pace with the Sun so every pass sees the same lighting."
+summary: "Why Earth-observation satellites fly at about 98°, slightly retrograde. Earth's equatorial bulge is the P₂ term of its gravity field; it turns every orbit plane by a few degrees a day, and the right inclination makes it turn once a year, keeping pace with the Sun so every pass crosses at the same local time of day."
 keywords: [Sun-synchronous orbit, SSO, nodal precession, J2, oblateness, Earth's bulge, geopotential, zonal harmonics, Legendre polynomial P2, inclination, RAAN drift, local time of ascending node, LTAN, Landsat, Sentinel-2, critical inclination, Molniya, apsidal precession]
 facets: { equation: [algebraic], geometry: [sphere] }
 relations:
@@ -60,7 +60,7 @@ $$\cos i = -\frac{2\pi/\text{year}}{\tfrac32\,n J_2 (R/a)^2}.$$
 - **Above 5974 km** no inclination works, because $J_2$'s effect has weakened too much even for $i = 180°$.
 - **Sentinel-2** is quoted by ESA at a mean altitude of 786 km and 98.62°. A circular orbit at 786 km gives 98.54° here. The satellite's own published mean elements (its two-line element set, December 2026) give 98.56° at 785–787 km, within 0.02° of this model. ESA's nominal figure probably uses a different element definition, such as osculating rather than mean elements.
 
-So the satellite crosses the equator at the same local solar times all year: on every descending (daylight) pass at 10:30 in the morning for Sentinel-2, and twelve hours later on the ascending pass over the night side. Its images are lit from the same angle all year, which is what makes time series comparable. The widget's lower chart shows the local time of the descending node over a year: flat for a Sun-synchronous orbit, drifting by hours for any other.
+So the satellite crosses the equator at the same local solar times all year: on every descending (daylight) pass at 10:30 in the morning for Sentinel-2 and 10:12 for Landsat 8 (the widget starts every orbit at 10:30), and twelve hours later on the ascending pass over the night side. Images of one place are therefore always taken at nearly the same time of day, which is what makes time series comparable. The seasons still change the lighting: at 10:30 at latitude 45° N the Sun stands 62° high in June, 41° at the equinoxes and 18° in December. The widget's lower chart shows the local time of the descending node over a year: flat for a Sun-synchronous orbit, drifting by hours for any other.
 
 ## Assumptions {#limits}
 

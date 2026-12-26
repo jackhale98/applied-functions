@@ -14,7 +14,7 @@
     - [Penetration depth, "skin depth δ = √(2/ωμσ)", "Stokes layer √(2ν/ω)"]
     - [Size parameter, "x = √2·a/δ", "Womersley number α = R√(ω/ν)"]
     - [Integral result, "impedance Z/R_dc", "mean flow ū/u_plug = 1 − R_dc/Z"]
-    - [Low-frequency limit, uniform current, Poiseuille parabola]
+    - [Low-frequency limit, uniform current density J, "uniform velocity deficit: the flow stays far below the plug velocity, in a small parabola"]
   test: 'Womersley profile from finite differences equals 1 − skin-effect current profile at x = α'
   sources:
     - { label: "DLMF §10.73(iii): current in circular conductors", url: "https://dlmf.nist.gov/10.73" }

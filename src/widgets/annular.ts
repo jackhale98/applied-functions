@@ -64,7 +64,7 @@ export const mountAnnularFin: MountFn = (el, _p, ctx) => {
     const f = fin(), r = F.solveAnnular(f), r1 = f.r1 * 1000, r2 = f.r2 * 1000, L = (r.r2c - f.r1);
     q('.scene').innerHTML = annularScene({ C, r1: f.r1, r2: f.r2, theta: r.theta, thetaB: S.dT });
     const rs = Array.from({ length: 121 }, (_, i) => r1 + ((r2 - r1) * i) / 120);
-    const straight = (x: number) => Math.cosh(r.m * (L - x)) / Math.cosh(r.m * L);
+    const straight = (x: number) => (Math.exp(-r.m * x) + Math.exp(-r.m * (2 * L - x))) / (1 + Math.exp(-2 * r.m * L)); // cosh m(L − x)/cosh mL, without overflow for a long thin fin
     pr.set({ xd: [r1, r2], yd: [0, S.dT * 1.05], xl: 'radius (mm)', yl: 'θ (K)',
       series: [{ pts: rs.map((v) => [v, S.dT * straight((v - r1) / 1000)] as [number, number]), cls: 'sm dash' }, { pts: rs.map((v) => [v, S.dT * r.theta(v / 1000)] as [number, number]), cls: 's1' }],
       dots: [{ x: r2, y: S.dT * r.theta(f.r2), cls: 'dotr' }] });

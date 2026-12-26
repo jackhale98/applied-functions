@@ -42,7 +42,7 @@ $A$ is the stop-band attenuation in dB, and $\Delta\omega$ is the transition wid
 
 ## How well they work {#accuracy}
 
-<p class="takeaway">They are fits, not guarantees. In a grid of 120 test designs they fell short of the requested attenuation in 76, by up to 1.5 dB, and designing for 2 dB more met the target in all of them. Elsewhere misses of about 2 dB occur, so the measured attenuation, not the margin, is what tells you the spec is met.</p>
+<p class="takeaway">They are fits, not guarantees. In a grid of 120 test designs they fell short of the requested attenuation in 76, by up to 1.5 dB, and designing for 2 dB more met the target in all of them. Outside that grid misses can be larger (3.5 dB for 140 dB with a transition from 200 to 210 Hz at 2 kHz), so the measured attenuation, not the margin, is what tells you the spec is met.</p>
 
 The widget measures every design it makes. Across $A$ from 25 to 120 dB and transition widths from 0.02π to 0.2π, the achieved attenuation ranged from 1.5 dB below to 3.6 dB above the target. The pass-band ripple came out between 0.6 and 1.7 times the stop-band peak. Asking for $A + 2$ dB met $A$ in all 120 designs, with the pass-band ripple within 8 % of δ, for about 6 extra taps. The grid is not exhaustive: with a wide transition and a short filter, for example $A = 51$ dB, a transition of 0.2π and a pass-band edge at 0.4π (31 taps), the formulas give 48.9 dB, 2.1 dB short, and the same design asked for at $A = 49$ dB misses even with the 2 dB margin. Very short filters, under about ten taps, can miss by several decibels.
 

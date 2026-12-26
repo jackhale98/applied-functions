@@ -80,7 +80,7 @@ export const mountBode: MountFn = (el, _p, ctx) => {
     t0 = performance.now();
     const fr = (now: number) => {
       const tt = Math.min(tEnd, ((now - t0) / 1000) * (tEnd / 2.5)); // the whole response in 2.5 s
-      const i = Math.min(s.t.length - 1, Math.round((tt / tEnd) * (s.t.length - 1)));
+      const i = Math.max(0, Math.min(s.t.length - 1, Math.round((tt / tEnd) * (s.t.length - 1)))); // the first frame can carry a time just before t0
       q('.scene').innerHTML = joint(60 * D * s.y[i]);
       if (tt < tEnd) raf = requestAnimationFrame(fr);
     };
@@ -115,15 +115,16 @@ export const mountBode: MountFn = (el, _p, ctx) => {
     const yTop = Math.max(...mag.map((p) => p[1])) + 5, yBot = Math.max(-100, Math.min(...mag.map((p) => p[1])) - 5);
     cm.set({ xd: [lw0, lw1], yd: [yBot, yTop], xl: 'ω (rad/s)', yl: '|L| (dB)', series: [{ pts: lws.map((lw) => [lw, BD.servoAsymptoteDb(sv, 10 ** lw)] as [number, number]), cls: 'sm dash' }, { pts: [[lw0, 0], [lw1, 0]], cls: 'sm' }, { pts: mag, cls: 's1' }, { pts: [[Math.log10(mg.wpc), 0], [Math.log10(mg.wpc), -mg.gmDb]], cls: 'sr' }], vlines: [{ x: Math.log10(mg.wgc), cls: 'cross', label: '|L| = 1' }, { x: Math.log10(mg.wpc), cls: 'cross', label: '−180°' }] });
     cp.set({ xd: [lw0, lw1], yd: [-270, -90], xl: 'ω (rad/s)', yl: '∠L (°)', series: [{ pts: [[lw0, -180], [lw1, -180]], cls: 'sm' }, { pts: lws.map((lw) => [lw, BD.servoL(sv, 10 ** lw).phase] as [number, number]), cls: 's1' }, { pts: [[Math.log10(mg.wgc), -180], [Math.log10(mg.wgc), -180 + mg.pm]], cls: 'sr' }], vlines: [{ x: Math.log10(mg.wgc), cls: 'cross' }, { x: Math.log10(mg.wpc), cls: 'cross' }] });
-    const tEnd = Math.min(60, Math.max(8 / mg.wgc, 10 * S.te)) * (stable ? 1 : 0.5);
+    const edge = Math.abs(S.K / ((S.tm + S.te) / (S.tm * S.te)) - 1) < 1e-9; // exactly at the limit: a steady oscillation
+    const tEnd = Math.min(60, stable && !edge ? Math.max(8 / mg.wgc, 10 * S.te) : (2 * Math.PI * 5) / mg.wgc); // about five swings when it does not settle
     step = BD.servoStep(sv, tEnd, 4000);
     const over = Math.max(...step.y) - 1;
     step.y = step.y.map((v) => Math.max(-3, Math.min(3, v))); // an unstable joint swings to its stops
-    cs.set({ xd: [0, tEnd], yd: [0, Math.max(1.6, Math.min(3, Math.max(...step.y) * 1.1))], xl: 'time (s)', series: [{ pts: [[0, 1], [tEnd, 1]], cls: 'sm dash' }, { pts: step.t.map((t, i) => [t, Math.max(-1, Math.min(3, step!.y[i]))] as [number, number]), cls: 's1' }] });
+    cs.set({ xd: [0, tEnd], yd: [stable && !edge ? 0 : Math.max(-1, Math.min(0, ...step.y)), Math.max(1.6, Math.min(3, Math.max(...step.y) * 1.1))], xl: 'time (s)', series: [{ pts: [[0, 1], [tEnd, 1]], cls: 'sm dash' }, { pts: step.t.map((t, i) => [t, Math.max(-1, Math.min(3, step!.y[i]))] as [number, number]), cls: 's1' }] });
     q('.key4').innerHTML = roHtml([
-      ['Phase margin', stable ? `${sig(mg.pm, 3)}°` : 'negative: unstable', true],
+      ['Phase margin', edge ? '0°: on the limit' : stable ? `${sig(mg.pm, 3)}°` : 'negative: unstable', true],
       ['Gain margin', `${sig(mg.gmDb, 3)} dB<small> (gain could rise ${sig(mg.gm, 3)}×)</small>`, true],
-      ['Step overshoot', stable ? `${sig(100 * Math.max(0, over), 3)} %` : 'grows without bound'],
+      ['Step overshoot', edge ? 'swings for ever' : stable ? `${sig(100 * Math.max(0, over), 3)} %` : 'grows without bound'],
       ['Gain crossover (|L| = 1)', `${sig(mg.wgc, 3)} rad/s (${sig(mg.wgc / (2 * Math.PI), 3)} Hz)`],
     ]);
     q('.rest').innerHTML = roHtml([
@@ -136,7 +137,7 @@ export const mountBode: MountFn = (el, _p, ctx) => {
   }
   function updateRes() {
     const wn = 2 * Math.PI * S.fn, pk = BD.resonancePeak(wn, S.z);
-    q('.cap').innerHTML = '<b>A machine on a spring mount</b> · driven by an oscillating force (an out-of-balance rotor) at the chosen frequency; the bar beside the floor is the deflection that force would give if it were steady';
+    q('.cap').innerHTML = '<b>A machine on a spring mount</b> · driven by an oscillating force of fixed size at the chosen frequency; the bar beside the floor is the deflection that force would give if it were steady. (An out-of-balance rotor pushes harder the faster it turns: multiply by (f/fₙ)²)';
     const lw0 = Math.log10(wn) - 2, lw1 = Math.log10(wn) + 2, lws = Array.from({ length: 400 }, (_, i) => lw0 + ((lw1 - lw0) * i) / 399);
     const asym = (w: number) => (w < wn ? 0 : -40 * Math.log10(w / wn));
     const mags = lws.map((lw) => [lw, 20 * Math.log10(BD.resonance(wn, S.z, 10 ** lw).mag)] as [number, number]);

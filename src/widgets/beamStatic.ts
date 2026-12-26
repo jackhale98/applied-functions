@@ -122,7 +122,7 @@ export const mountBeamStatic: MountFn = (el, _p, ctx) => {
     const R = sol.reactions, endTxt = (e: B.End, r: { F: number; M: number }) => (e === 'free' ? 'free end' : `${sig(r.F, 3)} N up${e === 'clamped' ? `; ${sig(Math.abs(r.M), 3)} N·m ${r.M < 0 ? 'hogging' : 'sagging'}` : ''}`);
     q('.key4').innerHTML = [
       ['Largest deflection', `${sig(vmax.value * 1000, 3)}<small>mm at x = ${sig(vmax.x * 1000, 3)} mm</small>`, true],
-      ['Span ÷ deflection', `L / ${ratio >= 1e5 ? '> 10⁵' : sig(ratio, 3)}`, true],
+      ['Span ÷ deflection', `L / ${ratio >= 1e5 ? '> 10⁵' : sig(ratio, 3)}${ratio < 10 ? ' <small style="color:var(--red)">too large for this small-deflection theory: the real beam moves less</small>' : ''}`, true],
       ['Peak bending stress', `${sig(sig_ / 1e6, 3)}<small>MPa</small>`],
       ['Yield ÷ peak stress', `${sig(fos, 3)}${fos < 1 ? ' <small>(yields)</small>' : ''}`],
     ].map(([k, v, key]) => `<div class="ro${key ? ' key' : ''}"><dt>${k}</dt><dd>${v}</dd></div>`).join('');

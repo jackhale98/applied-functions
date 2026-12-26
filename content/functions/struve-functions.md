@@ -31,7 +31,7 @@ Struve's equation is Bessel's equation with a forcing term ([DLMF 11.2.7](dlmf:1
 
 $$\frac{d^2w}{dx^2} + \frac1x\frac{dw}{dx} + \Big(1 - \frac{\nu^2}{x^2}\Big)w = \frac{(x/2)^{\nu-1}}{\sqrt\pi\,\Gamma(\nu+\tfrac12)}.$$
 
-Its particular solution that vanishes at the origin is the Struve function, defined by an everywhere-convergent power series:
+Its particular solution that behaves like $x^{\nu+1}$ at the origin, with no $J_\nu$ or $Y_\nu$ mixed in, is the Struve function, defined by an everywhere-convergent power series:
 
 :::eq dlmf=11.2.1
 \mathbf{H}_\nu(x) = \left(\tfrac12 x\right)^{\nu+1}\sum_{k=0}^{\infty}\frac{(-1)^k\left(\tfrac12 x\right)^{2k}}{\Gamma\!\left(k+\tfrac32\right)\Gamma\!\left(k+\nu+\tfrac32\right)}
@@ -68,7 +68,7 @@ Its large-x expansion ([DLMF 11.6.1](dlmf:11.6.1)) starts with $(x/2)^{\nu-1}/(\
 
 ## Computing them without the cancellation {#computing}
 
-<p class="takeaway">The power series converges for every x, but for H<sub>ν</sub> its terms grow to about eˣ before cancelling. At x = 30 the largest term is 1.2 × 10¹² times the answer, and the sum in double precision keeps only about four digits.</p>
+<p class="takeaway">The power series converges for every x, but for H<sub>ν</sub> its terms grow to about eˣ before cancelling. At x = 30 the largest term of H<sub>0</sub> is 1.2 × 10¹² times the answer (1.5 × 10¹¹ for H<sub>1</sub>), and the sum in double precision keeps only about four digits.</p>
 
 <details class="maths"><summary>Implementation notes</summary>
 

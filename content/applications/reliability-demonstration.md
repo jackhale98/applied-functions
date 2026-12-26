@@ -75,13 +75,13 @@ A gearbox must show a B10 life of 1000 h, meaning 90 % survive 1000 h, at 90 % c
 - **β = 1:** 2185 h.
 - **β = 3:** 1298 h.
 
-The test runs longer than the mission, and a steeper wear-out curve makes each extra hour on test count for more. The plan is only as good as the assumed β: if the true shape is lower, the bound is optimistic. Huang and Porter show how to allow for an uncertain β.
+The test runs longer than the mission, and a steeper wear-out curve makes each extra hour on test count for more. The plan is only as good as the assumed β: while each unit runs longer than the mission, a true shape lower than assumed makes the bound optimistic. With many units run for less than the mission (more than about 22 at 90 % reliability and 90 % confidence) it is the other way round: then a steeper true shape makes it optimistic, because late wear-out never shows in the test. Huang and Porter show how to allow for an uncertain β.
 
 ## How many spares? {#spares}
 
 ::widget{name="spares"}
 
-<p class="takeaway">A fleet of N units, each running h hours a year with MTBF θ, uses on average m = N·h·(period)/θ spares per restocking period. The number actually needed is Poisson, so stocking the average runs out almost half the time.</p>
+<p class="takeaway">A fleet of N units, each running h hours a year with MTBF θ, uses on average m = N·h·(period)/θ spares per restocking period. The number actually needed is Poisson, so stocking only the average runs out often: nearly half the time when m is large, and about a quarter of the time when m is near 1.</p>
 
 The chance of running out with $s$ spares is $\Pr(N > s) = P(s + 1, m)$. Take 200 pumps running 4000 h a year with an MTBF of 20 000 h, restocked yearly:
 

@@ -112,6 +112,8 @@ export interface ChartData {
   dots?: { x: number; y: number; cls: string; r?: number }[];
   /** Tick positions on y, in place of the automatic ones (linear axes). */
   yticks?: number[];
+  /** One scale on both axes (linear), by widening the range of the roomier one about its middle: circles stay round, angles true. */
+  equal?: boolean;
   /** Names written beside curves. */
   texts?: { x: number; y: number; s: string; anchor?: 'start' | 'middle' | 'end' }[];
 }
@@ -167,8 +169,14 @@ export class Chart {
     if (!d || W < 120) return; // not laid out yet (hidden or collapsed); the ResizeObserver redraws later
     const full = c.h || Math.round(Math.min(330, Math.max(230, W * 0.62)));
     const H = this.svg.closest('.dock') ? Math.min(full, 190) : full; // compact when pinned on a phone
-    const [x0, y0, y1, lg] = [d.xd[0], d.yd[0], d.yd[1], !!c.ylog];
-    const x1 = d.xd[1] > x0 ? d.xd[1] : x0 + 1; // a zero-width range (one of the inputs at its limit) still gets an axis
+    let { xd, yd } = d;
+    if (d.equal) {
+      const pw = W - (c.ml || 54) - (c.mr || 14), ph = H - 36 - 16 * fontScale(), u = Math.max((xd[1] - xd[0]) / pw, (yd[1] - yd[0]) / ph);
+      const mx = (xd[0] + xd[1]) / 2, my = (yd[0] + yd[1]) / 2;
+      xd = [mx - (u * pw) / 2, mx + (u * pw) / 2]; yd = [my - (u * ph) / 2, my + (u * ph) / 2];
+    }
+    const [x0, y0, y1, lg] = [xd[0], yd[0], yd[1], !!c.ylog];
+    const x1 = xd[1] > x0 ? xd[1] : x0 + 1; // a zero-width range (one of the inputs at its limit) still gets an axis
     const fy = lg ? (v: number) => Math.log10(Math.max(v, 1e-300)) : (v: number) => v;
     const Y0 = fy(y0), Y1 = fy(y1) > Y0 ? fy(y1) : Y0 + 1;
     const fs = fontScale(), tk = 12 * fs;

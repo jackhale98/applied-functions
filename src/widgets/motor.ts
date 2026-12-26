@@ -5,7 +5,7 @@
 import { motor as Mo, osc } from '../numerics';
 import type { MountFn } from '../app/params';
 import { animate, stageScene } from './scenes';
-import { Chart, bindCtl, clampTo, css, ctlHtml, type CtlSpec, legend, minus, onTheme, readColours, sig, sizeCanvas, finder } from './chart';
+import { Chart, bindCtl, clampTo, css, ctlHtml, type CtlSpec, legend, minus, niceTicks, onTheme, readColours, sig, sizeCanvas, finder } from './chart';
 import { observeResize } from '../app/resize';
 
 const tick = (tmax: number) => (tmax < 1 ? { d: 1e-3, u: 'ms' } : { d: 1, u: 's' });
@@ -137,9 +137,9 @@ export const mountMotor: MountFn = (el, _p, ctx) => {
     // torque-speed
     const Ts = Mo.stallTorque(m, S.V) * 1e3, path: [number, number][] = [];
     for (let k = 0; k < r.t.length; k++) path.push([r.speed[k] * RPM, m.K * r.current[k] * 1e3]);
-    const tMax = Math.max(Ts, ...path.map(([, y]) => y)) * 1.05;
-    const back = Math.min(0, ...r.speed) * RPM * 1.08;
-    ts.set({ xd: [back, noLoad * RPM * 1.08], yd: [0, tMax], xl: 'speed (rpm)', yl: 'motor torque (mN·m)', series: [{ pts: [[back, Ts - (m.K * m.K * back * 1e3) / (m.R * RPM)], [(S.V / m.K) * RPM, 0]], cls: 'sk dash thin' }, { pts: path, cls: 's1' }], dots: [] });
+    const tMax = Math.max(Ts, ...path.map(([, y]) => y)) * 1.05, tMin = Math.min(0, ...path.map(([, y]) => y)) * 1.05; // an underdamped motor overshoots its no-load speed and brakes
+    const back = Math.min(0, ...r.speed) * RPM * 1.08, fast = Math.max(noLoad, ...r.speed) * RPM * 1.08;
+    ts.set({ xd: [back, fast], yd: [tMin, tMax], xl: 'speed (rpm)', yl: 'motor torque (mN·m)', series: [{ pts: [[back, Ts - (m.K * m.K * back * 1e3) / (m.R * RPM)], [(S.V / m.K) * RPM, 0]], cls: 'sk dash thin' }, { pts: path, cls: 's1' }], dots: [] });
     draw();
   }
   function draw() {
@@ -180,13 +180,16 @@ export const mountStepDesign: MountFn = (el, _p, ctx) => {
   bindCtl(el, { key: 'ts', label: '', unit: 's', min: 0.2, max: 20 }, 'sd', () => S.ts, (v) => { S.ts = v; save(); draw(); });
   const save = () => P.set({ os: S.os, ts: S.ts, sg: +S.sg.toPrecision(4), wd: +S.wd.toPrecision(4) });
   const svg = q<SVGSVGElement>('.splane');
-  let view = { x0: -6, x1: 1, y0: -5, y1: 5, W: 300, H: 260 };
+  let drag = false, view = { x0: -6, x1: 1, y0: -5, y1: 5, W: 0, H: 260 };
   const X = (x: number) => ((x - view.x0) / (view.x1 - view.x0)) * view.W, Y = (y: number) => view.H - ((y - view.y0) / (view.y1 - view.y0)) * view.H;
   function drawPlane() {
     const W = svg.clientWidth; if (W < 120) return;
-    const H = Math.round(Math.min(320, W * 0.85));
-    const span = Math.max(10 / S.ts, Math.abs(S.sg) * 1.6, 2);
-    view = { x0: -span, x1: span * 0.18, y0: -span * 0.85, y1: span * 0.85, W, H };
+    const H = Math.round(Math.min(360, W));
+    const zm = osc.zetaForOvershoot(S.os / 100), corner = (4 / S.ts) * (Math.sqrt(1 - zm * zm) / zm);
+    if (!drag || view.W !== W) { // one scale on both axes, so the ζ line stands at its true angle; held still during a drag
+      const span = Math.max(8 / S.ts, Math.abs(S.sg) * 1.5, 1), u = Math.max((span * 1.18) / W, (2.4 * Math.max(corner, S.wd, 1)) / H), x1 = Math.max(0.15 * u * W, 34 * u);
+      view = { x0: x1 - u * W, x1, y0: (-u * H) / 2, y1: (u * H) / 2, W, H };
+    }
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = `${H}px`;
     const zmin = osc.zetaForOvershoot(S.os / 100), sgMax = -4 / S.ts, slope = Math.sqrt(1 - zmin * zmin) / zmin; // |ω| ≤ |σ|·tan(acos ζ)
     const far = view.x0;
@@ -197,14 +200,16 @@ export const mountStepDesign: MountFn = (el, _p, ctx) => {
     s += `<line class="sr dash thin" x1="${X(sgMax)}" x2="${X(sgMax)}" y1="0" y2="${H}"/><text class="axt" x="${X(sgMax) + 4}" y="14">σ = −4/T<tspan dy="3" font-size="9">s</tspan></text>`;
     s += `<line class="sr dash thin" x1="${X(0)}" y1="${Y(0)}" x2="${X(far)}" y2="${Y(-far * slope)}"/><line class="sr dash thin" x1="${X(0)}" y1="${Y(0)}" x2="${X(far)}" y2="${Y(far * slope)}"/>`;
     s += `<text class="axt" x="${Math.max(4, Math.min(W - 60, X(far) + 4))}" y="${Math.max(30, Math.min(H - 8, Y(-far * slope) + 14))}">ζ = ${zmin.toFixed(2)}</text><text class="axl" x="${W - 6}" y="${Y(0) - 6}" text-anchor="end">Re s</text><text class="axl" x="${X(0) - 6}" y="14" text-anchor="end">Im s</text>`;
+    const tk = niceTicks(view.y0, view.y1, 6), stp = tk.length > 1 ? tk[1] - tk[0] : 1;
+    for (const v of tk) if (Math.abs(v) > 1e-9 && Y(v) > 24 && Y(v) < H - 6) s += `<line class="ax" x1="${X(0) - 3}" x2="${X(0) + 3}" y1="${Y(v)}" y2="${Y(v)}"/><text class="axt" x="${X(0) + 6}" y="${Y(v) + 4}">${minus(v)}</text>`;
+    for (let v = -stp; v > view.x0; v -= stp) if (X(v) > 14) s += `<line class="ax" x1="${X(v)}" x2="${X(v)}" y1="${Y(0) - 3}" y2="${Y(0) + 3}"/><text class="axt" x="${X(v)}" y="${Y(0) + 17}" text-anchor="middle">${minus(+v.toPrecision(6))}</text>`;
     for (const sg of [1, -1]) s += `<circle class="dotr" cx="${X(S.sg)}" cy="${Y(sg * S.wd)}" r="${sg > 0 ? 9 : 6}" ${sg > 0 ? 'style="cursor:grab"' : ''}/>`;
     svg.innerHTML = s;
   }
-  let drag = false;
   const toData = (e: PointerEvent) => { const b = svg.getBoundingClientRect(); const px = e.clientX - b.left, py = e.clientY - b.top; return { x: view.x0 + (px / view.W) * (view.x1 - view.x0), y: view.y0 + ((view.H - py) / view.H) * (view.y1 - view.y0) }; };
   svg.addEventListener('pointerdown', (e) => { drag = true; try { svg.setPointerCapture(e.pointerId); } catch { /* */ } move(e); });
   svg.addEventListener('pointermove', (e) => { if (drag) move(e); });
-  svg.addEventListener('pointerup', () => { drag = false; save(); });
+  svg.addEventListener('pointerup', () => { drag = false; save(); drawPlane(); });
   function move(e: PointerEvent) { const d = toData(e); S.sg = Math.min(-0.02, d.x); S.wd = Math.max(0, Math.abs(d.y)); draw(); }
   const roS = observeResize(svg, drawPlane);
   function draw() {

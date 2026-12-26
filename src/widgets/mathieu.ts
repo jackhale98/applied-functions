@@ -201,12 +201,13 @@ export const mountParametric: MountFn = (el, _p, ctx) => {
       q('.cap').innerHTML = `<b>The pendulum</b> · ${S.inv ? 'balanced upside down' : 'hanging'}, started 3° off ${S.inv ? 'vertical' : 'centre'}; real time`;
       q('.tcap').innerHTML = `<b>Angle from ${S.inv ? 'upright' : 'straight down'}</b>`;
       const ang = Array.from(sim.t, (t, i) => [t, ((S.inv ? sim.th[i] - Math.PI : sim.th[i]) * 180) / Math.PI] as P2);
-      const lim = Math.min(200, Math.max(10, ...ang.map(([, v]) => Math.abs(v)))) * 1.1;
+      const widest = Math.max(...ang.map(([, v]) => Math.abs(v))), lim = Math.min(200, Math.max(10, widest)) * 1.1;
       ct.set({ xd: [0, sim.T], yd: [-lim, lim], xl: 'time (s)', yl: 'degrees', series: [{ pts: ang, cls: 's1' }] });
       q('.tlg').innerHTML = '';
       const rateS = (d.rate * p.w) / 2; // per second
       const verdict = d.stable
         ? (S.inv ? `<b>stays up</b>, swaying at ${sig((d.nu * p.w) / 2 / (2 * Math.PI), 3)} Hz` : S.z > 0 ? '<b>stable</b>: a disturbance dies away' : '<b>stable</b>: a disturbance stays bounded (with no damping it never dies away)')
+        : S.inv && widest < 90 ? `<b>leaves the upright</b> (×10 every ${sig(Math.log(10) / rateS, 3)} s at first), then rocks from side to side by up to ${sig(widest, 2)}° without falling over`
         : `<b>${S.inv ? 'falls' : 'swings up'}</b>: grows ×10 every ${sig(Math.log(10) / rateS, 3)} s`;
       const k = S.inv ? M.kapitzaMinAmplitude(S.L, S.f) : null;
       q('.key4').innerHTML = roHtml([

@@ -36,7 +36,7 @@ The nodes bunch towards the ends of the interval, and the weights there are smal
 
 ## The race {#race}
 
-<p class="takeaway">How fast the error falls depends on how smooth the integrand is, not on the rule alone. For analytic integrands Gauss wins by many orders of magnitude once there are enough points to resolve them; across a kink or an infinite slope every rule is slow, unless a grid point happens to sit on the kink.</p>
+<p class="takeaway">How fast the error falls depends on how smooth the integrand is, not on the rule alone. For an analytic integrand that does not vanish at the ends, Gauss wins by many orders of magnitude once there are enough points to resolve it. The exception is an integrand that dies out before both ends, like the narrow peak exp(−100x²), or one integrated over whole periods: there the plain trapezium rule converges just as spectacularly, and beats Gauss from 5 points up. Across a kink or an infinite slope every rule is slow, unless the kink falls on the edge between two panels.</p>
 
 - **Smooth** ($e^x\cos 4x$), 11 function evaluations: Gauss is within $2 \times 10^{-14}$ (relative), Simpson's rule about $6 \times 10^{-4}$ out and the trapezium rule about $4 \times 10^{-2}$. Gauss's error falls faster than any power of $n$.
 - **Runge's function** $1/(1 + 25x^2)$ is smooth on the real line but has poles at $\pm i/5$. Gauss still converges geometrically, but more slowly, about as $\rho^{-2n}$ with $\rho = \tfrac15 + \sqrt{1 + \tfrac1{25}} = 1.22$: a relative error of $4.4 \times 10^{-9}$ at $n = 50$.

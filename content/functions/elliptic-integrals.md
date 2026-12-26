@@ -39,6 +39,8 @@ K(k) = \frac{\pi}{2\,M(1, k')}, \qquad k' = \sqrt{1 - k^2}
 E(k) = K(k)\Big(a_0^2 - \sum_{n=0}^{\infty} 2^{n-1} c_n^2\Big)
 :::
 
+Here $a_0 = 1$, $c_0 = k$, and $c_n = (a_{n-1} - g_{n-1})/2$ is half the gap between the two means at the step before.
+
 <details class="maths"><summary>Implementation notes</summary>
 
 The means follow [DLMF 19.8.1](dlmf:19.8.1): $a_{n+1} = (a_n + g_n)/2$, $g_{n+1} = \sqrt{a_n g_n}$. The correction $c_n$ is updated as $(a_{n-1} - g_{n-1})/2$ rather than $\sqrt{a_n^2 - g_n^2}$, which would lose digits to cancellation. Near $k = 1$ the complementary modulus is formed as $\sqrt{(1-k)(1+k)}$ for the same reason. Five or six steps reach full double precision for $k \le 0.99$.

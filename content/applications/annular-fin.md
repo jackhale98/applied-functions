@@ -45,7 +45,7 @@ The insulated rim, $\theta'(r_2) = 0$, uses $I_0' = I_1$ and $K_0' = -K_1$ ([DLM
 
 <p class="takeaway">The outer part of a disc fin has the most area but is the coolest, so an annular fin is always less efficient than a straight fin of the same length, and the gap widens as the fin gets bigger relative to the tube.</p>
 
-An aluminium fin 1 mm thick on a 25 mm tube, with $h = 50$ W/(m² K):
+An aluminium-alloy fin ($k = 170$ W/(m K)) 1 mm thick on a 25 mm tube, with $h = 50$ W/(m² K) and no heat lost from the rim:
 
 | Outside diameter | Efficiency | Straight fin, same length | Heat per kelvin |
 |---|---|---|---|

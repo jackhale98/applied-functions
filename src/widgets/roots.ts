@@ -54,7 +54,7 @@ export const mountRootRace: MountFn = (el, _p, ctx) => {
     const e = EQS[key], prob = { f: e.f, df: e.df, a: e.a, b: e.b, x0 };
     const res = Rt.METHODS.map((m) => Rt.solve(m, prob, 1e-14, 80)); // the tolerance the page's step counts quote
     // reference root: the scaled form's root for the raw 14th mode, else the safeguarded result from the bracket
-    const root = key === 'raw14' ? Rt.solve('safeguarded', { ...prob, f: (x) => Bm.freqEq(x) }).x : Rt.solve('safeguarded', { ...prob, x0: 0.5 * (e.a + e.b) }).x;
+    const root = key === 'raw14' ? Rt.solve('safeguarded', { ...prob, f: EQS.scaled14.f, df: EQS.scaled14.df }).x : Rt.solve('safeguarded', { ...prob, x0: 0.5 * (e.a + e.b) }).x;
     const maxK = Math.min(60, Math.max(...res.map((r) => r.steps.length)));
     cv.set({ xd: [0, maxK], yd: [1e-16, 1e2], xl: 'step k',
       series: res.map((r) => ({ pts: r.steps.slice(0, maxK + 1).map((s, k) => [k, Math.max(1e-16, Math.min(1e2, Math.abs(s.x - root)))] as [number, number]), cls: CLS[r.method] })) });

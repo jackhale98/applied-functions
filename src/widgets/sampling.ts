@@ -83,7 +83,7 @@ export const mountAliasing: MountFn = (el, _p, ctx) => {
     const samples = Array.from({ length: 15 }, (_, k) => k / S.fs);
     const show = S.f / S.fs < 40; // beyond that the real signal is a grey blur
     // the slow wave the samples describe: each component moved to its signed alias (for a square wave, the folded harmonics summed)
-    const hs = S.wave === 'square' ? SA.squareHarmonics(S.f, 199).map((h) => ({ a: SA.aliasSigned(h.f, S.fs), amp: h.amp })) : [{ a, amp: 1 }];
+    const hs = S.wave === 'square' ? SA.squareAlias(S.f, S.fs) : [{ a, amp: 1 }];
     const aliasWave = (t: number) => hs.reduce((s, h) => s + h.amp * Math.sin(2 * Math.PI * h.a * t), 0);
     ct.set({ xd: [0, T * 1000], yd: S.wave === 'square' ? [-1.7, 1.7] : [-1.3, 1.3], xl: 'time (ms)', series: [...(show ? [{ pts: ts.map((t) => [t * 1000, sig1(t, S.f)] as [number, number]), cls: 'sm' }] : []), { pts: ts.map((t) => [t * 1000, aliasWave(t)] as [number, number]), cls: 'sr dash' }], dots: samples.map((t) => ({ x: t * 1000, y: sig1(t, S.f), cls: 'dot1', r: 4.5 })) });
     // spectrum: stems before (grey) and after folding (red)
@@ -93,7 +93,7 @@ export const mountAliasing: MountFn = (el, _p, ctx) => {
     cf.set({ xd: [0, fMax], yd: [0, S.wave === 'square' ? 1.4 : 1.15], xl: 'frequency (Hz)', yl: 'amplitude', series: stems, vlines: [{ x: S.fs / 2, cls: 'cross', label: 'fₛ/2' }, ...(S.fs < fMax ? [{ x: S.fs, cls: 'cross', label: 'fₛ' }] : [])] });
     const edge = Math.abs(af - S.fs / 2) < 1e-9 * S.fs;
     const rps = S.f / S.sp, app = a / S.sp;
-    q('.wtxt').innerHTML = `Turning at <b>${sig(rps, 3)} rev/s</b>, filmed at ${sig(S.fs, 3)} frames/s.<br>On film it ${Math.abs(app) < 1e-9 ? '<b>stands still</b>' : `turns <b>${app < 0 ? 'backwards' : 'forwards'}</b> at <b>${sig(Math.abs(app), 3)} rev/s</b>`}.`;
+    q('.wtxt').innerHTML = `Turning at <b>${sig(rps, 3)} rev/s</b>, filmed at ${sig(S.fs, 3)} frames/s.<br>On film it ${Math.abs(app) < 1e-9 ? '<b>stands still</b>' : `${Math.abs(Math.abs(app) - S.fs / (2 * S.sp)) < 1e-9 * S.fs ? '<b>flickers between two positions</b>: it could be turning either way' : `turns <b>${app < 0 ? 'backwards' : 'forwards'}</b> at <b>${sig(Math.abs(app), 3)} rev/s</b>`}`}.`;
     q('.key4').innerHTML = roHtml([
       ['The samples show', edge ? `nothing: every sample is 0<small> (${hz(S.f)} folds to exactly fₛ/2, where this sine crosses zero at every sample)</small>` : `${hz(af)}<small>${Math.abs(af - S.f) < 1e-9 * S.f ? ' (correct: below fₛ/2)' : ` instead of ${hz(S.f)}`}</small>`, true],
       ['Nyquist zone', `${z.zone}${z.zone > 1 ? (z.inverted ? ' (folded: spectrum reversed)' : ' (shifted down)') : ' (baseband)'}`, true],

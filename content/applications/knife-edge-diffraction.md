@@ -71,7 +71,7 @@ For a plane wave and a screen at distance $z$, a point $x$ from the geometric sh
 - **The geometric shadow line:** a quarter of the open-beam intensity.
 - **The brightest fringe:** $1.217\sqrt{\lambda z/2}$ into the light, at 1.370 times the open-beam intensity. For red He–Ne light (633 nm) on a screen 1 m away that is 0.68 mm from the edge.
 - **Further out:** the fringes crowd together and fade towards the open-beam intensity.
-- **The Cornu spiral:** the field amplitude is the distance from the point (C(ν), S(ν)) on the spiral to its end at ½ + ½i, divided by √2, and the intensity is its square. Reading distances off the spiral is how the pattern was first worked out by hand.
+- **The Cornu spiral:** the field amplitude is the distance from the point (C(ν), S(ν)) on the spiral to its end at ½ + ½i, divided by √2, and the intensity is its square. Before computers, reading distances off the spiral was the quick way to work out such patterns by hand: Alfred Cornu introduced it in 1874, more than fifty years after Fresnel had calculated the pattern itself.
 
 ## Assumptions {#assumptions}
 

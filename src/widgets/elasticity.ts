@@ -43,7 +43,7 @@ export const mountKirsch: MountFn = (el, _p, ctx) => {
       <figure class="fig"><figcaption><span><b>The plate</b> · <span class="what"></span>, red tension, blue compression; arrows show the remote load</span></figcaption><canvas class="kmap" style="width:100%;max-width:520px;aspect-ratio:1;display:block" aria-label="Stress around a hole in a plate"></canvas></figure>
       <dl class="readouts key4" style="margin-top:14px"></dl>
       <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Round the edge of the hole</b> · hoop stress against angle from σₓ</span>${legend([['s1', 'σ<sub>θθ</sub> at r = a'], ['sm dash', 'remote σₓ and σᵧ']])}</figcaption><div style="position:relative"><svg class="chart kedge" role="img" aria-label="Hoop stress at the edge of the hole against angle"></svg><div class="tip"></div></div></figure>
-      <figure class="fig" style="margin-top:18px"><figcaption><span><b>Along the ligament</b> · stress across the section through the hole (perpendicular to σₓ)</span>${legend([['s1', 'σₓ along y'], ['sm dash', 'remote σₓ']])}</figcaption><div style="position:relative"><svg class="chart klig" role="img" aria-label="Stress along the ligament beside the hole"></svg><div class="tip"></div></div></figure>
+      <figure class="fig" style="margin-top:18px"><figcaption><span><b>Along the ligament</b> · <span class="ligw"></span></span><span class="liglg"></span></figcaption><div style="position:relative"><svg class="chart klig" role="img" aria-label="Stress along the ligament beside the hole"></svg><div class="tip"></div></div></figure>
     </div>
     <div class="ctl"><div class="quick" role="group" aria-label="Examples">${Object.entries(KP).map(([k, p]) => `<button type="button" data-p="${k}">${p.label}</button>`).join('')}</div>
       ${Object.values(KS).map((s) => ctlHtml(s, 'kh')).join('')}
@@ -98,9 +98,12 @@ export const mountKirsch: MountFn = (el, _p, ctx) => {
     const pk = EL.edgePeak(S.sx, S.sy), lim = Math.max(Math.abs(pk.max), Math.abs(pk.min), Math.abs(S.sx), Math.abs(S.sy), 1) * 1.15;
     ce.set({ xd: [0, 360], yd: [-lim, lim], xl: 'angle θ from σₓ (°)', yl: 'MPa', series: [{ pts: [[0, S.sx], [360, S.sx]], cls: 'sm dash' }, { pts: [[0, S.sy], [360, S.sy]], cls: 'sm dash' }, { pts: edge, cls: 's1' }] });
     const rs = Array.from({ length: 200 }, (_, i) => 1 + (4 * i) / 199);
-    const lig = rs.map((r) => [r, EL.toCartesian(EL.kirsch(S.sx, S.sy, 1, r, Math.PI / 2), Math.PI / 2).xx] as [number, number]);
-    const ly = Math.max(...lig.map((p) => Math.abs(p[1])), Math.abs(S.sx), 1) * 1.15;
-    cl.set({ xd: [1, 5], yd: [Math.min(0, ...lig.map((p) => p[1])) * 1.15, ly], xl: 'distance from the centre ÷ hole radius', yl: 'σₓ (MPa)', series: [{ pts: [[1, S.sx], [5, S.sx]], cls: 'sm dash' }, { pts: lig, cls: 's1' }] });
+    // the net section through the larger of the two edge peaks: across σₓ (along y) or across σᵧ (along x)
+    const alongX = Math.abs(3 * S.sy - S.sx) > Math.abs(3 * S.sx - S.sy) + 1e-9, sR = alongX ? S.sy : S.sx, th = alongX ? 0 : Math.PI / 2, nm = alongX ? 'σᵧ' : 'σₓ';
+    q('.ligw').innerHTML = `stress across the section through the hole (perpendicular to ${nm})`; q('.liglg').innerHTML = legend([['s1', `${nm} along ${alongX ? 'x' : 'y'}`], ['sm dash', `remote ${nm}`]]);
+    const lig = rs.map((r) => { const c = EL.toCartesian(EL.kirsch(S.sx, S.sy, 1, r, th), th); return [r, alongX ? c.yy : c.xx] as [number, number]; });
+    const ly = Math.max(...lig.map((p) => Math.abs(p[1])), Math.abs(sR), 1) * 1.15;
+    cl.set({ xd: [1, 5], yd: [Math.min(0, ...lig.map((p) => p[1])) * 1.15, ly], xl: 'distance from the centre ÷ hole radius', yl: `${nm} (MPa)`, series: [{ pts: [[1, sR], [5, sR]], cls: 'sm dash' }, { pts: lig, cls: 's1' }] });
     const ref = Math.max(Math.abs(S.sx), Math.abs(S.sy));
     // the peak is the extreme of larger size, tension or compression; the other extreme lies a quarter turn away
     const comp = Math.abs(pk.min) > Math.abs(pk.max), big = comp ? pk.min : pk.max, small = comp ? pk.max : pk.min, thBig = comp ? Math.PI / 2 - pk.thMax : pk.thMax, uniform = Math.abs(pk.max - pk.min) < 1e-9 * Math.max(1, ref);
@@ -109,7 +112,7 @@ export const mountKirsch: MountFn = (el, _p, ctx) => {
       ['Peak stress at the hole edge', `${sig(big, 4)}<small> MPa ${uniform ? 'all the way round' : `at ${sig(thBig / DEG, 3)}° from σₓ`}</small>`, true],
       ['K<sub>t</sub> (peak ÷ largest remote stress)', ref > 0 ? `${sig(Math.max(Math.abs(pk.max), Math.abs(pk.min)) / ref, 4)}` : '—', true],
       ['Other extreme on the edge', uniform ? 'none: the stress is uniform' : `${sig(small, 4)} MPa at ${sig(90 - thBig / DEG, 3)}°`],
-      ['K<sub>t</sub> with finite width, d/W = ' + sig(S.dw, 2), S.dw > 0 ? `${sig(hw.gross, 4)}<small>on the gross stress, ${sig(hw.net, 4)} on the net section</small>` : 'infinite plate'],
+      ['K<sub>t</sub> with finite width, d/W = ' + sig(S.dw, 2), S.dw === 0 ? 'infinite plate' : S.sy === 0 ? `${sig(hw.gross, 4)}<small>on the gross stress, ${sig(hw.net, 4)} on the net section</small>` : '— <small>(the fit is only for tension along x alone)</small>'],
     ]);
     drawMap();
   }

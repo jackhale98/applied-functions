@@ -51,7 +51,7 @@ This one formula covers a hand on a cold surface, carburising steel and a dopant
 \operatorname{erfc} x \sim \frac{e^{-x^2}}{\sqrt{\pi}}\sum_{m=0}^{\infty}(-1)^m\frac{(\tfrac12)_m}{x^{2m+1}}
 :::
 
-For real $x$ the error of a truncated sum is smaller than the first term left out and has the same sign. The series diverges, so it is useful only for large $x$.
+For positive $x$ the error of a truncated sum is smaller than the first term left out and has the same sign. The series diverges, so it is useful only for large $x$.
 
 ## Repeated integrals {#ierfc}
 

@@ -130,6 +130,7 @@ export function riseTime(s: Sys): number {
   const cross = (level: number) => {
     const slow = Math.min(...poles(s).map((p) => Math.abs(p.re)).filter((x) => x > 0), s.wn);
     let hi = 1 / slow;
+    if (s.zeta < 1) hi = Math.min(hi, Math.PI / (s.wn * Math.sqrt(1 - s.zeta * s.zeta))); // the first peak, above 1: the response climbs steadily up to it
     while (step(s, hi) < level) hi *= 1.5;
     let lo = 0;
     for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (step(s, m) < level) lo = m; else hi = m; }

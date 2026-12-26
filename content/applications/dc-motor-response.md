@@ -51,4 +51,5 @@ With constant $V$ and load $T$: $\omega = (KV - RT)/(Rb + K^2)$ and $i = (bV + K
 <li><b>Viscous friction only</b>no Coulomb friction or cogging</li>
 <li><b>Ideal supply</b>voltage held regardless of current</li>
 <li><b>Illustrative values</b>replace with your datasheet</li>
+<li><b>One constant, two jobs</b>in SI units the torque constant (N·m/A) and the back-EMF constant (V·s/rad) are the same number K. If the datasheet gives a speed constant K<sub>v</sub> in rpm/V, use K = 60/(2π K<sub>v</sub>): 100 rpm/V is 0.0955 N·m/A</li>
 </ul>

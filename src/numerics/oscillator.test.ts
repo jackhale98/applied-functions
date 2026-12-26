@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forced, free, freq, fromMechanical, fromRLC, impulse, metrics, poles, settling, simulate, step, type Sys } from './oscillator';
+import { forced, free, freq, fromMechanical, fromRLC, impulse, metrics, poles, riseTime, settling, simulate, step, type Sys } from './oscillator';
 
 const ZETAS = [0, 0.05, 0.3, 0.7071, 1, 2.5];
 const sys = (zeta: number, wn = 3): Sys => ({ wn, zeta });
@@ -134,5 +134,16 @@ describe('driven from rest, exactly', () => {
   it('settling time at very light damping: within a cycle of ln(1/tol)/ζωn, and quick to find', () => {
     const s = sys(0.0005), t = settling(s, 0.02), env = Math.log(1 / 0.02) / (0.0005 * 3);
     expect(Math.abs(t - env)).toBeLessThan(2 * Math.PI / 3);
+  });
+});
+
+describe('rise time of lightly damped systems', () => {
+  it('uses the first crossing of 90 %, not a later one, for ζ from 0.001 to 0.99', () => {
+    for (const zeta of [0.001, 0.008, 0.08, 0.13, 0.14, 0.145, 0.3, 0.7, 0.99]) {
+      const s = { wn: 2.5, zeta }, n = 200000, T = Math.PI / (s.wn * Math.sqrt(1 - zeta * zeta));
+      let t10 = 0, t90 = 0;
+      for (let i = 1; i <= n && !t90; i++) { const t = (T * i) / n, y = step(s, t); if (!t10 && y >= 0.1) t10 = t; if (y >= 0.9) t90 = t; }
+      expect(riseTime(s)).toBeCloseTo(t90 - t10, 3);
+    }
   });
 });

@@ -23,7 +23,7 @@ verification: Rise time against a direct scan, first-order rise time τ ln 9, an
 
 <p class="takeaway">Each requirement fences off part of the complex plane. Less overshoot means a narrower wedge around the negative real axis; faster settling means the poles must sit further left. Pole pairs in the shaded area meet both approximately: the settling boundary uses the 4/|σ| rule of thumb.</p>
 
-$$\%\mathrm{OS} \le p \iff \zeta \ge \frac{-\ln p}{\sqrt{\pi^2 + \ln^2 p}}, \qquad T_s \approx \frac{4}{\zeta\omega_n} = \frac{4}{|\sigma|}$$
+$$\mathrm{overshoot} \le p \iff \zeta \ge \frac{-\ln p}{\sqrt{\pi^2 + \ln^2 p}}, \qquad T_s \approx \frac{4}{\zeta\omega_n} = \frac{4}{|\sigma|}$$
 
 ## The approximation, checked {#exact}
 

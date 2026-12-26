@@ -44,7 +44,7 @@ export const mountHertz: MountFn = (el, _p, ctx) => {
   el.innerHTML = `<div class="inst"><div class="figs">
       <figure class="fig"><figcaption><span><b>The contact, to scale</b> · sections through the two bodies and the footprint seen from above, shaded by pressure</span></figcaption><div class="scene"></div></figure>
       <dl class="readouts key4" style="margin-top:14px"></dl><details class="more"><summary>More outputs</summary><dl class="readouts rest"></dl></details>
-      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Stresses below the centre</b> of the contact</span>${legend([['s1', 'largest shear (Tresca)'], ['sr', 'von Mises'], ['sm', 'σx, σy, σz (compressive)']])}</figcaption><div style="position:relative"><svg class="chart hzs" role="img" aria-label="Stress against depth below the centre of the contact"></svg><div class="tip"></div></div></figure>
+      <figure class="fig" data-dock="primary" style="margin-top:18px"><figcaption><span><b>Stresses below the centre</b> of the contact</span>${legend([['s1', 'largest shear (Tresca)'], ['sr', 'von Mises'], ['sm', 'σ<sub>z</sub> (compressive)'], ['s2', 'σ<sub>x</sub>'], ['sm dash', 'σ<sub>y</sub>']])}</figcaption><div style="position:relative"><svg class="chart hzs" role="img" aria-label="Stress against depth below the centre of the contact"></svg><div class="tip"></div></div></figure>
     </div>
     <div class="ctl"><div class="quick" role="group" aria-label="Examples">${Object.entries(PRESETS).map(([k, p]) => `<button type="button" data-p="${k}">${p.label}</button>`).join('')}</div>
       <div class="c"><label for="hz-kind"><span>Contact</span></label><select id="hz-kind"><option value="point">Point contact (ball, wheel)</option><option value="line">Line contact (gear teeth, rollers)</option></select></div>
@@ -93,19 +93,19 @@ export const mountHertz: MountFn = (el, _p, ctx) => {
     const Ax = 0.5 * (kx(b1.Rx) + kx(b2.Rx)), Ay = 0.5 * (kx(b1.Ry) + kx(b2.Ry));
     if (!(Ax > 0 && Ay > 0)) return invalid(Ax <= 0 && Ay <= 0 ? 'The surfaces do not close on each other in either direction: no single point of contact.' : `The surfaces do not close on each other ${Ax <= 0 ? 'along' : 'across'} the rolling direction (a concave radius is smaller than the convex one inside it, or both are flat). Use line contact for parallel cylinders.`);
     const c = HZ.pointContact(b1, b2, S.P);
-    const nu = Math.max(M1.nu, M2.nu), circ = Math.abs(c.kp - 1) < 1e-9;
+    const circ = Math.abs(c.kp - 1) < 1e-9;
     // the long axis a lies along the direction with the smaller curvature sum
     const longX = Ax <= Ay, ax = longX ? c.a : c.b, ay = longX ? c.b : c.a;
-    const st = (z: number) => (circ ? HZ.axisStressCircle(c.a, c.p0, nu, z) : HZ.axisStressEllipse(c.a, c.b, c.p0, nu, z, 64));
-    const mx = HZ.maxBelow(st, c.b);
+    const { st, mx, where } = worse(M1, M2, (nu) => (z) => (circ ? HZ.axisStressCircle(c.a, c.p0, nu, z) : HZ.axisStressEllipse(c.a, c.b, c.p0, nu, z, 64)), c.b);
+    const small = Math.min(...[b1.Rx, b1.Ry, b2.Rx, b2.Ry].map(Math.abs)), big = c.a > 0.5 * small; // Hertz needs a contact small beside every radius; rolling bearings run up to nearly half the ball radius along the groove
     stressChart(st, c.b * 3, c.p0, mx);
     q('.scene').innerHTML = scene(b1, b2, ax, ay, c.delta, false);
     // the ISO 76 figure applies to a steel ball in a steel raceway groove (other than self-aligning bearings)
     const both = S.m1 === 'steel' && S.m2 === 'steel' && S.s1x === 'convex' && S.s1y === 'convex' && Math.abs(S.r1x - S.r1y) < 1e-9 * S.r1x && (S.s2x === 'concave' || S.s2y === 'concave');
     q('.key4').innerHTML = roHtml([
       ['Peak contact pressure p₀', `${sig(c.p0 / 1e6, 4)}<small> MPa</small>`, true],
-      ['Contact ellipse', `${sig(2 * c.a * 1e3, 3)} × ${sig(2 * c.b * 1e3, 3)}<small> mm${circ ? '' : `, long axis ${longX ? 'along' : 'across'} the rolling direction`}</small>`, true],
-      ['Largest shear stress', `${sig(mx.tau / 1e6, 3)}<small> MPa at ${sig(mx.zTau * 1e3, 3)} mm deep</small>`],
+      ['Contact ellipse', `${sig(2 * c.a * 1e3, 3)} × ${sig(2 * c.b * 1e3, 3)}<small> mm${circ ? '' : `, long axis ${longX ? 'along' : 'across'} the rolling direction`}</small>${big ? `<small style="color:var(--red)"> Too large for Hertz's theory: it needs a contact much smaller than the radii (here ${sig(small * 1e3, 3)} mm)</small>` : ''}`, true],
+      ['Largest shear stress', `${sig(mx.tau / 1e6, 3)}<small> MPa at ${sig(mx.zTau * 1e3, 3)} mm deep${where}</small>`],
       [both ? 'Against ISO 76 static rating stress for ball bearings (4200 MPa)' : 'Area of contact', both ? `${sig((100 * c.p0) / 4.2e9, 3)} %` : `${sig(c.area * 1e6, 3)} mm²`],
     ]);
     q('.rest').innerHTML = roHtml([
@@ -118,18 +118,24 @@ export const mountHertz: MountFn = (el, _p, ctx) => {
       ['Area of contact', `${sig(c.area * 1e6, 3)} mm²`],
     ]);
   }
+  /** The two bodies feel the same pressure, but the stresses below it depend on Poisson's ratio: show the body with the larger shear. */
+  function worse(M1: { nu: number }, M2: { nu: number }, stOf: (nu: number) => (z: number) => HZ.AxisStress, b: number) {
+    const [A, B] = [M1, M2].map((m) => { const st = stOf(m.nu); return { st, mx: HZ.maxBelow(st, b) }; });
+    if (M1.nu === M2.nu) return { ...A, where: '' };
+    return A.mx.tau >= B.mx.tau ? { ...A, where: ', in body 1' } : { ...B, where: ', in body 2' };
+  }
   function updateLine(M1: { E: number; nu: number }, M2: { E: number; nu: number }) {
     const R1 = S.r1x * 1e-3, R2 = radius(S.s2x, S.r2x);
     const k = 1 / R1 + (Number.isFinite(R2) ? 1 / R2 : 0);
     if (!(k > 0)) return invalid('The cylinders do not close on each other: a concave radius must be larger than the convex cylinder inside it.');
     const c = HZ.lineContact(R1, R2, M1.E, M1.nu, M2.E, M2.nu, S.w * 1e3);
-    const nu = Math.max(M1.nu, M2.nu), st = (z: number) => HZ.axisStressLine(c.b, c.p0, nu, z), mx = HZ.maxBelow(st, c.b);
+    const { st, mx, where } = worse(M1, M2, (nu) => (z) => HZ.axisStressLine(c.b, c.p0, nu, z), c.b), small = Math.min(R1, Math.abs(R2)), big = c.b > 0.5 * small;
     stressChart(st, c.b * 3, c.p0, mx);
     q('.scene').innerHTML = scene({ Rx: Infinity, Ry: R1 }, { Rx: Infinity, Ry: R2 }, NaN, c.b, NaN, true);
     q('.key4').innerHTML = roHtml([
       ['Peak contact pressure p₀', `${sig(c.p0 / 1e6, 4)}<small> MPa</small>`, true],
-      ['Contact band width 2b', `${sig(2 * c.b * 1e3, 3)}<small> mm</small>`, true],
-      ['Largest shear stress', `${sig(mx.tau / 1e6, 3)}<small> MPa at ${sig(mx.zTau * 1e3, 3)} mm deep</small>`],
+      ['Contact band width 2b', `${sig(2 * c.b * 1e3, 3)}<small> mm</small>${big ? `<small style="color:var(--red)"> Too large for Hertz's theory: it needs a contact much smaller than the radii (here ${sig(small * 1e3, 3)} mm)</small>` : ''}`, true],
+      ['Largest shear stress', `${sig(mx.tau / 1e6, 3)}<small> MPa at ${sig(mx.zTau * 1e3, 3)} mm deep${where}</small>`],
       ['Largest von Mises stress', `${sig(mx.vm / 1e6, 3)}<small> MPa (${sig(mx.vm / c.p0, 3)} p₀)</small>`],
     ]);
     q('.rest').innerHTML = roHtml([
@@ -148,7 +154,7 @@ export const mountHertz: MountFn = (el, _p, ctx) => {
   function stressChart(st: (z: number) => HZ.AxisStress, zMax: number, p0: number, mx: { zTau: number; tau: number; zVm: number; vm: number }) {
     const zs = Array.from({ length: 61 }, (_, i) => (zMax * i) / 60), v = zs.map(st), mm = (z: number) => z * 1e3, MPa = (s: number) => s / 1e6;
     const line = (f: (s: HZ.AxisStress) => number): [number, number][] => zs.map((z, i) => [mm(z), MPa(f(v[i]))]);
-    ch.set({ xd: [0, mm(zMax)], yd: [0, MPa(p0) * 1.05], xl: 'depth below the surface (mm)', yl: 'stress (MPa)', series: [{ pts: line((s) => -s.sx), cls: 'sm' }, { pts: line((s) => -s.sy), cls: 'sm dash' }, { pts: line((s) => -s.sz), cls: 'sm' }, { pts: line((s) => s.vm), cls: 'sr' }, { pts: line((s) => s.tau), cls: 's1' }], dots: [{ x: mm(mx.zTau), y: MPa(mx.tau), cls: 'dot1', r: 4.5 }, { x: mm(mx.zVm), y: MPa(mx.vm), cls: 'dotr', r: 4 }] });
+    ch.set({ xd: [0, mm(zMax)], yd: [0, MPa(p0) * 1.05], xl: 'depth below the surface (mm)', yl: 'stress (MPa)', series: [{ pts: line((s) => -s.sx), cls: 's2' }, { pts: line((s) => -s.sy), cls: 'sm dash' }, { pts: line((s) => -s.sz), cls: 'sm' }, { pts: line((s) => s.vm), cls: 'sr' }, { pts: line((s) => s.tau), cls: 's1' }], dots: [{ x: mm(mx.zTau), y: MPa(mx.tau), cls: 'dot1', r: 4.5 }, { x: mm(mx.zVm), y: MPa(mx.vm), cls: 'dotr', r: 4 }] });
   }
   /** Sections x–z and y–z near the contact, at true scale, and the footprint in plan. */
   function scene(b1: { Rx: number; Ry: number }, b2: { Rx: number; Ry: number }, ax: number, ay: number, delta: number, line: boolean): string {

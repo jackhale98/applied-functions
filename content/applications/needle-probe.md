@@ -16,7 +16,7 @@ relations:
   - { type: related-identity, target: semi-infinite-heating, note: "the plane-surface counterpart: a constant heat flux gives ierfc instead of E₁" }
 references:
   - { label: "D. Zhao, X. Qian, X. Gu, S. A. Jajja, R. Yang, Measurement techniques for thermal conductivity and interfacial thermal conductance of bulk and thin film materials (arXiv 1605.08469, 2016)", url: "https://arxiv.org/abs/1605.08469", kind: other }
-  - { label: "ASTM D5334: thermal conductivity of soil and rock by thermal needle probe", url: "https://standards.iteh.ai/catalog/standards/sist/f2e986eb-ebde-4b40-a9a3-9b67674df24e/astm-d5334-22ae1", kind: other }
+  - { label: "ASTM D5334: thermal conductivity of soil and rock by thermal needle probe", url: "https://standards.iteh.ai/catalog/standards/astm/f2e986eb-ebde-4b40-a9a3-9b67674df24e/astm-d5334-22ae1", kind: other }
 verification: "The temperature rise is the library's E₁ (tested against 50-digit mpmath to 3 × 10⁻¹⁵). The slope of one e-fold of time at small u, the derivative dΔT/d ln t = (q/4πk) e^{−u}, and the fitted conductivities quoted below are tested in src/numerics/lambertw.test.ts."
 ---
 

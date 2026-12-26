@@ -5,7 +5,7 @@ short: Airy functions
 glyph: airy
 type: function
 status: checked
-summary: "The solutions of w″ = x w: oscillating on one side of x = 0 and exponential on the other. They describe any wave at the edge of where it can go: the light at a rainbow, a quantum particle on a sloping potential, and a column bending under its own weight."
+summary: "The solutions of w″ = x w: oscillating on one side of x = 0 and exponential on the other. They describe any wave at the edge of where it can go, such as the light at a rainbow or a quantum particle on a sloping potential, and also a column bending under its own weight."
 keywords: [Airy function, Ai, Bi, Airy equation, turning point, caustic, rainbow, supernumerary, triangular well, linear potential, self-buckling, Greenhill, Stokes equation, zeros of Ai]
 relations:
   - { type: related-identity, target: bessel-j, note: "Ai(−x) and Bi(−x) are combinations of J_{±1/3} (DLMF 9.6.6, 9.6.8)" }

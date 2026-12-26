@@ -8,7 +8,7 @@ status: checked
 domains: [thermal]
 group: Transient conduction
 summary: A bar or shaft whose surface is suddenly held at a new temperature. The centre lags behind, and the answer is a sum of Bessel functions.
-keywords: [bar quench, shaft cooling, rod heating, wire cooling, heat treatment, induction hardening, Bessel, Fourier–Bessel]
+keywords: [bar quenching, shaft cooling, rod heating, wire cooling, heat treatment, induction hardening, Bessel, Fourier–Bessel]
 facets: { equation: [diffusion], geometry: [cylinder] }
 relations:
   - { type: uses, target: heat-equation }

@@ -17,7 +17,7 @@ relations:
   - { type: related-identity, target: bessel-j, note: "equivalently J_{−1/3}(⅔y^{3/2}) = 0, Greenhill's original form" }
 references:
   - { label: "A. G. Greenhill (1881), Determination of the greatest height consistent with stability that a vertical pole or mast can be made…, Proc. Camb. Phil. Soc. 4, 65–73", url: "https://en.wikipedia.org/wiki/Self-buckling", kind: wikipedia }
-  - { label: "T. Wierzbicki, MIT 2.080J Structural Mechanics, lecture 10 (l³ = 7.837 EI/q)", url: "https://ocw.mit.edu/courses/2-080j-structural-mechanics-fall-2013/68c42799d8ec61fe7933cc5f7f74f8c1_MIT2_080JF13_Lecture10.pdf", kind: other }
+  - { label: "T. Wierzbicki, MIT 2.080J Structural Mechanics, lecture 10 (l³ = 7.837 EI/q)", url: "https://ocw.mit.edu/courses/2-080j-structural-mechanics-fall-2013/MIT2_080JF13_Lecture10.pdf", kind: other }
   - { label: DLMF 9.2.1, url: "https://dlmf.nist.gov/9.2", kind: dlmf }
 verification: "The root y₁ = 1.9863527 of √3 Ai(−y) + Bi(−y) = 0 matches the 40-digit first zero of J_{−1/3} (mpmath), so wL³/EI = 7.837347. Critical top loads from the Airy determinant are checked independently by RK4 shooting on θ″ = −(P̂ + qξ)θ from q = 0 to Greenhill's value; the start of the curve has slope −2(¼ − 1/π²) from the Rayleigh quotient, and Timoshenko's P + 0.3wL rule is within 5 %. The worked examples are tested in src/numerics/airyApps.test.ts."
 ---

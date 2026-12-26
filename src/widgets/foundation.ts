@@ -72,7 +72,8 @@ export const mountFoundation: MountFn = (el, _p, ctx) => {
     const prob: F.FoundationProblem = { L, EI, k, left: S.left, right: S.right, points, udls: S.q > 0 ? [{ c: 0, d: L, q: S.q * 1e3 }] : [] };
     const sol = F.solveFoundation(prob); cur = sol;
     const beta = sol.beta, xs = Array.from({ length: 601 }, (_, i) => (L * i) / 600);
-    for (const p of points) xs.push(p.a); xs.sort((u, w) => u - w);
+    for (const p of points) for (let j = -40; j <= 40; j++) { const x = p.a + (0.2 * j) / beta; if (x >= 0 && x <= L) xs.push(x); } // a very long beam dips and rises within a few 1/β of a load, between the even steps
+    xs.sort((u, w) => u - w);
     q('.scene').innerHTML = beamScene({ L, left: S.left, right: S.right, points, udl: prob.udls[0] ?? null, v: sol.v, foundation: S.water ? 'water' : 'springs', label: name || undefined }).svg;
     const vs = xs.map((x) => -sol.v(x) * 1000), vr = Math.max(1e-9, ...vs.map(Math.abs)) * 1.15;
     const a1 = points.length ? points[0].a : 0, marks = [1 / beta, (3 * Math.PI) / (4 * beta)].flatMap((d) => [a1 - d, a1 + d]).filter((x) => x > 0 && x < L && points.length);
@@ -98,7 +99,7 @@ export const mountFoundation: MountFn = (el, _p, ctx) => {
       ...(S.P2 > 0 && a2 > L ? [['Second load', `off the end (a + s = ${sig(a2, 3)} m > L): not applied`]] : []),
       ['Rises above its resting position?', !lifts ? 'no' : S.water ? 'yes, somewhere: water still pushes back while the float stays wet' : S.q > 0 ? 'yes: contact would be lost there (a bed cannot pull), and the true lift is larger' : 'yes, somewhere: contact is lost only if this rise exceeds the settlement under the dead weight; add that weight as q to check'],
       ['Carried by the foundation', `${sig(R.foundation / 1000, 4)}<small>kN of ${sig(total / 1000, 4)}</small>`],
-      ['Carried by the end supports', `${sig((R.left + R.right) / 1000, 3)}<small>kN</small>`],
+      ['Carried by the end supports', Math.abs(R.left + R.right) < 1e-9 * total ? 'nothing' : `${sig((R.left + R.right) / 1000, 3)}<small>kN</small>`],
       ['Largest foundation reaction', `${sig(S.k * Math.abs(vm.v), 3)}<small>kN per metre of beam</small>`],
     ].map(([k2, v]) => `<div class="ro"><dt>${k2}</dt><dd>${v}</dd></div>`).join('');
   }

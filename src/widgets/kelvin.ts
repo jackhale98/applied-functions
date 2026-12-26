@@ -20,12 +20,12 @@ export const mountKelvinExplorer: MountFn = (el, _p, ctx) => {
   el.innerHTML = `<div class="cols2">
     <figure class="fig"><figcaption><span><b>ber x and bei x</b></span><span class="lg"></span></figcaption><div style="position:relative"><svg class="chart a" role="img" aria-label="Kelvin functions"></svg><div class="tip"></div></div>
       <label class="toggle"><input type="checkbox" class="dv"><span>Show derivatives ber′, bei′</span></label></figure>
-    <figure class="fig"><figcaption><span><b>ber x + i bei x</b> in the complex plane</span><span class="lgd"><span>radius on a log scale</span></span></figcaption><svg class="chart b" role="img" aria-label="Complex-plane spiral"></svg></figure></div>
+    <figure class="fig"><figcaption><span><b>ber x + i bei x</b> in the complex plane</span><span class="lgd"><span>circles: size 1, 10, 100 …; radius drawn as log<sub>10</sub>(1 + size)</span></span></figcaption><svg class="chart b" role="img" aria-label="Complex-plane spiral"></svg></figure></div>
     <div class="cols2" style="margin-top:6px"><div class="ctl">${ctlHtml({ key: 'x', label: 'Evaluate at x', unit: '', min: 0, max: 60 }, 'ke')}${ctlHtml({ key: 'xm', label: 'Plot range up to', unit: '', min: 2, max: 20 }, 'ke')}</div>
     <div class="evalbox">${digitsHtml()}<div class="big"></div><dl></dl></div></div>`;
   const q = finder(el);
   const A = new Chart(q('.a'), { h: 260, pick: (v) => { x = +v.toFixed(3); save(); draw(); }, hover: (v) => { const k = K.kelvin(v); return { x: v, pts: [{ y: k.ber, cls: 'dot1' }, { y: k.bei, cls: 'dot1' }], rows: [`x = ${v.toFixed(3)}`, `<i>ber</i> ${sig(k.ber, 5)}`, `<i>bei</i> ${sig(k.bei, 5)}`] }; } }, q('.a').nextElementSibling as HTMLElement);
-  const B = new Chart(q('.b'), { h: 260 });
+  const B = new Chart(q('.b'), { h: 260, xf: () => '', yf: () => '' }); // ticks would be in log units: the circles give the scale
   const dv = q<HTMLInputElement>('.dv'); dv.checked = der;
   dv.addEventListener('change', () => { der = dv.checked; save(); draw(); });
   const sx = bindCtl(el, { key: 'x', label: '', unit: '', min: 0, max: 60 }, 'ke', () => x, (v) => { x = v; save(); draw(); });
@@ -43,7 +43,8 @@ export const mountKelvinExplorer: MountFn = (el, _p, ctx) => {
     // Log-radius polar view so the whole spiral is visible: radius log10(1 + |w|), angle arg w.
     const lp = (k: { ber: number; bei: number }): [number, number] => { const r = Math.log10(1 + Math.hypot(k.ber, k.bei)), a = Math.atan2(k.bei, k.ber); return [r * Math.cos(a), r * Math.sin(a)]; };
     const sp = ks.map(lp), m = Math.max(...sp.map(([a, b]) => Math.max(Math.abs(a), Math.abs(b)))) * 1.1;
-    B.set({ xd: [-m, m], yd: [-m, m], xl: 'real part', yl: 'imaginary part', series: [{ pts: sp, cls: 's1' }], dots: x <= xmax ? [{ x: lp(kx)[0], y: lp(kx)[1], cls: 'dotr' }] : [] });
+    const rings = Array.from({ length: 9 }, (_, i) => 10 ** i).filter((R, i) => Math.log10(1 + R) < m && (m < 4 || i % 2 === 0));
+    B.set({ xd: [-m, m], yd: [-m, m], equal: true, xl: 'real →', yl: 'imaginary →', series: [...rings.map((R) => ({ pts: Array.from({ length: 121 }, (_, i) => { const t = (2 * Math.PI * i) / 120, r = Math.log10(1 + R); return [r * Math.cos(t), r * Math.sin(t)] as [number, number]; }), cls: 'sm thin' })), { pts: sp, cls: 's1' }], texts: rings.map((R) => ({ x: 0, y: Math.log10(1 + R), s: R >= 1e4 ? `10<tspan dy="-5" font-size="10">${Math.log10(R)}</tspan>` : String(R), anchor: 'middle' as const })), dots: x <= xmax ? [{ x: lp(kx)[0], y: lp(kx)[1], cls: 'dotr' }] : [] });
     const k = K.kelvin(x);
     q('.big').innerHTML = `ber(${x}) = ${sig(k.ber, digitsNow())}<br>bei(${x}) = ${sig(k.bei, digitsNow())}`;
     q('dl').innerHTML = `<dt>ber′(x)</dt><dd>${sig(k.dber, digitsNow())}</dd><dt>bei′(x)</dt><dd>${sig(k.dbei, digitsNow())}</dd><dt>Method</dt><dd>${x <= K.KELVIN_SERIES_MAX ? 'power series (DLMF 10.65.2 via 10.2.2)' : 'Hankel expansion (DLMF 10.17.3, complex)'}</dd><dt>Accuracy</dt><dd>about 10<sup>−12</sup> of |ber + i bei| (tested)</dd>`;

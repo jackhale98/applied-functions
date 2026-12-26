@@ -19,7 +19,7 @@ verification: Every method is run on the cantilever frequency equation and check
 <p class="takeaway">Bisection is slow and certain. Newton is fast and reckless. The methods used throughout this library combine the two: keep a bracket that is known to hold the root, and take fast steps only while they stay inside it.</p>
 
 <ul class="keyline">
-<li><b>Bisection</b>halve a bracket [a, b] where f changes sign: one binary digit per step: from a bracket of width π, 48 halvings leave an interval of 10⁻¹⁴ and about 50 reach full double precision</li>
+<li><b>Bisection</b>halve a bracket [a, b] where f changes sign: one binary digit per step: from a bracket of width π, 48 halvings leave an interval of 10⁻¹⁴ and about 52 reach full double precision</li>
 <li><b>Newton</b>x − f/f′: the number of correct digits roughly doubles each step near a simple root, but from a poor start it can land anywhere</li>
 <li><b>Secant</b>Newton with f′ replaced by the slope through the last two points: order about 1.6, no derivative needed</li>
 <li><b>Illinois</b>regula falsi that halves the stale end's value, so it never stalls; stays in the bracket</li>
@@ -36,7 +36,9 @@ On the cantilever equation from a bracket [0, π], stopping once a step is below
 
 ## Fast is not the same as right {#wrong-root}
 
-<p class="takeaway">Started at 0.2 instead of 1, Newton converges perfectly, to the cantilever's second mode (4.694) instead of the first. Started at 3 it finds −1.875, a root with no physical meaning. A bracket rules both out.</p>
+<p class="takeaway">Take sech λ + cos λ = 0. Started at 0.2 instead of 1, Newton converges perfectly, to the cantilever's second mode (4.694) instead of the first. Started at 3 it finds −1.875, a root with no physical meaning. A bracket rules both out.</p>
+
+The unscaled form 1 + cos λ cosh λ = 0 has the same roots, but Newton then wanders elsewhere: from 0.2 to 375.4, from 1 to 51.8, and from 3 to the right answer, 1.875.
 
 The eigenvalues on this site are found inside brackets known to contain exactly one root: the zeros of [[spherical-bessel|jₙ]], the decay rates on [[convective-cooling-biot]] and the frequencies on [[cantilever-natural-frequencies]] and the [[beam-equation]]. The zeros of [[bessel-j|J₀]] are the exception: Newton's method starts from McMahon's asymptotic formula, which is already within 0.1 % of the right zero, and every zero used is checked against mpmath in the tests. In the race above, a bracket with no sign change is reported rather than guessed at.
 

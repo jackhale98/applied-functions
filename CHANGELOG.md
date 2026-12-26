@@ -4,6 +4,8 @@ What each version added. The newest is first.
 
 ## Unreleased
 
+- A review of all 70 pages by four independent readers, who recomputed the examples and compared the plotted curves: about 60 corrections to wording, readouts and figures. The larger ones: rise times of lightly damped systems, the capacitor's polarity, total heat in the diffusion demo, the error column of the root race, what the samples of a square wave describe, and the concrete-in-a-fire example, which now includes radiation
+- Widgets for beams and contacts say when the inputs leave the range of the theory behind them
 - An audit of the calculations, behaviour and visuals: foundation reactions, motor start-up, stiff servo steps, spares, early-time convection, Kirsch extremes and many edge cases corrected, each with a test
 - Links with out-of-range or unknown values open a working page
 - Controls keep working while a plot is pinned on a phone

@@ -47,7 +47,7 @@ At $\beta = 1.5$ the mean life is $0.903\,\eta$. Rolling-bearing life is rated t
 
 ## A numerical trap in the spread {#computing}
 
-<p class="takeaway">For a steep distribution the variance is the small difference of two numbers close to 1. Written with ln Γ and summed from its series, it keeps full precision for any β.</p>
+<p class="takeaway">For a steep distribution the variance is the small difference of two numbers close to 1. Written with ln Γ and summed from its series, it keeps full precision for β of about 2 and more, where the trap is. The series only converges for β > 1; for smaller β the two gammas are far apart, and direct subtraction is safe.</p>
 
 With $x = 1/\beta$, $\sigma^2/\bar t^2 = \exp(D) - 1$ with $D = \ln\Gamma(1 + 2x) - 2\ln\Gamma(1 + x)$. From [DLMF 5.7.3](dlmf:5.7.3), the terms linear in $x$ cancel exactly, leaving
 

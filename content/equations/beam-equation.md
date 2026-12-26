@@ -28,7 +28,7 @@ $$\frac{\partial^2}{\partial x^2}\!\left(EI\,\frac{\partial^2 w}{\partial x^2}\r
 
 <details class="maths"><summary>Where the fourth derivative comes from</summary>
 
-For small deflections the curvature is $w''$, and the bending moment is $M = EI\,w''$, with $E$ Young's modulus and $I$ the second moment of area of the cross-section. Equilibrium of a short slice gives the shear force $V = -M'$ and the load $q = -V'$. Put together, $(EI\,w'')'' = q$ for a static beam. Adding the inertia $\rho A\,\ddot w$ of the mass per length $\rho A$ gives the equation above. For a uniform beam it is $EI\,w'''' + \rho A\,\ddot w = q$.
+Count $w$ positive in the direction of the load $q$. For small deflections the curvature is $w''$, and the bending moment is $M = EI\,w''$, with $E$ Young's modulus and $I$ the second moment of area of the cross-section. (This $M$ is positive when the beam hogs. [[beam-deflection]] counts sagging as positive and so writes $M = -EI\,v''$.) Equilibrium of a short slice gives the shear force $V = -M'$ and the load $q = -V'$. Put together, $(EI\,w'')'' = q$ for a static beam. Adding the inertia $\rho A\,\ddot w$ of the mass per length $\rho A$ gives the equation above. For a uniform beam it is $EI\,w'''' + \rho A\,\ddot w = q$.
 
 </details>
 

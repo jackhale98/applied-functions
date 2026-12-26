@@ -54,7 +54,7 @@ They are to $J_n$ and $Y_n$ what [[hyperbolic-functions|cosh and sinh]] are to c
 
 <ul class="keyline">
 <li><b>[[annular-fin|Annular fins]]</b>θ″ + θ′/r − m²θ = 0 is the modified Bessel equation of order 0 in mr</li>
-<li><b>[[kaiser-window-filter|Kaiser window]]</b>w[n] = I₀(β√(1 − r²))/I₀(β) tapers an FIR filter with one parameter</li>
+<li><b>[[kaiser-window-filter|Kaiser window]]</b>w[n] = I₀(β√(1 − r²))/I₀(β), with r running from −1 to 1 along the filter, tapers an FIR filter with one parameter</li>
 <li><b>Statistics</b>the von Mises distribution of an angle, e<sup>κ cos θ</sup>/(2π I₀(κ)), is normalised by I₀ (from DLMF 10.32.1); the Rice distribution of a noisy signal's amplitude uses I₀ too</li>
 <li><b>[[kelvin-functions|Kelvin functions]]</b>the same equation with a complex argument, behind the skin effect</li>
 </ul>

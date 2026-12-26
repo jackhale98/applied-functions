@@ -29,7 +29,7 @@ export const mountAiryExplorer: MountFn = (el, _p, ctx) => {
       <figure class="fig" data-dock="primary"><figcaption><span><b>Ai and Bi</b> · w″ = x w · tap to evaluate</span>${legend([['s1', 'Ai(x)'], ['sr', 'Bi(x)'], ['sm dash', '± envelope 1/(√π |x|<sup>1/4</sup>)'], ['dotm', 'zeros of Ai']])}</figcaption><div style="position:relative"><svg class="chart airy-ch" role="img" aria-label="The Airy functions Ai and Bi on the real line"></svg><div class="tip"></div></div></figure>
       <div><div class="ctl">
         <div class="c"><label for="ay-x-n"><span>x</span><span class="num"><input type="number" id="ay-x-n" step="any" inputmode="decimal" min="-2800" max="103"></span></label><input type="range" id="ay-x-r" min="-20" max="6" step="0.01" aria-label="x, from −20 to 6"></div>
-        <p class="note">The slider covers −20 to 6; type any x from −2800 to 103 in the box. Beyond x ≈ 104 Ai underflows and Bi overflows, but the scaled forms below carry on.</p>
+        <p class="note">The slider covers −20 to 6; type any x from −2800 to 103 in the box. Beyond that Ai is too small and Bi too large for a double-precision number; use the scaled forms below in your own code.</p><p class="note range" role="status" hidden></p>
         <div class="quick" role="group" aria-label="Examples">${[['a₁', A.airyZero(1).x], ["a′₁", A.airyZero(1, 'aip').x], ['0', 0], ['−50', -50], ['10', 10]].map(([l, v]) => `<button type="button" data-x="${v}">x = ${l}</button>`).join('')}</div></div>
         <div class="evalbox">${digitsHtml()}<div class="big"></div><dl></dl></div></div>
     </div>`;
@@ -38,27 +38,28 @@ export const mountAiryExplorer: MountFn = (el, _p, ctx) => {
   const sync = () => { num.value = String(+x.toPrecision(12)); rng.value = String(Math.min(6, Math.max(-20, x))); };
   const set = (v: number) => { if (!Number.isFinite(v) || v < -2800 || v > 103) return; x = v; P.set({ ax: x }); draw(); };
   rng.addEventListener('input', () => { set(+rng.value); num.value = String(x); });
-  num.addEventListener('change', () => { set(parseFloat(num.value)); sync(); });
+  const range = q('.range');
+  num.addEventListener('change', () => { const v = parseFloat(num.value), ok = v >= -2800 && v <= 103; range.hidden = ok; if (!ok) range.textContent = `x must lie between −2800 and 103; kept at ${sig(x, 4)}.`; set(v); sync(); });
   q('.quick').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; set(+b.dataset.x!); sync(); });
-  const zeros = A.airyZeros(10);
+  const zeros = A.airyZeros(19); // those down to −20
   const ch = new Chart(q('.airy-ch'), {
     h: 270,
     pick: (v) => { set(+v.toPrecision(6)); sync(); },
     hover: (v) => { const r = A.airyInfo(v); return { x: v, pts: [{ y: r.ai, cls: 'dot1' }, ...(Math.abs(r.bi) < 1.6 ? [{ y: r.bi, cls: 'dotr' }] : [])], rows: [`x = ${sig(v, 4)}`, `<i>Ai</i> ${sig(r.ai, 5)}`, `<i>Bi</i> ${sig(r.bi, 5)}`] }; },
   }, q('.airy-ch').nextElementSibling as HTMLElement);
-  const xs = Array.from({ length: 801 }, (_, i) => -15 + (19 * i) / 800);
+  const xs = Array.from({ length: 1041 }, (_, i) => -20 + (26 * i) / 1040); // the slider's range
   const vals = xs.map((v) => A.airyInfo(v));
   function draw() {
     const env = xs.filter((v) => v < -0.6).map((v) => [v, 1 / (Math.sqrt(Math.PI) * Math.abs(v) ** 0.25)] as [number, number]);
     ch.set({
-      xd: [-15, 4], yd: [-0.6, 1.5], xl: 'x',
+      xd: [-20, 6], yd: [-0.6, 1.5], xl: 'x',
       series: [
         { pts: env, cls: 'sm dash' }, { pts: env.map(([a, b]) => [a, -b] as [number, number]), cls: 'sm dash' },
         { pts: xs.map((v, i) => [v, vals[i].bi] as [number, number]).filter(([, y]) => y < 1.6), cls: 'sr' },
         { pts: xs.map((v, i) => [v, vals[i].ai] as [number, number]), cls: 's1' },
       ],
-      dots: zeros.filter((z) => z > -15).map((z) => ({ x: z, y: 0, cls: 'dotm', r: 3 })),
-      vlines: x >= -15 && x <= 4 ? [{ x, cls: 'cross' }] : [],
+      dots: zeros.filter((z) => z > -20).map((z) => ({ x: z, y: 0, cls: 'dotm', r: 3 })),
+      vlines: x >= -20 && x <= 6 ? [{ x, cls: 'cross' }] : [],
     });
     const d = digitsNow(), r = A.airyInfo(x), s = x > 0 ? A.airyScaled(x) : null;
     const xs8 = String(+x.toPrecision(12)).replace('-', '−');
@@ -468,7 +469,7 @@ export const mountQuantumWell: MountFn = (el, _p, ctx) => {
       ['E<sub>k</sub> / E₀ = −a<sub>k</sub> (zeros of Ai)', lv.map((v) => sig(-v.a, 5)).join(', ')],
       ...(neutron
         ? [['Vertical speed for E₁, √(2E₁/m)', `${sig(Math.sqrt((2 * lv[0].E) / m) * 100, 3)} cm/s`]]
-        : [['Lowest level in the other valleys', `${sig(other!.E / eU, 4)} meV (${sig((other!.E - lv[0].E) / eU, 3)} meV ${other!.E > lv[0].E ? 'above' : 'below'})`], ['Thermal energy kT at 300 K', '25.9 meV']]),
+        : [['Lowest level in the other valleys', `${sig(other!.E / eU, 4)} meV (${sig(Math.abs(other!.E - lv[0].E) / eU, 3)} meV ${other!.E > lv[0].E ? 'above' : 'below'})`], ['Thermal energy kT at 300 K', '25.9 meV']]),
     ] as string[][]);
   }
   update();
