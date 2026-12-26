@@ -2,8 +2,13 @@
 
 What each version added. The newest is first.
 
-## Unreleased
+## 0.24
 
+- Nine function families, each with an explorer: theta functions (DLMF chapter 20), the zeta function and polylogarithms (25), the incomplete beta function (8), Kummer's confluent hypergeometric function (13), sine and cosine integrals (6), Hermite polynomials (18), Bernoulli numbers and Euler–Maclaurin (24), spheroidal wave functions (30) and the Pearcey integral (36). 22 of the 36 DLMF chapters now have a page; it was 15
+- Nine applications of them: laser-flash measurement of thermal diffusivity, thermal cameras and pyrometers, confidence from small samples, heat transfer in laminar pipe flow, the dipole antenna, laser beams, the trapezoid rule and when it is far better than it should be, windows for spectra, and ship wakes
+- The eighteen new pages were then read by three independent reviewers, who recomputed them with their own code. Corrected: crests and troughs in the ship wake were swapped, slow ships showed no wake, a laser focus ignored a lens smaller than the beam, two tones that had merged were reported as separate, tones above half the sampling rate were drawn at the wrong place, and an over-long laser-flash pulse gave a meaningless corrected value. The dipole page now shows its simple model beside a full solution, which is 11 to 18 % higher in resistance, and widgets say when a formula stops being valid
+- The map keeps its nodes apart now that the library is larger. The full map starts without the cited uses in other fields (the “Other fields” button shows them), and the phone overview shows at most fourteen shared topics
+- Long labels in the value boxes wrap on phones instead of squeezing the values
 - A review of all 70 pages by four independent readers, who recomputed the examples and compared the plotted curves: about 60 corrections to wording, readouts and figures. The larger ones: rise times of lightly damped systems, the capacitor's polarity, total heat in the diffusion demo, the error column of the root race, what the samples of a square wave describe, and the concrete-in-a-fire example, which now includes radiation
 - Widgets for beams and contacts say when the inputs leave the range of the theory behind them
 - An audit of the calculations, behaviour and visuals: foundation reactions, motor start-up, stiff servo steps, spares, early-time convection, Kirsch extremes and many edge cases corrected, each with a test

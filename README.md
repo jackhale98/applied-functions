@@ -2,7 +2,7 @@
 
 An interactive mathematical reference for mechanical, robotics and mechatronics engineers. You start from a problem (cooling a shaft, a vibrating beam, a motor winding heating up), change the model, and follow links to the functions and methods behind the answer. The NIST DLMF is the mathematical authority; explanations, figures and code are original.
 
-**Status: v0.23.** 70 complete pages in 8 problem areas, a map of connections, proven cross-field twins, cited uses in other fields, and a DLMF coverage map checked by the build (15 of 36 chapters live). Offline-capable PWA. What each version added is in the [changelog](CHANGELOG.md).
+**Status: v0.24.** 88 complete pages in 8 problem areas, a map of connections, proven cross-field twins, cited uses in other fields, and a DLMF coverage map checked by the build (22 of 36 chapters live). Offline-capable PWA. What each version added is in the [changelog](CHANGELOG.md).
 
 **Live site:** https://jackhale98.github.io/applied-functions/
 
@@ -38,6 +38,7 @@ scripts/
   build-content.ts       # md → JSON pages, KaTeX at build time, link and schema checks
   content.test.ts        # invariants of the built index
   gen_fixtures.py        # mpmath reference values (40 digits)
+  gen_fixtures_2.py      # the same for the functions added in 0.24 (50 digits)
 src/
   numerics/              # pure maths, no DOM; every routine has tests
   widgets/               # interactive figures, each lazily loaded
@@ -54,20 +55,20 @@ tests/e2e/               # Playwright smoke tests
 - **State in the URL.** Routes are hash-based (`#/t/cylinder-conduction?L=50&t=12`), so they work on any static host. Widget settings are written to the URL, so links reproduce a view and Back returns with settings and scroll position intact.
 - **Numerics are separate from UI.** `src/numerics` has no DOM code. Widgets tabulate and draw; they never implement mathematics.
 - **Pinned plots on phones.** `src/app/dock.ts` pins a widget's plot under the top bar while you scroll through its controls (slides in and out; a dropdown chooses the plot, All pins every plot, Hide collapses). Any widget with a `.ctl` element gets it; `data-dock="primary"` marks the default plot.
-- **Offline.** vite-plugin-pwa precaches the shell, widget chunks, fonts and all content JSON. The initial JS is about 24 kB gzipped; each widget is its own chunk.
+- **Offline.** vite-plugin-pwa precaches the shell, widget chunks, fonts and all content JSON. The initial JS is about 50 kB gzipped; each widget is its own chunk.
 
 ## How correctness is guarded
 
-1. **Reference values:** J<sub>ν</sub>, J′<sub>ν</sub>, zeros, Γ, Kelvin functions, K and E, Fresnel C, S, f, g, erf, erfc, ierfc and the conduction series are compared with 40-digit mpmath values (`src/numerics/__fixtures__/reference.json`).
+1. **Reference values:** J<sub>ν</sub>, J′<sub>ν</sub>, zeros, Γ, Kelvin functions, K and E, Fresnel C, S, f, g, erf, erfc, ierfc and the conduction series are compared with 40-digit mpmath values, and the functions added in 0.24 with 50-digit ones (`src/numerics/__fixtures__/`).
 2. **Identities:** recurrence, bound, limiting forms, orthogonality and interlacing are checked numerically, independently of the fixtures.
 3. **Independent solver:** the conduction series are compared with a finite-volume Crank–Nicolson solver for all three geometries.
-4. **Claims in prose are tests:** e.g. the 18 % overshoot quoted on the plane-wall page and the Gibbs constant on the Fourier page are computed in `series.test.ts`.
+4. **Claims in prose are tests:** e.g. the 18 % overshoot quoted on the plane-wall page and the Gibbs constant on the Fourier page are computed in `series.test.ts`, and the example tables of the pages added in 0.24 in `applications2.test.ts`.
 5. **Citations:** every DLMF number cited in content must appear in `citations-verified.yaml` (checked against dlmf.nist.gov) or the tests fail.
 6. **Honest status:** each page is `draft`, `checked` or `reviewed`, shown on the page with a "How this page was checked" note.
 
 Numerical validation (this build):
 
-- Second-order responses agree with independent RK4 integration to 10⁻⁹ for ζ from 0 to 2.5, and overshoot, resonance peak, bandwidth and log-decrement formulas are checked numerically; J<sub>ν</sub> max abs error 1.3×10⁻¹² over 2,380 points (0 ≤ ν ≤ 11, 0 ≤ x ≤ 5000); zeros 7×10⁻¹³; J₀ zeros up to m = 2000 within 7×10⁻¹⁵ relative; conduction series vs mpmath 10⁻¹², vs the finite-volume solver 5×10⁻⁴ (the solver's own discretisation error). 611 unit tests; 73 end-to-end scenarios run on desktop and mobile (a few run on one of the two only).
+- Second-order responses agree with independent RK4 integration to 10⁻⁹ for ζ from 0 to 2.5, and overshoot, resonance peak, bandwidth and log-decrement formulas are checked numerically; J<sub>ν</sub> max abs error 1.3×10⁻¹² over 2,380 points (0 ≤ ν ≤ 11, 0 ≤ x ≤ 5000); zeros 7×10⁻¹³; J₀ zeros up to m = 2000 within 7×10⁻¹⁵ relative; conduction series vs mpmath 10⁻¹², vs the finite-volume solver 5×10⁻⁴ (the solver's own discretisation error). 751 unit tests; 93 end-to-end scenarios run on desktop and mobile (a few run on one of the two only).
 - Kelvin functions ber, bei and derivatives agree with 40-digit mpmath to 10⁻¹² of |ber + i bei| for 0 ≤ x ≤ 60; skin-effect impedance agrees with an independent complex-Bessel evaluation to 10⁻¹⁰; the DC-motor model passes an energy-balance check to 10⁻⁴.
 - Fresnel C and S agree with mpmath to 5.6×10⁻¹⁶ relative for 0 ≤ x ≤ 10⁶ (f and g to 1.3×10⁻¹⁴), using three methods (power series, erfc continued fraction, asymptotic series) whose switch points were chosen where neighbours agree best; clothoid segments agree with brute-force integration to 10⁻⁹ of their length.
 - erfc is within 2×10⁻¹⁵ of 60-digit mpmath values from −6 until it underflows near x = 27, and e^{x²} erfc x from −6 to 1000 (ierfc 6×10⁻¹⁵); the thick-body solutions satisfy the heat equation, their surface conditions and an energy balance, and match the plane-wall series to 0.2 % while αt/L² ≤ 0.05.
@@ -82,9 +83,13 @@ Numerical validation (this build):
 - Lambert W agrees with 50-digit mpmath within a few units in the last place times its conditioning, to 10⁻¹⁵ given the branch-point offset directly; E₁ and eˣE₁ to 3×10⁻¹⁵ from 10⁻³⁰⁰ to 10⁵ (E₁ itself while it is a normal double); Colebrook friction factors with 40-digit root finding to 3×10⁻¹⁵ over Re 4000–10⁹; diode currents with 40-digit bisection to 10⁻¹⁴.
 - Airy functions and derivatives agree with 50-digit mpmath within 4 × 10⁻¹⁵ times their condition number ζ from x = −2800 to 103 (scaled forms to 10⁵), and their zeros to 2 × 10⁻¹⁵; the rainbow's Airy scaling is checked against brute-force integration of the full phase, the self-buckling loads against RK4 shooting, and the quantum levels against a finite-difference eigenvalue solve.
 - Legendre polynomials agree with 50-digit mpmath within 20n units in the last place up to n = 1000, Gauss–Legendre nodes to 2 × 10⁻¹⁶, and the J₂ node drift with direct RK4 integration of the orbit within 0.5 %.
+- Against 50-digit mpmath values: theta functions to 5 × 10⁻¹² for q up to 0.984; ζ and Li_s to 2 × 10⁻¹⁴ for z from −10⁶ to 1; both tails of the incomplete beta function to 2 × 10⁻¹³ for a and b up to 10⁴; Kummer's M(a, b, x) to 10⁻¹¹ for a from −250 to 100 and |x| ≤ 400; Si and Ci to 2 × 10⁻¹⁴; Hermite functions to 2 × 10⁻¹⁴ up to n = 200; spheroidal eigenvalues to 10⁻¹⁴ and energy shares to 10⁻¹³ for γ ≤ 20; Slepian windows to 10⁻¹³; the Pearcey integral and the ship-wake integral to 10⁻¹¹ or better. Bernoulli numbers are exact fractions.
+- Dipole impedances of thin wires agree with direct integration of the field to 0.01 Ω in resistance and 0.2 % in reactance; band radiation with the integral of Planck's law to 10⁻¹¹; the coverage of small-sample intervals with a simulation; and no window of the same length keeps more energy in its band than the Slepian one.
 
 ## Known limitations
 
+- The functions added in 0.24 take real arguments only, within the ranges their pages state.
+- Laser flash assumes one-dimensional heat flow and a rectangular pulse; pipe heat transfer assumes laminar flow with a developed velocity profile and constant properties; the dipole assumes a sinusoidal current, so it fails near a full wavelength; the ship is a smooth patch of pressure, so its wave angles are right and its wave heights are only relative.
 - The error function is implemented for real x only (the complex Faddeeva function is not).
 - Thick-body heating assumes constant properties and a flat surface.
 - Cantilever and beam frequencies use Euler–Bernoulli theory (no shear deformation or rotary inertia), ideal supports and a uniform section; the sliding (guided) end is not offered.
