@@ -106,6 +106,7 @@ function sidebar(view: View) {
  * Download a part of the app, trying again up to three times over two seconds. It gets past a brief loss of connection, and
  * past Safari, which after a failed download answers the next request for each file from memory: failed again, without asking
  * the server, even after a reload. A part is several files that load one another, so one more attempt may not be enough.
+ * Older versions of Chrome keep a failure until the page is reloaded; there the caller's message is what helps.
  */
 async function insist<T>(load: () => Promise<T>): Promise<T> {
   for (const wait of [300, 600, 1200]) {

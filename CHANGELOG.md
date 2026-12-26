@@ -11,7 +11,7 @@ What each version added. The newest is first.
 - The map shows one problem area at a time, fills its frame on a phone, labels more topics and opens faster
 - On a phone the map opens as an overview: the problem areas and the mathematics that joins the most of them. Tapping an area opens its map, and a chosen topic is shown with its connections alone, every label readable without zooming
 - The top bar fits phones narrower than 370 px, and large text sizes, without the page sliding sideways
-- A map or figure whose download fails is tried again for two seconds, and the page says so if it still fails
+- A map or figure whose download fails is tried again for two seconds, and the page says so if it still fails; one reload is then enough, in Safari too
 - Kaiser filters with thousands of taps update about six times faster
 - The Sun-synchronous year runs on without a jump, and a sensor placed on a coil's wire is explained
 - Every DLMF citation compared again with dlmf.nist.gov (version 1.2.9)
