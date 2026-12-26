@@ -1095,27 +1095,17 @@ test('no page slides sideways on narrow phones, also with the largest text', asy
   }
 });
 
-test('map: if its code cannot be downloaded, the page says so instead of staying blank', async ({ page }) => {
-  const code = /\/assets\/map-[^/]*\.js/, log: string[] = [];
-  let url = '';
-  page.on('request', (r) => { if (code.test(r.url())) { url = r.url(); log.push('asked'); } });
-  page.on('requestfailed', (r) => { if (code.test(r.url())) log.push(`failed: ${r.failure()?.errorText}`); });
-  page.on('response', (r) => { if (code.test(r.url())) log.push(`answered ${r.status()}${r.fromServiceWorker() ? ' by the service worker' : ''}`); });
-  await page.route(code, (r) => r.abort());
-  await page.goto('./#/map');
-  await expect(page.locator('main')).toContainText('Could not load the map');
-  await page.unroute(code);
-  const works = () => page.locator('h1', { hasText: 'Map of connections' }).waitFor({ timeout: 3000 }).then(() => true, () => false);
-  const note = async (s: string) => log.push(`${s}: ${await works()} [${(await page.locator('main').innerText()).slice(0, 90).replace(/\n/g, ' ')}]`);
-  log.push('-- reload'); await page.reload(); await note('reload');
-  if (!log.at(-1)!.startsWith('reload: true')) {
-    log.push(`fetch: ${await page.evaluate((u) => fetch(u).then((r) => String(r.status), String), url)}`);
-    log.push(`import: ${await page.evaluate((u) => import(u).then(() => 'ok', String), url)}`);
-    log.push(`import with a query: ${await page.evaluate((u) => import(`${u}?again`).then(() => 'ok', String), url)}`);
-    log.push('-- reload 2'); await page.reload(); await note('reload 2');
-    log.push('-- address'); await page.goto('./?again#/map'); await note('address');
-    const p2 = await page.context().newPage(); await p2.goto('./#/map');
-    log.push(`new page: ${await p2.locator('h1', { hasText: 'Map of connections' }).waitFor({ timeout: 3000 }).then(() => true, () => false)}`);
-  }
-  expect(log.find((l) => l.startsWith('reload:')), log.join('\n')).toMatch(/^reload: true/);
-});
+// One test each: after the first visit the service worker has every file, and blocking the network has no effect.
+for (const [what, path, message, works] of [['the map', 'map', 'Could not load the map', '.maplist li'], ['a figure', 't/lambert-w', 'This interactive figure failed to load', '.widget svg']] as const) {
+  test(`a failed download: ${what} says so, and one reload is enough once the connection is back`, async ({ page }) => {
+    // Safari's engine remembers a failed script through the first reload, so the app has to ask twice.
+    const code = /\/assets\/(?!index-)[^/]*\.js/;
+    await page.route(code, (r) => r.abort());
+    await page.goto(`./#/${path}`);
+    await expect(page.locator('main')).toContainText(message);
+    await page.unroute(code);
+    await page.reload();
+    await expect(page.locator(works).first()).toBeAttached();
+    await expect(page.locator('main')).not.toContainText(message);
+  });
+}

@@ -102,13 +102,19 @@ function sidebar(view: View) {
     <p class="small mute" style="margin:22px 8px 0">Grey entries are planned topics: their pages show where they fit but have no content yet.</p>`;
 }
 
+/**
+ * Download a part of the app, trying again once. It gets past a brief loss of connection, and past Safari, which after a
+ * failed download answers the first request following a reload from memory: failed again, without asking the server.
+ */
+const twice = <T>(load: () => Promise<T>): Promise<T> => load().catch(() => new Promise((r) => setTimeout(r, 400)).then(load));
+
 /* ---------- widgets ---------- */
 async function mountWidgets(root: HTMLElement, params: ParamStore) {
   const els = [...root.querySelectorAll<HTMLElement>('.widget[data-widget]')];
   await Promise.all(els.map(async (el) => {
     const name = el.dataset.widget as WidgetName;
     try {
-      const mount = await WIDGETS[name]();
+      const mount = await twice(WIDGETS[name]);
       el.innerHTML = '';
       const props = JSON.parse(el.dataset.props ?? '{}');
       const c = mount(el, props, { params, go: navigate });
@@ -198,7 +204,7 @@ async function render(view: View, state: NavState) {
     title = 'Mathematics library';
   } else if (view.kind === 'map') {
     let mod: typeof import('./map');
-    try { mod = await import('./map'); } catch (e) { if (stale()) return; main.innerHTML = notFound(`Could not load the map (${esc((e as Error).message)}). Check your connection, then reload the page.`); return; }
+    try { mod = await twice(() => import('./map')); } catch (e) { if (stale()) return; main.innerHTML = notFound(`Could not load the map (${esc((e as Error).message)}). Check your connection, then reload the page.`); return; }
     if (stale()) return;
     const { mapShell, mountMap } = mod;
     main.innerHTML = mapShell(lib);
