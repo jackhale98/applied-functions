@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "test": "npm run content && vitest run",
     "test:e2e": "playwright test",
-    "fixtures": "python3 scripts/gen_fixtures.py"
+    "fixtures": "python3 scripts/gen_fixtures.py && python3 scripts/gen_fixtures_2.py"
   },
   "devDependencies": {
     "@playwright/test": "~1.52",
