@@ -195,7 +195,7 @@ async function render(view: View, state: NavState) {
     main.querySelectorAll<HTMLButtonElement>('[data-try]').forEach((b) => b.addEventListener('click', () => {
       const i = $('q2') as HTMLInputElement; i.value = b.dataset.try!; i.dispatchEvent(new Event('input')); i.focus();
     }));
-    import('../widgets/hero').then((m) => { if (!stale()) cleanups.push(m.heroShowcase($('heroGrid'))); });
+    insist(() => import('../widgets/hero')).then((m) => { if (!stale()) cleanups.push(m.heroShowcase($('heroGrid'))); }, () => { if (!stale()) $('heroGrid').closest('figure')?.remove(); }); // the page reads well without the drawings
   } else if (view.kind === 'domain') {
     main.innerHTML = domainView(lib, view.id, view.params);
     title = lib.index.taxonomy.domains.find((d) => d.id === view.id)?.title ?? title;

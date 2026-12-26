@@ -1112,3 +1112,22 @@ for (const [what, path, message, works] of [['the map', 'map', 'Could not load t
     await expect(page.locator('main')).not.toContainText(message);
   });
 }
+
+test.describe('a failed download on the home page', () => {
+  const hero = /\/assets\/hero-[^/]*\.js/;
+  test('the drawings come back by themselves once the download works', async ({ page }) => {
+    let n = 0;
+    await page.route(hero, (r) => (n++ < 1 ? r.abort() : r.continue()));
+    await page.goto('./#/');
+    await expect(page.locator('.heroGrid > *').first()).toBeAttached();
+  });
+  test.describe('without an offline copy', () => {
+    test.use({ serviceWorkers: 'block' });
+    test('the drawings are left out and no error is reported', async ({ page }) => {
+      await page.route(hero, (r) => r.abort());
+      await page.goto('./#/');
+      await expect(page.locator('h1')).toBeVisible();
+      await expect(page.locator('.heroFig')).toHaveCount(0);
+    });
+  });
+});
